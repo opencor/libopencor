@@ -30,42 +30,42 @@ if(LIBOPENCOR_PREBUILT_LIBCURL)
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 cdb18fa5f0cd8a4f1f314e77a0a6f0badde3da37)
+                                 b65d205e89acd68a8b1440e604c00cba74afe2f1)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 56faefe1292d1d2b91318d0d5a96e52453046c11)
+                                 6f8df2aab6897da8d0d3e46bf582f15025f383e5)
             endif()
         else()
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 e3793794a38c8d7045eda20b4555563468a1fa8e)
+                                 e9818dc5e0e31a609cb0d30d5cee76aa279d2873)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 4ba0f9491ad5160e5518d385374ad99e686271a0)
+                                 b4aec527207a2f2c4807acc9fee1cd3e6c1faed5)
             endif()
         endif()
     elseif(APPLE)
         if(INTEL_MODE)
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             e8c1e8c022ea9de6323bf31f78f9bd5319f32acf)
+                             1da10e11109172b4cec483e873f82e2580710a2b)
         else()
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             7171b8b4a069c2e01d5bc0ac613f3969aa3dd207)
+                             25a8c67d7746bfc2dc3a68e76c42944e2a8350d2)
         endif()
     else()
         if(INTEL_MODE)
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             0a4697c8c526b4128500a9dcb312e7070daeddcd)
+                             695ebf81d47cefef66aa557ae023f2e26ab57a71)
         else()
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             72d2c17188953c79fa76d0b905556371dc8722dd)
+                             288711be0f4f92fa21da8777d0c49e1a9717dafa)
         endif()
     endif()
 else()

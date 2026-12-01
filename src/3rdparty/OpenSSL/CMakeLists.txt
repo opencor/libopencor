@@ -13,9 +13,9 @@
 # limitations under the License.
 
 set(PACKAGE_NAME OpenSSL)
-set(PACKAGE_VERSION 3.5.9)
+set(PACKAGE_VERSION 3.5.10)
 set(PACKAGE_REPOSITORY openssl)
-set(RELEASE_TAG openssl-3.5.9)
+set(RELEASE_TAG openssl-3.5.10)
 set(INSTALL_DIR ${PREBUILT_DIR}/${PACKAGE_NAME})
 
 # Either retrieve or build our package.
@@ -26,42 +26,42 @@ if(LIBOPENCOR_PREBUILT_OPENSSL)
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 eec7d46cde7d5ef7a23e1dc16fd7547bc3df49a1)
+                                 c1542b0b2e2b362e2e9a5a3ad76508c5ace9c796)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 40970be9c2950a956ea5b7cfbacb2fbf9866ff98)
+                                 600196153419745e35bdb25da7cb4b46366996e7)
             endif()
         else()
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 7d58d6148c755a80bf7cd7545553acb218214013)
+                                 0b218cd04a3761c5899f12bea032b39bf730417e)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 7686f355d8d5c24ca50935d689bbd346435fb518)
+                                 361b43fc2a72413b0b473c220bb2c8ed019a625f)
             endif()
         endif()
     elseif(APPLE)
         if(INTEL_MODE)
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             51227b843cd95c07bdcc1c2ba72da989b59e4193)
+                             6cc7298f6e6ad6ddbaf609f56847ec2585b8ebe3)
         else()
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             51ba66d3ad59bb5308f1f600365dbf3e94453a6e)
+                             3f24345b2ef2d9a134202842d7c3f79aa363307d)
         endif()
     else()
         if(INTEL_MODE)
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             bb294ea686e44b61188404395521a08b110bb1a5)
+                             692d18813a80e144e0253aed6b392117cf611c6c)
         else()
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             a940b6f007b1027da4244fc8847597aa053c7eb2)
+                             c35985405f43ebcce486f0d6e82ce5dd7072891f)
         endif()
     endif()
 else()
