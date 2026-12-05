@@ -13,9 +13,9 @@
 # limitations under the License.
 
 set(PACKAGE_NAME libCellML)
-set(PACKAGE_VERSION 2026-11-26)
+set(PACKAGE_VERSION 2026-12-05)
 set(PACKAGE_REPOSITORY libcellml)
-set(RELEASE_TAG 2026-11-26)
+set(RELEASE_TAG 2026-12-05)
 set(INSTALL_DIR ${PREBUILT_DIR}/${PACKAGE_NAME})
 
 if(WIN32 AND NOT RELEASE_MODE)
@@ -71,49 +71,49 @@ if(LIBOPENCOR_PREBUILT_LIBCELLML)
     if(EMSCRIPTEN)
         retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                          ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                         d701da4026183e08f9155288928a999709121ccf)
+                         bcc7a56c7d0442af48b71f52dad4f916a39e6dde)
     else()
         if(WIN32)
             if(RELEASE_MODE)
                 if(INTEL_MODE)
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     3172ebe3675c041834e6cd385cba10e8e04ec801)
+                                     72d3a425c1e126fa0223f7941e5116e208f9c18e)
                 else()
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     4c5bd77735176f7a5bef3c91775e6522cf565b7d)
+                                     c70c025b918f335cb19107cd647a3d2fea0616ec)
                 endif()
             else()
                 if(INTEL_MODE)
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     f13c426bed9a2681b0b58cb1dcde051f7538e196)
+                                     1248f0b56976f665c359e40d89bfec30dd2b50e9)
                 else()
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     a0706257082902c457eedd2d53480680a9bec5e8)
+                                     75727ef945d8674226268cfa0027e82eff0fc2e4)
                 endif()
             endif()
         elseif(APPLE)
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 0cb7e7bc3cd8a7f38cf5544d22cea44a5debc1ff)
+                                 3c2e223a655ac263ea5e19d2bb346f207d2ff46c)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 a783799c596dee614ee22c66e0e2177e087a5e27)
+                                 f6957f03f997414323d14fe4d1ab8c1ffcaad43e)
             endif()
         else()
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 5963f741cb0c45ab714ea742e18e12035b9d055f)
+                                 0ecb51ba45e579c94196ffb589ff469581c61988)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 8603ecd5d988da5be31bc46d9e9a2087f5236043)
+                                 eec6a2f94ee3884315c83f6b7fbafc08adaf9ff1)
             endif()
         endif()
     endif()
