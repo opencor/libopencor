@@ -1,11 +1,84 @@
 [build-system]
 requires = [
-    'setuptools',
-    'wheel',
-    'scikit-build',
-    'cmake',
+    'scikit-build-core>=1.1',
 ]
-build-backend = 'setuptools.build_meta'
+build-backend = 'scikit_build_core.build'
+
+[project]
+name = 'libopencor'
+dynamic = ['version']
+description = 'libOpenCOR is the backend library to OpenCOR, a cross-platform modelling environment, which can be used to organise, edit, simulate and analyse CellML files.'
+readme = 'README.md'
+authors = [
+    { name = 'libOpenCOR contributors' },
+]
+license = 'Apache-2.0'
+license-files = [
+    'LICENSE.txt',
+]
+requires-python = '>=3.12'
+dependencies = [
+    'numpy',
+]
+classifiers = [
+    'Development Status :: 4 - Beta',
+    'Intended Audience :: Developers',
+    'Intended Audience :: Education',
+    'Intended Audience :: Science/Research',
+    'Operating System :: MacOS',
+    'Operating System :: Microsoft :: Windows',
+    'Operating System :: POSIX :: Linux',
+    'Programming Language :: C++',
+    'Programming Language :: JavaScript',
+    'Programming Language :: Python',
+    'Programming Language :: Python :: 3 :: Only',
+    'Programming Language :: Python :: 3.12',
+    'Programming Language :: Python :: 3.13',
+    'Programming Language :: Python :: 3.14',
+    'Topic :: Software Development :: Libraries :: Python Modules',
+]
+
+[project.urls]
+Homepage = 'https://opencor.ws/libopencor/'
+
+[tool.scikit-build]
+minimum-version = 'build-system.requires'
+cmake.version = '>=3.27'
+cmake.build-type = 'Release'
+# Note #1: our Python package is entirely installed by CMake (see src/bindings/python/CMakeLists.txt), i.e. our Python
+#          module, its type stubs, and __init__.py, and only as part of the python component, so that libOpenCOR's
+#          library, headers, and CMake files don't end up in our wheel.
+# Note #2: the root of the installation directory corresponds to our Python package, hence we don't want
+#          scikit-build-core to copy any Python package from our source tree.
+install.components = [
+    'python',
+]
+wheel.install-dir = 'libopencor'
+wheel.packages = []
+# Note: our Python module only uses Python's stable ABI (see STABLE_ABI in src/bindings/python/CMakeLists.txt), which
+#       nanobind supports from Python 3.12, so tag our wheel as such (i.e. cp312-abi3) rather than as a wheel for the
+#       version of Python with which it was built. This means that a wheel built with Python 3.12 can also be used with
+#       later versions of Python.
+wheel.py-api = 'cp312'
+
+[tool.scikit-build.cmake.define]
+PYTHON_BINDINGS = 'ON'
+SHARED_LIBS = 'OFF'
+UNIT_TESTING = 'OFF'
+
+[tool.scikit-build.metadata.version]
+provider = 'scikit_build_core.metadata.regex'
+input = 'VERSION.txt'
+regex = '^(?P<value>\S+)'
+
+[[tool.scikit-build.overrides]]
+# Note #1: scikit-build-core uses CMAKE_OSX_DEPLOYMENT_TARGET both for CMake and for our wheel's platform tag. Without
+#          it, scikit-build-core would use MACOSX_DEPLOYMENT_TARGET or, if not set, the version of macOS we are on.
+# Note #2: the value of CMAKE_OSX_DEPLOYMENT_TARGET must be in sync with that of MACOS_DEPLOYMENT_TARGET in
+#          CMakeLists.txt and that of CIBW_ENVIRONMENT_MACOS in .github/workflows/cd.yml.
+if.platform-system = '^darwin'
+inherit.cmake.define = 'append'
+cmake.define.CMAKE_OSX_DEPLOYMENT_TARGET = '14.0'
 
 [tool.ruff]
 extend-exclude = [

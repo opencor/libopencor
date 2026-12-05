@@ -239,7 +239,6 @@ jobs:
             unit_testing: OFF
             context: PATH=/Library/Frameworks/Python.framework/Versions/Current/bin:$PATH
             target: python_unit_testing
-            pip_install_prerequisites: sudo uv pip install --system cmake scikit-build
             pip_install_test_and_uninstall: ON
           - name: 'Code formatting'
             os: ubuntu-26.04
@@ -475,9 +474,7 @@ jobs:
           cpack
       - name: pip install libOpenCOR
         if: ${{ matrix.pip_install_test_and_uninstall == 'ON' }}
-        run: |
-          ${{ matrix.pip_install_prerequisites }}
-          uv pip install --system .
+        run: uv pip install --system .
       - name: Test libOpenCOR Python
         if: ${{ matrix.pip_install_test_and_uninstall == 'ON' }}
         run: |

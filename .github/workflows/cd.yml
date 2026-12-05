@@ -172,11 +172,11 @@ jobs:
         env:
           CIBW_ARCHS: auto64
           CIBW_BUILD: 'cp312-*'
-          # Note: our wheels use Python's stable ABI (see setup.py), so a wheel built with Python 3.12 can also be used
-          #       with later versions of Python, hence we only build our wheels with Python 3.12.
+          # Note: our wheels use Python's stable ABI (see wheel.py-api in pyproject.toml), so a wheel built with Python
+          #       3.12 can also be used with later versions of Python, hence we only build our wheels with Python 3.12.
           CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=14.0
           # Note #1: the value of CIBW_ENVIRONMENT_MACOS must be in sync with that of MACOS_DEPLOYMENT_TARGET in
-          #          CMakelists.txt.
+          #          CMakeLists.txt and that of CMAKE_OSX_DEPLOYMENT_TARGET in pyproject.toml.
           # Note #2: for some reasons, we need to specify the minor version, hence using 14.0 rather than 14.
           CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_34
           CIBW_MANYLINUX_AARCH64_IMAGE: manylinux_2_34

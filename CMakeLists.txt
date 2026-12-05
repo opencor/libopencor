@@ -50,7 +50,7 @@ if(EMSCRIPTEN)
 else()
     # On macOS, deploy on macOS 14 and later.
     # Note: the value of MACOS_DEPLOYMENT_TARGET must be in sync with that of CIBW_ENVIRONMENT_MACOS in
-    #       .github/workflows/cd.yml.
+    #       .github/workflows/cd.yml and that of CMAKE_OSX_DEPLOYMENT_TARGET in pyproject.toml.
 
     if(APPLE)
         set(MACOS_DEPLOYMENT_TARGET 14)

@@ -87,8 +87,15 @@ if(LIBOPENCOR_PYTHON_BINDINGS)
                         STABLE_ABI
                         ${ACTUAL_PYTHON_SOURCE_FILES})
 
+    # Build our Python module straight into the package that we use to unit test our Python bindings.
+    # Note #1: we use a generator expression for LIBRARY_OUTPUT_DIRECTORY so that multi-config generators (e.g., Visual
+    #          Studio, which is the default generator used by scikit-build-core on Windows) don't append a per-config
+    #          subdirectory to it.
+    # Note #2: we don't put a directory in OUTPUT_NAME since the Visual Studio generator doesn't handle it properly.
+
     set_target_properties(${PYTHON_BINDINGS_TARGET} PROPERTIES
-                          OUTPUT_NAME ${CMAKE_PROJECT_NAME_LC}/module)
+                          OUTPUT_NAME module
+                          LIBRARY_OUTPUT_DIRECTORY $<1:${PYTHON_BINDINGS_DIR}/${CMAKE_PROJECT_NAME_LC}>)
 
     target_compile_definitions(${PYTHON_BINDINGS_TARGET} PRIVATE
                                PROJECT_VERSION=${PROJECT_VERSION})
@@ -118,10 +125,6 @@ if(LIBOPENCOR_PYTHON_BINDINGS)
         endif()
     endif()
 
-    add_custom_command(TARGET ${PYTHON_BINDINGS_TARGET} POST_BUILD
-                       COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PYTHON_BINDINGS_TARGET}>
-                                                        ${PYTHON_BINDINGS_DIR}/${CMAKE_PROJECT_NAME_LC}/$<TARGET_FILE_NAME:${PYTHON_BINDINGS_TARGET}>)
-
     add_subdirectory(${CMAKE_PROJECT_NAME_LC})
 
     # Auto-generate Python type stubs (.pyi) for type checkers (PEP 561).
@@ -140,11 +143,20 @@ if(LIBOPENCOR_PYTHON_BINDINGS)
                       DEPENDS ${PYTHON_BINDINGS_TARGET})
 
     # Install our Python bindings.
+    # Note #1: we install our Python bindings as a separate component so that scikit-build-core only puts them in our
+    #          wheel (see install.components in pyproject.toml), i.e. not libOpenCOR's library, headers, and CMake
+    #          files.
+    # Note #2: the root of the installation directory corresponds to our Python package (see wheel.install-dir in
+    #          pyproject.toml).
 
-    install(TARGETS ${PYTHON_BINDINGS_TARGET} DESTINATION .)
+    install(TARGETS ${PYTHON_BINDINGS_TARGET}
+            LIBRARY DESTINATION .
+            COMPONENT python)
 
-    install(FILES ${PYTHON_BINDINGS_DIR}/${CMAKE_PROJECT_NAME_LC}/__init__.pyi
+    install(FILES ${PYTHON_BINDINGS_DIR}/${CMAKE_PROJECT_NAME_LC}/__init__.py
+                  ${PYTHON_BINDINGS_DIR}/${CMAKE_PROJECT_NAME_LC}/__init__.pyi
                   ${PYTHON_BINDINGS_DIR}/${CMAKE_PROJECT_NAME_LC}/module.pyi
                   ${PYTHON_BINDINGS_DIR}/${CMAKE_PROJECT_NAME_LC}/py.typed
-            DESTINATION .)
+            DESTINATION .
+            COMPONENT python)
 endif()
