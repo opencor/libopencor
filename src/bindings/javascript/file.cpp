@@ -77,6 +77,7 @@ void fileApi()
 
             pThis->setContents(std::move(contents));
         })) // clang-format on
+        .property("unresolvedReferences", &libOpenCOR::File::unresolvedReferences)
         .property("hasChildFiles", &libOpenCOR::File::hasChildFiles)
         .property("childFileCount", &libOpenCOR::File::childFileCount)
         .property("childFileNames", &libOpenCOR::File::childFileNames)
