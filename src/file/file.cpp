@@ -19,6 +19,8 @@ limitations under the License.
 
 #include "utils.h"
 
+#include <algorithm>
+
 namespace libOpenCOR {
 
 File::Impl::Impl(const std::string &pFileNameOrUrl, bool pRetrieveContents)
@@ -193,6 +195,24 @@ Strings File::Impl::unresolvedReferences() const
 
     if (mType == Type::SEDML_FILE) {
         return mSedmlFile->unresolvedReferences();
+    }
+
+    if (mType == Type::OMEX_FILE) {
+        // Return the unresolved references of our child files.
+        // Note: a SED-ML file reports the unresolved references of its model sources, which may also be some of our
+        //       child files, so we make sure that we only report an unresolved reference once.
+
+        Strings res;
+
+        for (const auto &file : mOmexFile->files()) {
+            for (const auto &reference : file->unresolvedReferences()) {
+                if (std::ranges::find(res, reference) == res.end()) {
+                    res.push_back(reference);
+                }
+            }
+        }
+
+        return res;
     }
 
     return {};

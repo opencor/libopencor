@@ -225,3 +225,22 @@ TEST(ReferenceFileTest, sedmlFileWithInMemoryModel)
     EXPECT_TRUE(file->unresolvedReferences().empty());
     EXPECT_FALSE(modelFile->hasIssues());
 }
+
+TEST(ReferenceFileTest, omexFileWithResolvedReferences)
+{
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("support/omex/model_with_nested_imports.omex"))};
+
+    EXPECT_TRUE(file->unresolvedReferences().empty());
+}
+
+TEST(ReferenceFileTest, omexFileWithMissingReferences)
+{
+    // An OMEX file with a SED-ML file which models are a CellML file in the OMEX file, which import is missing, and a
+    // CellML file outside of the OMEX file, which is missing. The missing import is reported by both the SED-ML file
+    // and the CellML file, but it is only reported once.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("support/omex/model_with_missing_references.omex"))};
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::resourcePath("support/omex/model_with_missing_references.omex.contents/components/component.cellml"),
+                                                                 libOpenCOR::resourcePath("support/omex/missing_model.cellml")}));
+}
