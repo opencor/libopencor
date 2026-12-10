@@ -346,7 +346,7 @@ def test_remote_omex_file_with_in_memory_references():
 
     assert len(unresolved_references) == 2
     assert unresolved_references[0].endswith(
-        ".virtual.contents/components/component.cellml"
+        os.path.join(".virtual.contents", "components", "component.cellml")
     )
 
     component_file_name = unresolved_references[0]
