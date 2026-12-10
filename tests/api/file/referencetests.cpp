@@ -244,3 +244,49 @@ TEST(ReferenceFileTest, omexFileWithMissingReferences)
     EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::resourcePath("support/omex/model_with_missing_references.omex.contents/components/component.cellml"),
                                                                  libOpenCOR::resourcePath("support/omex/missing_model.cellml")}));
 }
+
+TEST(ReferenceFileTest, remoteOmexFileWithInMemoryReferences)
+{
+    // Supply the unresolved references of a remote OMEX file that is not downloaded, one level at a time, as would be
+    // done from JavaScript.
+    // Note: a remote OMEX file that is not downloaded has a virtual location, which must not change when its contents
+    //       are set again, since its unresolved references would otherwise never get resolved.
+
+    auto file {libOpenCOR::File::create(std::string(libOpenCOR::REMOTE_BASE_PATH) + "/support/omex/model_with_missing_references.omex", false)};
+    auto fileContents {libOpenCOR::fileContents(libOpenCOR::resourcePath("support/omex/model_with_missing_references.omex"))};
+
+    file->setContents(fileContents);
+
+    auto unresolvedReferences {file->unresolvedReferences()};
+
+    ASSERT_EQ(unresolvedReferences.size(), 2U);
+    ASSERT_TRUE(unresolvedReferences[0].ends_with(".virtual.contents/components/component.cellml"));
+
+    const auto &componentFileName {unresolvedReferences[0]};
+    auto unitsFileName {componentFileName.substr(0, componentFileName.size() - std::string("components/component.cellml").size()) + "units.cellml"};
+    const auto &missingModelFileName {unresolvedReferences[1]};
+    auto contents = [](const std::string &pFileName) {
+        return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
+    };
+
+    auto componentFile {libOpenCOR::File::create(componentFileName, false)};
+
+    componentFile->setContents(contents("components/component.cellml"));
+    file->setContents(fileContents);
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({unitsFileName, missingModelFileName}));
+
+    auto unitsFile {libOpenCOR::File::create(unitsFileName, false)};
+
+    unitsFile->setContents(contents("units.cellml"));
+    file->setContents(fileContents);
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({missingModelFileName}));
+
+    auto missingModelFile {libOpenCOR::File::create(missingModelFileName, false)};
+
+    missingModelFile->setContents(libOpenCOR::fileContents(libOpenCOR::resourcePath("cellml_2.cellml")));
+    file->setContents(fileContents);
+
+    EXPECT_TRUE(file->unresolvedReferences().empty());
+}

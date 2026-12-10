@@ -234,4 +234,37 @@ ${models}    </listOfModels>
       utils.resourcePath('support/omex/missing_model.cellml')
     ]);
   });
+
+  test('Remote OMEX file with in-memory references', () => {
+    // Supply the unresolved references of a remote OMEX file that is not downloaded, one level at a time, as would be
+    // done from JavaScript.
+    // Note: a remote OMEX file that is not downloaded has a virtual location, which must not change when its contents
+    //       are set again, since its unresolved references would otherwise never get resolved.
+
+    const fileContents = utils.fileContents(utils.resourcePath('support/omex/model_with_missing_references.omex'));
+    const omexFile = file(`${utils.REMOTE_BASE_PATH}/support/omex/model_with_missing_references.omex`, fileContents);
+    const references = unresolvedReferences(omexFile);
+
+    assert.strictEqual(references.length, 2);
+    assert.strictEqual(references[0].endsWith('.virtual.contents/components/component.cellml'), true);
+
+    const componentFileName = references[0];
+    const unitsFileName = `${componentFileName.slice(0, -'components/component.cellml'.length)}units.cellml`;
+    const missingModelFileName = references[1];
+
+    file(componentFileName, nestedImportsContents('components/component.cellml'));
+    omexFile.setContents(fileContents);
+
+    assert.deepStrictEqual(unresolvedReferences(omexFile), [unitsFileName, missingModelFileName]);
+
+    file(unitsFileName, nestedImportsContents('units.cellml'));
+    omexFile.setContents(fileContents);
+
+    assert.deepStrictEqual(unresolvedReferences(omexFile), [missingModelFileName]);
+
+    file(missingModelFileName, utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+    omexFile.setContents(fileContents);
+
+    assert.deepStrictEqual(unresolvedReferences(omexFile), []);
+  });
 });

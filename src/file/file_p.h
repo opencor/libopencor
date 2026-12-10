@@ -36,6 +36,7 @@ public:
     std::filesystem::path mFilePath;
     std::string mFileName;
     std::string mUrl;
+    std::string mVirtualFileName;
 
     bool mTypeChecked {false};
     bool mRetrieveContents {true};

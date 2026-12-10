@@ -243,3 +243,56 @@ def test_omex_file_with_missing_references():
         ),
         utils.resource_path("support/omex/missing_model.cellml"),
     ]
+
+
+def test_remote_omex_file_with_in_memory_references():
+    # Supply the unresolved references of a remote OMEX file that is not downloaded, one level at a time, as would be
+    # done from JavaScript.
+    # Note: a remote OMEX file that is not downloaded has a virtual location, which must not change when its contents
+    #       are set again, since its unresolved references would otherwise never get resolved.
+
+    file = File(
+        utils.RemoteBasePath + "/support/omex/model_with_missing_references.omex", False
+    )
+    file_contents = utils.binary_to_list(
+        utils.binary_file_contents(
+            utils.resource_path("support/omex/model_with_missing_references.omex")
+        )
+    )
+
+    file.contents = file_contents
+
+    unresolved_references = file.unresolved_references
+
+    assert len(unresolved_references) == 2
+    assert unresolved_references[0].endswith(
+        ".virtual.contents/components/component.cellml"
+    )
+
+    component_file_name = unresolved_references[0]
+    units_file_name = (
+        component_file_name[: -len("components/component.cellml")] + "units.cellml"
+    )
+    missing_model_file_name = unresolved_references[1]
+    component_file = File(component_file_name, False)
+
+    component_file.contents = nested_imports_contents("components/component.cellml")
+    file.contents = file_contents
+
+    assert file.unresolved_references == [units_file_name, missing_model_file_name]
+
+    units_file = File(units_file_name, False)
+
+    units_file.contents = nested_imports_contents("units.cellml")
+    file.contents = file_contents
+
+    assert file.unresolved_references == [missing_model_file_name]
+
+    missing_model_file = File(missing_model_file_name, False)
+
+    missing_model_file.contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+    file.contents = file_contents
+
+    assert file.unresolved_references == []
