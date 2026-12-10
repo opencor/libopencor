@@ -60,6 +60,8 @@ public:
     const UnsignedChars &contents();
     void setContents(const UnsignedChars &pContents);
 
+    Strings unresolvedReferences() const;
+
     bool hasChildFiles() const;
     size_t childFileCount() const;
     const Strings &childFileNames() const;

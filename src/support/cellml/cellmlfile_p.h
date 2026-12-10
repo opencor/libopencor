@@ -31,12 +31,15 @@ public:
     libcellml::ModelPtr mModel;
     libcellml::AnalyserPtr mAnalyser = libcellml::Analyser::create();
     libcellml::AnalyserModelPtr mAnalyserModel;
+    Strings mUnresolvedReferences;
 
     explicit Impl(const FilePtr &pFile, const libcellml::ModelPtr &pModel, bool pStrict);
 
     void resolveImports(const FilePtr &pFile, bool pStrict);
 
     void populateDocument(const SedDocumentPtr &pDocument) const;
+
+    const Strings &unresolvedReferences() const;
 
     libcellml::AnalyserModel::Type type() const;
     libcellml::AnalyserPtr analyser() const;

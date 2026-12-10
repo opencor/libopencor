@@ -29,6 +29,7 @@ limitations under the License.
 #include "libopencor/solverkinsol.h"
 
 #include <algorithm>
+#include <map>
 #include <mutex>
 #include <stack>
 #include <unordered_map>
@@ -183,7 +184,7 @@ struct ImportingModel
     Strings fileNamesOrUrls;
 };
 
-using ImportedFileContentsCache = std::unordered_map<std::string, std::optional<std::string>>;
+using ImportedFileContentsCache = std::map<std::string, std::optional<std::string>>;
 
 libcellml::ModelPtr retrieveImportedModel(ImportedFileContentsCache &pCache, bool pIsLocalFile,
                                           const std::string &pFileNameOrUrl, bool pStrict, Strings &pErrors)
@@ -228,7 +229,8 @@ libcellml::ModelPtr retrieveImportedModel(ImportedFileContentsCache &pCache, boo
 }
 
 void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libcellml::ModelPtr &pModel,
-                             const FileLocation &pLocation, const std::string &pFileNameOrUrl, Strings &pErrors)
+                             const FileLocation &pLocation, const std::string &pFileNameOrUrl, Strings &pErrors,
+                             Strings &pUnresolvedReferences)
 {
     // Populate the library of the given importer with the models that are (directly or indirectly) imported by the
     // given model.
@@ -247,6 +249,8 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
     //          library of the importer, and libCellML will report the issue when trying to resolve the imports. On the
     //          other hand, if an imported model has some other errors then we add it to the library, and report its
     //          errors, if any, through the given errors.
+    // Note #5: the imported files that we cannot retrieve are reported through the given unresolved references (in
+    //          alphabetical order), so that the caller can supply them (e.g., from JavaScript) and try again.
 
     std::stack<ImportingModel> importingModels;
     ImportedFileContentsCache importedFileContentsCache;
@@ -308,6 +312,12 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
                                   fileLocation(isLocalFile, fileNameOrUrl), std::move(fileNamesOrUrls)});
         }
     }
+
+    for (const auto &[fileNameOrUrl, contents] : importedFileContentsCache) {
+        if (!contents.has_value()) {
+            pUnresolvedReferences.push_back(fileNameOrUrl);
+        }
+    }
 }
 
 } // namespace
@@ -347,7 +357,7 @@ void CellmlFile::Impl::resolveImports(const FilePtr &pFile, bool pStrict)
 
     Strings errors;
 
-    populateImporterLibrary(importer, mModel, location, fileNameOrUrl, errors);
+    populateImporterLibrary(importer, mModel, location, fileNameOrUrl, errors, mUnresolvedReferences);
 
     for (const auto &error : errors) {
         addError("Importer: " + error);
@@ -398,6 +408,11 @@ void CellmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument) const
     // Add a task.
 
     pDocument->addTask(SedTask::create(pDocument, model, simulation));
+}
+
+const Strings &CellmlFile::Impl::unresolvedReferences() const
+{
+    return mUnresolvedReferences;
 }
 
 libcellml::AnalyserModel::Type CellmlFile::Impl::type() const
@@ -499,6 +514,11 @@ CellmlFilePtr CellmlFile::create(const FilePtr &pFile)
 void CellmlFile::populateDocument(const SedDocumentPtr &pDocument)
 {
     pimpl()->populateDocument(pDocument);
+}
+
+const Strings &CellmlFile::unresolvedReferences() const
+{
+    return pimpl()->unresolvedReferences();
 }
 
 libcellml::AnalyserModel::Type CellmlFile::type() const

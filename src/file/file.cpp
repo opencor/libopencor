@@ -185,6 +185,15 @@ void File::Impl::setContents(const UnsignedChars &pContents)
     mContentsRetrieved = true;
 }
 
+Strings File::Impl::unresolvedReferences() const
+{
+    if (mType == Type::CELLML_FILE) {
+        return mCellmlFile->unresolvedReferences();
+    }
+
+    return {};
+}
+
 bool File::Impl::hasChildFiles() const
 {
     if (mType == Type::OMEX_FILE) {
@@ -354,6 +363,11 @@ void File::setContents(const UnsignedChars &pContents)
     pimpl()->setContents(pContents);
 
     pimpl()->checkType(shared_from_this(), true);
+}
+
+Strings File::unresolvedReferences() const
+{
+    return pimpl()->unresolvedReferences();
 }
 
 bool File::hasChildFiles() const noexcept

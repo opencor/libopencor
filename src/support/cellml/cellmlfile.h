@@ -58,6 +58,8 @@ public:
 
     void populateDocument(const SedDocumentPtr &pDocument);
 
+    const Strings &unresolvedReferences() const;
+
     libcellml::AnalyserModel::Type type() const;
 
     libcellml::AnalyserPtr analyser() const;
