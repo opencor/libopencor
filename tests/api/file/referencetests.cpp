@@ -188,8 +188,8 @@ TEST(ReferenceFileTest, sedmlFileWithInMemoryModel)
     // Supply the unresolved references of a SED-ML file which model has nested imports, one level at a time, as would
     // be done from JavaScript.
     // Note #1: the base URL doesn't exist, so the referenced files can only be retrieved from memory.
-    // Note #2: the imports of a CellML file are resolved when its contents are set, so we must set the contents of the
-    //          model again after supplying one of its imports.
+    // Note #2: setting the contents of the SED-ML file again has its model resolve its imports again, so there is no
+    //          need for us to set the contents of the model again.
 
     static const std::string BASE_URL {std::string(libOpenCOR::REMOTE_BASE_PATH) + "/support/cellml/missing_imports/"};
 
@@ -197,29 +197,30 @@ TEST(ReferenceFileTest, sedmlFileWithInMemoryModel)
         return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
     };
     auto file {libOpenCOR::File::create(BASE_URL + "simulation.sedml", false)};
+    auto fileContents {sedmlContents({"model.cellml"})};
 
-    file->setContents(sedmlContents({"model.cellml"}));
+    file->setContents(fileContents);
 
     EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({BASE_URL + "model.cellml"}));
 
     auto modelFile {libOpenCOR::File::create(BASE_URL + "model.cellml", false)};
-    auto modelContents {contents("model.cellml")};
 
-    modelFile->setContents(modelContents);
+    modelFile->setContents(contents("model.cellml"));
+    file->setContents(fileContents);
 
     EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({BASE_URL + "components/component.cellml"}));
 
     auto componentFile {libOpenCOR::File::create(BASE_URL + "components/component.cellml", false)};
 
     componentFile->setContents(contents("components/component.cellml"));
-    modelFile->setContents(modelContents);
+    file->setContents(fileContents);
 
     EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({BASE_URL + "units.cellml"}));
 
     auto unitsFile {libOpenCOR::File::create(BASE_URL + "units.cellml", false)};
 
     unitsFile->setContents(contents("units.cellml"));
-    modelFile->setContents(modelContents);
+    file->setContents(fileContents);
 
     EXPECT_TRUE(file->unresolvedReferences().empty());
     EXPECT_FALSE(modelFile->hasIssues());

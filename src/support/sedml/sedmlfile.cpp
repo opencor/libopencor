@@ -58,6 +58,25 @@ SedmlFile::Impl::Impl(const FilePtr &pFile, libsedml::SedDocument *pDocument)
     , mDocument(pDocument)
     , mContents(toString(pFile->contents()))
 {
+    // Have the model sources that are managed CellML files with unresolved references resolve their imports again.
+    // Note: setting the contents of a SED-ML file (again) is how a caller asks for its references to be resolved after
+    //       having supplied some of them (see File::unresolvedReferences()). The imports of a CellML file are, however,
+    //       only resolved when its contents are set, so we need to set them again for its newly supplied imports to be
+    //       used.
+
+    auto &fileManager {FileManager::instance()};
+
+    for (const auto &modelSource : modelSources()) {
+#ifdef __EMSCRIPTEN__
+        auto file {fileManager.fileFromFileNameOrUrl(modelSource)};
+#else
+        auto file {fileManager.file(modelSource)};
+#endif
+
+        if ((file != nullptr) && (file->type() == File::Type::CELLML_FILE) && !file->unresolvedReferences().empty()) {
+            file->setContents(file->contents());
+        }
+    }
 }
 
 SedmlFile::Impl::~Impl()
@@ -659,15 +678,32 @@ Strings SedmlFile::Impl::ids() const
     return res;
 }
 
+Strings SedmlFile::Impl::modelSources() const
+{
+    // Return the file name or URL of the model sources, except those with an unsupported scheme since they cannot be
+    // retrieved by anyone.
+
+    Strings res;
+
+    for (unsigned int i {0}; i < mDocument->getNumModels(); ++i) {
+        auto resolvedSource {resolveUriReference(mLocation, mDocument->getModel(i)->getSource())};
+
+        if (resolvedSource.has_value()) {
+            res.push_back(std::get<1>(retrieveFileInfo(*resolvedSource)));
+        }
+    }
+
+    return res;
+}
+
 Strings SedmlFile::Impl::unresolvedReferences() const
 {
     // Return the model sources that cannot be retrieved, as well as the unresolved references of the model sources that
     // are CellML files.
-    // Note #1: a model source with an unsupported scheme cannot be retrieved by anyone, so we don't report it.
-    // Note #2: in the WebAssembly build, a model source can only be retrieved through the file manager, so we just look
+    // Note #1: in the WebAssembly build, a model source can only be retrieved through the file manager, so we just look
     //          it up. Otherwise, we create a file for a model source that is not managed, as populateDocument() would
     //          do, so that its contents get read or downloaded.
-    // Note #3: we only consider the references of a model source that is a CellML file, so that we don't end up in an
+    // Note #2: we only consider the references of a model source that is a CellML file, so that we don't end up in an
     //          infinite loop if a model source is, for instance, the SED-ML file itself.
 
     Strings res;
@@ -678,18 +714,8 @@ Strings SedmlFile::Impl::unresolvedReferences() const
     };
     auto &fileManager {FileManager::instance()};
 
-    for (unsigned int i {0}; i < mDocument->getNumModels(); ++i) {
-        auto resolvedSource {resolveUriReference(mLocation, mDocument->getModel(i)->getSource())};
-
-        if (!resolvedSource.has_value()) {
-            continue;
-        }
-
-        auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(*resolvedSource)};
-
+    for (const auto &fileNameOrUrl : modelSources()) {
 #ifdef __EMSCRIPTEN__
-        (void)isLocalFile;
-
         auto file {fileManager.fileFromFileNameOrUrl(fileNameOrUrl)};
 
         if ((file == nullptr) || file->contents().empty()) {
