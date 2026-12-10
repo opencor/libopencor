@@ -93,6 +93,9 @@ ${models}    </listOfModels>
     assert.deepStrictEqual(unresolvedReferences(cellmlFile), [utils.resourcePath('support/cellml/parameters.cellml')]);
   });
 
+  // Note: the "CellML file with empty local import" and "CellML file with unreadable local import" tests are not done
+  //       here since they require a file system, and there is no file system in WebAssembly.
+
   test('CellML file with unsupported scheme import', () => {
     // An import with an unsupported scheme cannot be retrieved, so there is no point in reporting it.
 

@@ -13,6 +13,11 @@
 # limitations under the License.
 
 from libopencor import File
+import os
+import platform
+import pytest
+import shutil
+import tempfile
 import utils
 
 
@@ -82,6 +87,66 @@ def test_cellml_file_with_missing_local_import():
     assert file.unresolved_references == [
         utils.resource_path("support/cellml/parameters.cellml")
     ]
+
+
+def test_cellml_file_with_empty_local_import():
+    # An empty import cannot be a model, so it is an unresolved reference, as is a managed file with no contents.
+
+    dir = os.path.join(
+        tempfile.gettempdir(), "libopencor_cellml_file_with_empty_local_import"
+    )
+
+    shutil.rmtree(dir, ignore_errors=True)
+    os.makedirs(dir)
+    shutil.copyfile(
+        utils.resource_path("support/cellml/model_with_invalid_imports.cellml"),
+        os.path.join(dir, "model.cellml"),
+    )
+    open(os.path.join(dir, "parameters.cellml"), "w").close()
+
+    file = File(os.path.join(dir, "model.cellml"))
+
+    assert file.unresolved_references == [
+        os.path.realpath(os.path.join(dir, "parameters.cellml"))
+    ]
+
+    shutil.rmtree(dir)
+
+
+@pytest.mark.skipif(
+    platform.system() == "Windows",
+    reason="permissions cannot prevent the owner of a file from reading it",
+)
+def test_cellml_file_with_unreadable_local_import():
+    # An import that exists but that cannot be read is an unresolved reference.
+    # Note #1: on Windows, permissions cannot prevent the owner of a file from reading it.
+    # Note #2: a privileged user (e.g., root) can read a file whatever its permissions, in which case we skip the test.
+
+    dir = os.path.join(
+        tempfile.gettempdir(), "libopencor_cellml_file_with_unreadable_local_import"
+    )
+    import_file_path = os.path.join(dir, "parameters.cellml")
+
+    shutil.rmtree(dir, ignore_errors=True)
+    os.makedirs(dir)
+    shutil.copyfile(
+        utils.resource_path("support/cellml/model_with_invalid_imports.cellml"),
+        os.path.join(dir, "model.cellml"),
+    )
+    shutil.copyfile(utils.resource_path("cellml_2.cellml"), import_file_path)
+    os.chmod(import_file_path, 0)
+
+    if os.access(import_file_path, os.R_OK):
+        shutil.rmtree(dir)
+
+        pytest.skip("The import can be read whatever its permissions.")
+
+    file = File(os.path.join(dir, "model.cellml"))
+
+    assert file.unresolved_references == [os.path.realpath(import_file_path)]
+
+    os.chmod(import_file_path, 0o700)
+    shutil.rmtree(dir)
 
 
 def test_cellml_file_with_unsupported_scheme_import():

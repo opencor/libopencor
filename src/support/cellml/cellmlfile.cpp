@@ -94,25 +94,33 @@ std::optional<std::string> importedFileContents(bool pIsLocalFile, const std::st
     // Note #2: the file name cannot contain a null character (which would truncate it) since it comes from an XML
     //          attribute, which cannot contain one, and since decodeUrl() never decodes a percent-encoded null
     //          character.
+    // Note #3: fileContents() returns empty contents if a file cannot be read (e.g., because of its permissions), as
+    //          it does for an empty file. Neither can be a model, so we consider that we could not retrieve the file,
+    //          as we do above for a managed file that has no contents.
+
+    UnsignedChars contents;
 
     if (pIsLocalFile) {
         std::error_code errorCode;
         auto filePath {stringToPath(pFileNameOrUrl)};
 
         if (std::filesystem::is_regular_file(filePath, errorCode)) {
-            return toString(fileContents(filePath));
+            contents = fileContents(filePath);
         }
     } else {
         auto [res, filePath] {downloadFile(pFileNameOrUrl)};
 
         if (res) {
-            auto contents {toString(fileContents(filePath))};
             std::error_code errorCode;
 
-            std::filesystem::remove(filePath, errorCode);
+            contents = fileContents(filePath);
 
-            return contents;
+            std::filesystem::remove(filePath, errorCode);
         }
+    }
+
+    if (!contents.empty()) {
+        return toString(contents);
     }
 #endif
 

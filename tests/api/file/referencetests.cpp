@@ -18,6 +18,8 @@ limitations under the License.
 
 #include "tests/utils.h"
 
+#include <filesystem>
+#include <fstream>
 #include <libopencor>
 
 namespace {
@@ -79,6 +81,55 @@ TEST(ReferenceFileTest, cellmlFileWithMissingLocalImport)
 
     EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::resourcePath("support/cellml/parameters.cellml")}));
 }
+
+TEST(ReferenceFileTest, cellmlFileWithEmptyLocalImport)
+{
+    // An empty import cannot be a model, so it is an unresolved reference, as is a managed file with no contents.
+
+    auto dir {std::filesystem::temp_directory_path() / "libopencor_cellml_file_with_empty_local_import"};
+
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    std::filesystem::copy_file(libOpenCOR::resourcePath("support/cellml/model_with_invalid_imports.cellml"), dir / "model.cellml");
+    std::ofstream(dir / "parameters.cellml").close();
+
+    auto file {libOpenCOR::File::create(libOpenCOR::pathToString(dir / "model.cellml"))};
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::canonicalFileName(libOpenCOR::pathToString(dir / "parameters.cellml"))}));
+
+    std::filesystem::remove_all(dir);
+}
+
+#ifndef BUILDING_ON_WINDOWS
+TEST(ReferenceFileTest, cellmlFileWithUnreadableLocalImport)
+{
+    // An import that exists but that cannot be read is an unresolved reference.
+    // Note #1: on Windows, permissions cannot prevent the owner of a file from reading it.
+    // Note #2: a privileged user (e.g., root) can read a file whatever its permissions, in which case we skip the test.
+
+    auto dir {std::filesystem::temp_directory_path() / "libopencor_cellml_file_with_unreadable_local_import"};
+    auto importFilePath {dir / "parameters.cellml"};
+
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    std::filesystem::copy_file(libOpenCOR::resourcePath("support/cellml/model_with_invalid_imports.cellml"), dir / "model.cellml");
+    std::filesystem::copy_file(libOpenCOR::resourcePath("cellml_2.cellml"), importFilePath);
+    std::filesystem::permissions(importFilePath, std::filesystem::perms::none);
+
+    if (std::ifstream(importFilePath).is_open()) {
+        std::filesystem::remove_all(dir);
+
+        GTEST_SKIP() << "The import can be read whatever its permissions.";
+    }
+
+    auto file {libOpenCOR::File::create(libOpenCOR::pathToString(dir / "model.cellml"))};
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::canonicalFileName(libOpenCOR::pathToString(importFilePath))}));
+
+    std::filesystem::permissions(importFilePath, std::filesystem::perms::owner_all);
+    std::filesystem::remove_all(dir);
+}
+#endif
 
 TEST(ReferenceFileTest, cellmlFileWithUnsupportedSchemeImport)
 {
