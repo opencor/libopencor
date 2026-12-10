@@ -20,6 +20,38 @@ limitations under the License.
 
 #include <libopencor>
 
+namespace {
+
+libOpenCOR::UnsignedChars sedmlContents(const libOpenCOR::Strings &pModelSources)
+{
+    std::string models;
+
+    for (size_t i {0}; i < pModelSources.size(); ++i) {
+        models += R"(        <model id="model)" + std::to_string(i + 1) + R"(" language="urn:sedml:language:cellml" source=")"
+                  + pModelSources[i] + R"("/>
+)";
+    }
+
+    return libOpenCOR::charArrayToUnsignedChars((R"(<?xml version='1.0' encoding='UTF-8'?>
+<sedML level="1" version="3" xmlns="http://sed-ml.org/sed-ml/level1/version3">
+    <listOfModels>
+)" + models + R"(    </listOfModels>
+</sedML>
+)")
+                                                    .c_str());
+}
+
+libOpenCOR::FilePtr sedmlFile(const libOpenCOR::Strings &pModelSources)
+{
+    auto res {libOpenCOR::File::create(libOpenCOR::resourcePath("my_file.sedml"), false)};
+
+    res->setContents(sedmlContents(pModelSources));
+
+    return res;
+}
+
+} // namespace
+
 TEST(ReferenceFileTest, nonCellmlFile)
 {
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"))};
@@ -102,4 +134,93 @@ TEST(ReferenceFileTest, cellmlFileWithInMemoryImports)
 
     EXPECT_FALSE(file->hasIssues());
     EXPECT_TRUE(file->unresolvedReferences().empty());
+}
+
+TEST(ReferenceFileTest, sedmlFileWithResolvedModel)
+{
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.sedml"))};
+
+    EXPECT_TRUE(file->unresolvedReferences().empty());
+}
+
+TEST(ReferenceFileTest, sedmlFileWithUnsupportedSchemeModel)
+{
+    // A model source with an unsupported scheme cannot be retrieved, so there is no point in reporting it.
+
+    auto file {sedmlFile({"urn:miriam:biomodels.db:BIOMD0000000012"})};
+
+    EXPECT_TRUE(file->unresolvedReferences().empty());
+}
+
+TEST(ReferenceFileTest, sedmlFileWithMissingModels)
+{
+    // A model source that is used several times is only reported once.
+
+    auto file {sedmlFile({"missing_file.cellml", "other_missing_file.cellml", "missing_file.cellml"})};
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::resourcePath("missing_file.cellml"),
+                                                                 libOpenCOR::resourcePath("other_missing_file.cellml")}));
+}
+
+TEST(ReferenceFileTest, sedmlFileWithModelWithMissingImport)
+{
+    // The unresolved references of a model source that is a CellML file are reported, and this only once even if that
+    // model source is used several times.
+
+    static const std::string MODEL_SOURCE {"support/cellml/model_with_invalid_imports.cellml"};
+
+    auto file {sedmlFile({MODEL_SOURCE, MODEL_SOURCE})};
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::resourcePath("support/cellml/parameters.cellml")}));
+}
+
+TEST(ReferenceFileTest, sedmlFileWithItselfAsModel)
+{
+    // A model source that is not a CellML file (here, the SED-ML file itself) has no unresolved references of its own.
+
+    auto file {sedmlFile({"my_file.sedml"})};
+
+    EXPECT_TRUE(file->unresolvedReferences().empty());
+}
+
+TEST(ReferenceFileTest, sedmlFileWithInMemoryModel)
+{
+    // Supply the unresolved references of a SED-ML file which model has nested imports, one level at a time, as would
+    // be done from JavaScript.
+    // Note #1: the base URL doesn't exist, so the referenced files can only be retrieved from memory.
+    // Note #2: the imports of a CellML file are resolved when its contents are set, so we must set the contents of the
+    //          model again after supplying one of its imports.
+
+    static const std::string BASE_URL {std::string(libOpenCOR::REMOTE_BASE_PATH) + "/support/cellml/missing_imports/"};
+
+    auto contents = [](const std::string &pFileName) {
+        return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
+    };
+    auto file {libOpenCOR::File::create(BASE_URL + "simulation.sedml", false)};
+
+    file->setContents(sedmlContents({"model.cellml"}));
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({BASE_URL + "model.cellml"}));
+
+    auto modelFile {libOpenCOR::File::create(BASE_URL + "model.cellml", false)};
+    auto modelContents {contents("model.cellml")};
+
+    modelFile->setContents(modelContents);
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({BASE_URL + "components/component.cellml"}));
+
+    auto componentFile {libOpenCOR::File::create(BASE_URL + "components/component.cellml", false)};
+
+    componentFile->setContents(contents("components/component.cellml"));
+    modelFile->setContents(modelContents);
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({BASE_URL + "units.cellml"}));
+
+    auto unitsFile {libOpenCOR::File::create(BASE_URL + "units.cellml", false)};
+
+    unitsFile->setContents(contents("units.cellml"));
+    modelFile->setContents(modelContents);
+
+    EXPECT_TRUE(file->unresolvedReferences().empty());
+    EXPECT_FALSE(modelFile->hasIssues());
 }

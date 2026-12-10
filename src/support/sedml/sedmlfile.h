@@ -47,6 +47,8 @@ public:
 
     Strings ids() const;
 
+    Strings unresolvedReferences() const;
+
 private:
     class Impl;
 

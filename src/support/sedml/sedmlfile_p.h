@@ -50,6 +50,8 @@ public:
 
     Strings ids() const;
 
+    Strings unresolvedReferences() const;
+
     void setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType);
 };
 

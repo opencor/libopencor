@@ -47,6 +47,7 @@ limitations under the License.
 #include "sedml/SedOneStep.h"
 #include "sedml/SedUniformTimeCourse.h"
 
+#include <algorithm>
 #include <deque>
 #include <ranges>
 
@@ -658,6 +659,64 @@ Strings SedmlFile::Impl::ids() const
     return res;
 }
 
+Strings SedmlFile::Impl::unresolvedReferences() const
+{
+    // Return the model sources that cannot be retrieved, as well as the unresolved references of the model sources that
+    // are CellML files.
+    // Note #1: a model source with an unsupported scheme cannot be retrieved by anyone, so we don't report it.
+    // Note #2: in the WebAssembly build, a model source can only be retrieved through the file manager, so we just look
+    //          it up. Otherwise, we create a file for a model source that is not managed, as populateDocument() would
+    //          do, so that its contents get read or downloaded.
+    // Note #3: we only consider the references of a model source that is a CellML file, so that we don't end up in an
+    //          infinite loop if a model source is, for instance, the SED-ML file itself.
+
+    Strings res;
+    auto addReference = [&res](const std::string &pReference) {
+        if (std::ranges::find(res, pReference) == res.end()) {
+            res.push_back(pReference);
+        }
+    };
+    auto &fileManager {FileManager::instance()};
+
+    for (unsigned int i {0}; i < mDocument->getNumModels(); ++i) {
+        auto resolvedSource {resolveUriReference(mLocation, mDocument->getModel(i)->getSource())};
+
+        if (!resolvedSource.has_value()) {
+            continue;
+        }
+
+        auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(*resolvedSource)};
+
+#ifdef __EMSCRIPTEN__
+        (void)isLocalFile;
+
+        auto file {fileManager.fileFromFileNameOrUrl(fileNameOrUrl)};
+
+        if ((file == nullptr) || file->contents().empty()) {
+#else
+        auto file {fileManager.file(fileNameOrUrl)};
+
+        if (file == nullptr) {
+            file = File::create(fileNameOrUrl);
+        }
+
+        if (file->contents().empty()) {
+#endif
+            addReference(fileNameOrUrl);
+
+            continue;
+        }
+
+        if (file->type() == File::Type::CELLML_FILE) {
+            for (const auto &reference : file->unresolvedReferences()) {
+                addReference(reference);
+            }
+        }
+    }
+
+    return res;
+}
+
 void SedmlFile::Impl::setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType)
 {
     // Set the id of the given SED-ML object, unless it is not a valid SED-ML identifier (e.g., "my model") or it is
@@ -749,6 +808,11 @@ void SedmlFile::populateDocument(const SedDocumentPtr &pDocument)
 Strings SedmlFile::ids() const
 {
     return pimpl()->ids();
+}
+
+Strings SedmlFile::unresolvedReferences() const
+{
+    return pimpl()->unresolvedReferences();
 }
 
 } // namespace libOpenCOR

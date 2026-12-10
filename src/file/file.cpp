@@ -191,6 +191,10 @@ Strings File::Impl::unresolvedReferences() const
         return mCellmlFile->unresolvedReferences();
     }
 
+    if (mType == Type::SEDML_FILE) {
+        return mSedmlFile->unresolvedReferences();
+    }
+
     return {};
 }
 

@@ -180,11 +180,11 @@ public:
      * @brief Return the unresolved references.
      *
      * Return the unresolved references, i.e. the paths of the files that are referenced by the file (e.g., the imports
-     * of a CellML file), directly or through a referenced file, and that could not be retrieved, be it because they are
-     * not managed by the file manager (or are managed but have no contents) or because they could be neither read nor
-     * downloaded. Those files can then be supplied (e.g., from JavaScript, by creating a @ref File object for each of
-     * them and setting its contents) before setting the contents of the file again, so that its references get
-     * resolved.
+     * of a CellML file or the model sources of a SED-ML file), directly or through a referenced file, and that could
+     * not be retrieved, be it because they are not managed by the file manager (or are managed but have no contents)
+     * or because they could be neither read nor downloaded. Those files can then be supplied (e.g., from JavaScript, by
+     * creating a @ref File object for each of them and setting its contents) before setting the contents of the file
+     * again, so that its references get resolved.
      *
      * @return The unresolved references, as a @ref Strings.
      */
