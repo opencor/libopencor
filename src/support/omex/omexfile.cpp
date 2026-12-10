@@ -31,14 +31,17 @@ namespace libOpenCOR {
 
 namespace {
 
-std::string archiveLocation(const FilePtr &pFile)
+std::string archiveLocation(const FilePtr &pFile, std::string &pVirtualFileName)
 {
     // Determine the location of the OMEX file, i.e. the location where its files are "virtually" extracted (e.g.,
     // "/some/path/archive.omex.contents/").
     // Note #1: the files of an OMEX file are managed by the file manager using their file name, so each OMEX file must
     //          have its own location. This means that a remote OMEX file that has no local copy (i.e. it was not
     //          downloaded), and therefore no file name, must use a virtual file name that is unique to it.
-    // Note #2: we canonicalise the location since the files of the OMEX file have a canonical file name (see
+    // Note #2: the virtual file name of an OMEX file is kept (in the given virtual file name), so that its location
+    //          doesn't change when its contents are set again. Otherwise, the unresolved references of its files,
+    //          which may be located within the OMEX file, would change every time and could never be resolved.
+    // Note #3: we canonicalise the location since the files of the OMEX file have a canonical file name (see
     //          File::create()), which we need to be able to compare against (see OmexFile::Impl::file()). For instance,
     //          the temporary directory on macOS is a symbolic link (i.e. "/var/..." vs. "/private/var/...").
 
@@ -47,9 +50,13 @@ std::string archiveLocation(const FilePtr &pFile)
     auto fileName {pFile->fileName()};
 
     if (fileName.empty()) {
-        std::error_code errorCode;
+        if (pVirtualFileName.empty()) {
+            std::error_code errorCode;
 
-        fileName = pathToString(std::filesystem::temp_directory_path(errorCode) / ("libOpenCOR_" + std::to_string(++virtualFileNameCounter) + ".virtual"));
+            pVirtualFileName = pathToString(std::filesystem::temp_directory_path(errorCode) / ("libOpenCOR_" + std::to_string(++virtualFileNameCounter) + ".virtual"));
+        }
+
+        fileName = pVirtualFileName;
     }
 
     return pathToString(stringToPath(canonicalFileName(fileName + ".contents") + "/"));
@@ -60,7 +67,7 @@ std::string archiveLocation(const FilePtr &pFile)
 OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents)
     : mArchiveContents(std::move(pArchiveContents))
     , mArchive(pArchive)
-    , mArchiveLocation(archiveLocation(pFile))
+    , mArchiveLocation(archiveLocation(pFile, pFile->pimpl()->mVirtualFileName))
     , mArchiveLocationSize(mArchiveLocation.size())
 {
     // Extract all the files contained in the OMEX file.

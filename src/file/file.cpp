@@ -19,6 +19,10 @@ limitations under the License.
 
 #include "utils.h"
 
+#include <algorithm>
+#include <ranges>
+#include <stack>
+
 namespace libOpenCOR {
 
 File::Impl::Impl(const std::string &pFileNameOrUrl, bool pRetrieveContents)
@@ -183,6 +187,52 @@ void File::Impl::setContents(const UnsignedChars &pContents)
 
     mTypeChecked = false;
     mContentsRetrieved = true;
+}
+
+Strings File::Impl::unresolvedReferences() const
+{
+    // Return our unresolved references or, if we are an OMEX file, those of our child files.
+    // Note #1: an OMEX file may contain another OMEX file, so we go through our child files iteratively rather than
+    //          recursively.
+    // Note #2: a SED-ML file reports the unresolved references of its model sources, which may also be some of our
+    //          child files, so we make sure that we only report an unresolved reference once.
+
+    Strings res;
+    std::stack<const Impl *> impls;
+
+    impls.push(this);
+
+    while (!impls.empty()) {
+        const auto *impl {impls.top()};
+
+        impls.pop();
+
+        if (impl->mType == Type::OMEX_FILE) {
+            const auto &files {impl->mOmexFile->files()};
+
+            for (const auto &file : std::ranges::reverse_view(files)) {
+                impls.push(file->pimpl());
+            }
+
+            continue;
+        }
+
+        Strings references;
+
+        if (impl->mType == Type::CELLML_FILE) {
+            references = impl->mCellmlFile->unresolvedReferences();
+        } else if (impl->mType == Type::SEDML_FILE) {
+            references = impl->mSedmlFile->unresolvedReferences();
+        }
+
+        for (const auto &reference : references) {
+            if (std::ranges::find(res, reference) == res.end()) {
+                res.push_back(reference);
+            }
+        }
+    }
+
+    return res;
 }
 
 bool File::Impl::hasChildFiles() const
@@ -354,6 +404,11 @@ void File::setContents(const UnsignedChars &pContents)
     pimpl()->setContents(pContents);
 
     pimpl()->checkType(shared_from_this(), true);
+}
+
+Strings File::unresolvedReferences() const
+{
+    return pimpl()->unresolvedReferences();
 }
 
 bool File::hasChildFiles() const noexcept

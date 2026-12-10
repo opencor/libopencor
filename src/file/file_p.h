@@ -36,6 +36,7 @@ public:
     std::filesystem::path mFilePath;
     std::string mFileName;
     std::string mUrl;
+    std::string mVirtualFileName;
 
     bool mTypeChecked {false};
     bool mRetrieveContents {true};
@@ -59,6 +60,8 @@ public:
 
     const UnsignedChars &contents();
     void setContents(const UnsignedChars &pContents);
+
+    Strings unresolvedReferences() const;
 
     bool hasChildFiles() const;
     size_t childFileCount() const;
