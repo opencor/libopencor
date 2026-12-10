@@ -682,6 +682,8 @@ Strings SedmlFile::Impl::modelSources() const
 {
     // Return the file name or URL of the model sources, except those with an unsupported scheme since they cannot be
     // retrieved by anyone.
+    // Note: several models may have the same source, but we only return it once, so that our callers don't retrieve
+    //       (e.g., download) and parse it several times.
 
     Strings res;
 
@@ -689,7 +691,11 @@ Strings SedmlFile::Impl::modelSources() const
         auto resolvedSource {resolveUriReference(mLocation, mDocument->getModel(i)->getSource())};
 
         if (resolvedSource.has_value()) {
-            res.push_back(std::get<1>(retrieveFileInfo(*resolvedSource)));
+            auto fileNameOrUrl {std::get<1>(retrieveFileInfo(*resolvedSource))};
+
+            if (std::ranges::find(res, fileNameOrUrl) == res.end()) {
+                res.push_back(std::move(fileNameOrUrl));
+            }
         }
     }
 

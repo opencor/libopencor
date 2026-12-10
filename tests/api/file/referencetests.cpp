@@ -225,6 +225,15 @@ TEST(ReferenceFileTest, sedmlFileWithModelWithMissingImport)
     EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::resourcePath("support/cellml/parameters.cellml")}));
 }
 
+TEST(ReferenceFileTest, sedmlFileWithMissingModelThatIsAlsoAMissingImport)
+{
+    // A missing model source that is also a missing import of another model source is only reported once.
+
+    auto file {sedmlFile({"support/cellml/model_with_invalid_imports.cellml", "support/cellml/parameters.cellml"})};
+
+    EXPECT_EQ(file->unresolvedReferences(), libOpenCOR::Strings({libOpenCOR::resourcePath("support/cellml/parameters.cellml")}));
+}
+
 TEST(ReferenceFileTest, sedmlFileWithItselfAsModel)
 {
     // A model source that is not a CellML file (here, the SED-ML file itself) has no unresolved references of its own.

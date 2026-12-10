@@ -180,6 +180,16 @@ ${models}    </listOfModels>
     assert.deepStrictEqual(unresolvedReferences(sedml), [utils.resourcePath('support/cellml/parameters.cellml')]);
   });
 
+  test('SED-ML file with missing model that is also a missing import', () => {
+    // A missing model source that is also a missing import of another model source is only reported once.
+
+    file(utils.resourcePath('support/cellml/model_with_invalid_imports.cellml'));
+
+    const sedml = sedmlFile(['support/cellml/model_with_invalid_imports.cellml', 'support/cellml/parameters.cellml']);
+
+    assert.deepStrictEqual(unresolvedReferences(sedml), [utils.resourcePath('support/cellml/parameters.cellml')]);
+  });
+
   test('SED-ML file with itself as model', () => {
     // A model source that is not a CellML file (here, the SED-ML file itself) has no unresolved references of its own.
 

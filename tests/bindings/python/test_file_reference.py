@@ -243,6 +243,21 @@ def test_sedml_file_with_model_with_missing_import():
     ]
 
 
+def test_sedml_file_with_missing_model_that_is_also_a_missing_import():
+    # A missing model source that is also a missing import of another model source is only reported once.
+
+    file = sedml_file(
+        [
+            "support/cellml/model_with_invalid_imports.cellml",
+            "support/cellml/parameters.cellml",
+        ]
+    )
+
+    assert file.unresolved_references == [
+        utils.resource_path("support/cellml/parameters.cellml")
+    ]
+
+
 def test_sedml_file_with_itself_as_model():
     # A model source that is not a CellML file (here, the SED-ML file itself) has no unresolved references of its own.
 
