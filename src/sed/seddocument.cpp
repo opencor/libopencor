@@ -130,6 +130,14 @@ void SedDocument::Impl::initialiseFromSedmlFile(const SedDocumentPtr &pOwner, co
 
     mImportedIds.clear();
 
+    // Keep track of the SED-ML file, so that we can later serialise its libSEDML document with our changes rather than
+    // lose everything that we don't model (e.g., data generators, outputs, notes, and annotations).
+    // Note: we keep track of the SED-ML file itself rather than of its file since the SED-ML file of a file gets
+    //       replaced when the contents of that file are set again, in which case its libSEDML document would no longer
+    //       be the one that was used to populate this document.
+
+    mSedmlFile = sedmlFile;
+
     addIssues(sedmlFile, "SED-ML file");
 }
 

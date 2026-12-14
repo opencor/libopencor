@@ -18,6 +18,8 @@ limitations under the License.
 
 #include "sedbase_p.h"
 
+#include "sedmlfile.h"
+
 #include "libopencor/seddocument.h"
 
 #include <unordered_set>
@@ -30,6 +32,8 @@ public:
     std::string mXmlns {"http://sed-ml.org/sed-ml/level1/version4"};
     size_t mLevel {1};
     size_t mVersion {4};
+
+    SedmlFilePtr mSedmlFile;
 
     std::unordered_set<std::string> mIds;
     std::unordered_set<std::string> mImportedIds;
