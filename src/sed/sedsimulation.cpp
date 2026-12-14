@@ -22,6 +22,8 @@ limitations under the License.
 #include "solvernla_p.h"
 #include "solverode_p.h"
 
+#include <cmath>
+
 namespace libOpenCOR {
 
 static constexpr auto ID_PREFIX {"simulation"};
@@ -132,6 +134,21 @@ void SedSimulation::Impl::serialise(xmlNodePtr pNode) const
             mNlaSolver->pimpl()->serialise(pNode, mOdeSolver != nullptr);
         }
     }
+}
+
+bool SedSimulation::Impl::isDifferent(double pValue, double pSedmlValue)
+{
+    // Determine whether our value is different from the libSEDML one, considering two NaN values as being the same.
+    // Note: libSEDML returns NaN for an unset double attribute, which we therefore don't set unless our value differs.
+
+    return (pValue != pSedmlValue) && (!std::isnan(pValue) || !std::isnan(pSedmlValue));
+}
+
+void SedSimulation::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const
+{
+    // Nothing to update by default.
+
+    (void)pSedmlSimulation;
 }
 
 SedSimulation::SedSimulation(std::unique_ptr<Impl> pPimpl)

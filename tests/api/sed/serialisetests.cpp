@@ -997,3 +997,58 @@ TEST(SerialiseSedTest, roundTrip)
         libOpenCOR::FileManager::instance().unmanage(file);
     }
 }
+
+TEST(SerialiseSedTest, roundTripWithModifiedUniformTimeCourse)
+{
+    for (int version {1}; version <= 4; ++version) {
+        auto sedml {roundTripSedml(version)};
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+        auto uniformTimeCourse {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulation(0))};
+
+        uniformTimeCourse->setInitialTime(1.0);
+        uniformTimeCourse->setOutputStartTime(2.0);
+        uniformTimeCourse->setOutputEndTime(3.45);
+        uniformTimeCourse->setNumberOfSteps(123);
+
+        const std::string numberOfSteps {(version < 4) ? "numberOfPoints" : "numberOfSteps"};
+        const auto oldTimes {R"(initialTime="0" outputStartTime="0" outputEndTime="50" )" + numberOfSteps + R"(="50000")"};
+
+        sedml.replace(sedml.find(oldTimes), oldTimes.size(), R"(initialTime="1" outputStartTime="2" outputEndTime="3.45" )" + numberOfSteps + R"(="123")");
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}
+
+TEST(SerialiseSedTest, roundTripWithUnsetUniformTimeCourseAttribute)
+{
+    auto sedml {roundTripSedml(4)};
+    const std::string initialTime {R"(initialTime="0" )"};
+
+    sedml.erase(sedml.find(initialTime), initialTime.size());
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto uniformTimeCourse {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulation(0))};
+
+    uniformTimeCourse->setOutputStartTime(std::numeric_limits<double>::quiet_NaN());
+
+    const std::string outputStartTime {R"(outputStartTime="0")"};
+
+    sedml.replace(sedml.find(outputStartTime), outputStartTime.size(), R"(outputStartTime="NaN")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}

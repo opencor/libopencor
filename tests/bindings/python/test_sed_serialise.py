@@ -14,6 +14,7 @@
 
 
 import libopencor as loc
+import math
 import platform
 import pytest
 import utils
@@ -1209,3 +1210,48 @@ def test_round_trip():
         assert document.serialise(utils.ResourceLocation) == sedml
 
         loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_modified_uniform_time_course():
+    for version in range(1, 5):
+        sedml = round_trip_sedml(version)
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+        uniform_time_course = document.simulations[0]
+
+        uniform_time_course.initial_time = 1.0
+        uniform_time_course.output_start_time = 2.0
+        uniform_time_course.output_end_time = 3.45
+        uniform_time_course.number_of_steps = 123
+
+        number_of_steps = "numberOfPoints" if version < 4 else "numberOfSteps"
+        sedml = sedml.replace(
+            f'initialTime="0" outputStartTime="0" outputEndTime="50" {number_of_steps}="50000"',
+            f'initialTime="1" outputStartTime="2" outputEndTime="3.45" {number_of_steps}="123"',
+        )
+
+        assert document.serialise(utils.ResourceLocation) == sedml
+
+        loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_unset_uniform_time_course_attribute():
+    sedml = round_trip_sedml(4).replace('initialTime="0" ', "")
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    document.simulations[0].output_start_time = math.nan
+
+    sedml = sedml.replace('outputStartTime="0"', 'outputStartTime="NaN"')
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    loc.FileManager.instance().unmanage(file)

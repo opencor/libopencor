@@ -1183,4 +1183,51 @@ test.describe('Sed serialise tests', () => {
       loc.FileManager.instance().unmanage(file);
     }
   });
+
+  test('Round trip with modified uniform time course', () => {
+    for (let version = 1; version <= 4; ++version) {
+      let sedml = roundTripSedml(version);
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+      const uniformTimeCourse = document.simulations[0];
+
+      uniformTimeCourse.initialTime = 1.0;
+      uniformTimeCourse.outputStartTime = 2.0;
+      uniformTimeCourse.outputEndTime = 3.45;
+      uniformTimeCourse.numberOfSteps = 123;
+
+      const numberOfSteps = version < 4 ? 'numberOfPoints' : 'numberOfSteps';
+
+      sedml = sedml.replace(
+        `initialTime="0" outputStartTime="0" outputEndTime="50" ${numberOfSteps}="50000"`,
+        `initialTime="1" outputStartTime="2" outputEndTime="3.45" ${numberOfSteps}="123"`
+      );
+
+      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
+
+  test('Round trip with unset uniform time course attribute', () => {
+    let sedml = roundTripSedml(4).replace('initialTime="0" ', '');
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    document.simulations[0].outputStartTime = Number.NaN;
+
+    sedml = sedml.replace('outputStartTime="0"', 'outputStartTime="NaN"');
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
 });

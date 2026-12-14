@@ -20,6 +20,8 @@ limitations under the License.
 
 #include "libopencor/sedmodel.h"
 
+#include "sedml/SedUniformTimeCourse.h"
+
 #include <cmath>
 #include <memory>
 
@@ -137,6 +139,31 @@ void SedUniformTimeCourse::Impl::serialise(xmlNodePtr pNode) const
     xmlNewProp(node, toConstXmlCharPtr("numberOfSteps"), toConstXmlCharPtr(toString(mNumberOfSteps)));
 
     xmlAddChild(pNode, node);
+}
+
+void SedUniformTimeCourse::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const
+{
+    // Update the times and number of steps of the given libSEDML uniform time course, but only if they are different,
+    // so that an attribute that was not set doesn't get set.
+    // Note: libSEDML writes our number of steps as numberOfPoints in L1V1 to L1V3 and as numberOfSteps in L1V4.
+
+    auto *sedmlUniformTimeCourse {static_cast<libsedml::SedUniformTimeCourse *>(pSedmlSimulation)};
+
+    if (isDifferent(mInitialTime, sedmlUniformTimeCourse->getInitialTime())) {
+        sedmlUniformTimeCourse->setInitialTime(mInitialTime);
+    }
+
+    if (isDifferent(mOutputStartTime, sedmlUniformTimeCourse->getOutputStartTime())) {
+        sedmlUniformTimeCourse->setOutputStartTime(mOutputStartTime);
+    }
+
+    if (isDifferent(mOutputEndTime, sedmlUniformTimeCourse->getOutputEndTime())) {
+        sedmlUniformTimeCourse->setOutputEndTime(mOutputEndTime);
+    }
+
+    if (mNumberOfSteps != sedmlUniformTimeCourse->getNumberOfSteps()) {
+        sedmlUniformTimeCourse->setNumberOfSteps(mNumberOfSteps);
+    }
 }
 
 SedUniformTimeCourse::SedUniformTimeCourse(const SedDocumentPtr &pDocument)

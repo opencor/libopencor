@@ -20,6 +20,10 @@ limitations under the License.
 
 #include "libopencor/sedsimulation.h"
 
+namespace libsedml {
+class SedSimulation;
+} // namespace libsedml
+
 namespace libOpenCOR {
 
 class SedSimulation::Impl: public SedBase::Impl
@@ -39,6 +43,10 @@ public:
     void setNlaSolver(const SolverNlaPtr &pNlaSolver);
 
     void serialise(xmlNodePtr pNode) const override;
+
+    static bool isDifferent(double pValue, double pSedmlValue);
+
+    virtual void updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const;
 };
 
 } // namespace libOpenCOR

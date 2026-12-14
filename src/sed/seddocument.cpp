@@ -179,10 +179,10 @@ void SedDocument::Impl::serialise(xmlNodePtr pNode) const
 
 std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) const
 {
-    // Serialise a copy of the libSEDML document of our SED-ML file, so that we don't lose anything that we don't model
-    // (e.g., data generators, outputs, notes, and annotations), after having updated the source of its models.
-    // Note: a model is linked to a libSEDML model of our SED-ML file (see SedmlFile::Impl::populateDocument()), which
-    //       we map to the libSEDML model of our copy using its index.
+    // Serialise a copy of the libSEDML document of our SED-ML file, updated with our models and simulations, so that we
+    // don't lose anything that we don't model (e.g., data generators, outputs, notes, and annotations).
+    // Note: a model or a simulation is linked to a libSEDML object of our SED-ML file (see
+    //       SedmlFile::Impl::populateDocument()), which we map to the libSEDML object of our copy using its index.
 
     const auto *sedmlDocument {mSedmlFile->document()};
     std::unique_ptr<libsedml::SedDocument> document {sedmlDocument->clone()};
@@ -195,6 +195,18 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
                 modelImpl->setBasePath(pBasePath);
 
                 document->getModel(i)->setSource(modelImpl->source());
+
+                break;
+            }
+        }
+    }
+
+    for (const auto &simulation : mSimulations) {
+        auto *simulationImpl {simulation->pimpl()};
+
+        for (unsigned int i {0}; i < sedmlDocument->getNumSimulations(); ++i) {
+            if (sedmlDocument->getSimulation(i) == simulationImpl->mSedmlObject) {
+                simulationImpl->updateSedmlSimulation(document->getSimulation(i));
 
                 break;
             }
