@@ -22,6 +22,10 @@ limitations under the License.
 
 #include "libxml/tree.h"
 
+namespace libsedml {
+class SedBase;
+} // namespace libsedml
+
 namespace libOpenCOR {
 
 class SedBase::Impl: public Logger::Impl
@@ -32,6 +36,8 @@ public:
     std::string mMetaId;
     std::weak_ptr<SedDocument> mDocument;
     bool mHasReservedId {false};
+
+    const libsedml::SedBase *mSedmlObject {nullptr};
 
     explicit Impl(const std::string &pId = {});
     explicit Impl(const SedDocumentPtr &pDocument, const std::string &pIdPrefix);

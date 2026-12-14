@@ -15,6 +15,7 @@ limitations under the License.
 */
 
 #include "file_p.h"
+#include "sedbase_p.h"
 #include "sedmlfile_p.h"
 #include "solvernla_p.h"
 #include "solverode_p.h"
@@ -44,6 +45,7 @@ limitations under the License.
 #include "sedml/SedChangeAttribute.h"
 #include "sedml/SedDocument.h"
 #include "sedml/SedReader.h"
+#include "sedml/SedTask.h"
 #include "sedml/SedOneStep.h"
 #include "sedml/SedUniformTimeCourse.h"
 
@@ -369,7 +371,8 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
     auto &fileManager {FileManager::instance()};
 
     for (unsigned int i {0}; i < mDocument->getNumModels(); ++i) {
-        auto source {mDocument->getModel(i)->getSource()};
+        auto *sedModel {mDocument->getModel(i)};
+        auto source {sedModel->getSource()};
 
         // Note: a model source is a URI reference that is relative to the SED-ML file (see resolveUriReference()). A
         //       model source with a scheme other than "http", "https", or "file" (e.g.,
@@ -416,10 +419,11 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             model = SedModel::create(pDocument, File::create(modelSource));
         }
 
-        setId(model, mDocument->getModel(i)->getId(), "model");
+        setId(model, sedModel->getId(), "model");
+        setSedmlObject(model, sedModel);
 
-        for (unsigned int j {0}; j < mDocument->getModel(i)->getNumChanges(); ++j) {
-            auto *change {mDocument->getModel(i)->getChange(j)};
+        for (unsigned int j {0}; j < sedModel->getNumChanges(); ++j) {
+            auto *change {sedModel->getChange(j)};
 
             if (change->isSedChangeAttribute()) {
                 static const std::string TARGET_START {"/cellml:model/cellml:component[@name='"};
@@ -514,8 +518,12 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                 }
 
                 if (canAddChange) {
-                    model->addChange(SedChangeAttribute::create(componentName, variableName,
-                                                                changeAttribute->getNewValue()));
+                    auto sedChangeAttribute {SedChangeAttribute::create(componentName, variableName,
+                                                                        changeAttribute->getNewValue())};
+
+                    setSedmlObject(sedChangeAttribute, changeAttribute);
+
+                    model->addChange(sedChangeAttribute);
                 }
             } else {
                 const std::string changeElementName(change->getElementName());
@@ -564,6 +572,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
         }
 
         setId(simulation, sedSimulation->getId(), "simulation");
+        setSedmlObject(simulation, sedSimulation);
 
         pDocument->addSimulation(simulation);
 
@@ -653,7 +662,32 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
 #else
     if ((mDocument->getNumModels() == 1) && (mDocument->getNumSimulations() == 1) && pDocument->hasModels()) {
 #endif
-        pDocument->addTask(SedTask::create(pDocument, pDocument->model(0), pDocument->simulation(0)));
+        auto task {SedTask::create(pDocument, pDocument->model(0), pDocument->simulation(0))};
+
+        // Link our task to the task of the SED-ML file, if any, that references our model and simulation.
+        // Note: our task is not populated from a task of the SED-ML file, so the SED-ML file may have no such task or
+        //       several of them, in which case we link our task to the first one.
+
+        if (mDocument->getNumSimulations() >= 1) {
+            const auto &modelId {mDocument->getModel(0)->getId()};
+            const auto &simulationId {mDocument->getSimulation(0)->getId()};
+
+            for (unsigned int i {0}; i < mDocument->getNumTasks(); ++i) {
+                const auto *sedAbstractTask {mDocument->getTask(i)};
+
+                if (sedAbstractTask->isSedTask()) {
+                    const auto *sedTask {static_cast<const libsedml::SedTask *>(sedAbstractTask)};
+
+                    if ((sedTask->getModelReference() == modelId) && (sedTask->getSimulationReference() == simulationId)) {
+                        setSedmlObject(task, sedTask);
+
+                        break;
+                    }
+                }
+            }
+        }
+
+        pDocument->addTask(task);
     }
 }
 
@@ -773,6 +807,11 @@ void SedmlFile::Impl::setId(const SedBasePtr &pSedBase, const std::string &pId, 
 
         addWarning(warning);
     }
+}
+
+void SedmlFile::Impl::setSedmlObject(const SedBasePtr &pSedBase, const libsedml::SedBase *pSedmlObject)
+{
+    pSedBase->pimpl()->mSedmlObject = pSedmlObject;
 }
 
 SedmlFile::SedmlFile(const FilePtr &pFile, libsedml::SedDocument *pDocument)

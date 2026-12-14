@@ -31,6 +31,7 @@ namespace libOpenCOR {
 class LIBOPENCOR_EXPORT SedBase: public Logger
 {
     friend class SedDocument;
+    friend class SedmlFile;
 
 public:
     /**

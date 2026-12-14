@@ -341,6 +341,7 @@ set(HEADER_FILES
 include_directories(file
                     logger
                     misc
+                    sed
                     solver
                     support/cellml
                     support/omex

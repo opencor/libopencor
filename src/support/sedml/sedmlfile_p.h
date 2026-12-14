@@ -22,8 +22,9 @@ limitations under the License.
 #include "utils.h"
 
 namespace libsedml {
+class SedBase;
 class SedSimulation;
-}
+} // namespace libsedml
 
 namespace libOpenCOR {
 
@@ -55,6 +56,7 @@ public:
     Strings unresolvedReferences() const;
 
     void setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType);
+    static void setSedmlObject(const SedBasePtr &pSedBase, const libsedml::SedBase *pSedmlObject);
 };
 
 } // namespace libOpenCOR
