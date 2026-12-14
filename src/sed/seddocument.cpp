@@ -23,6 +23,9 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedDocument.h"
+#include "sedml/SedWriter.h"
+
 #include <algorithm>
 #include <format>
 #include <memory>
@@ -174,8 +177,41 @@ void SedDocument::Impl::serialise(xmlNodePtr pNode) const
     xmlNewProp(pNode, toConstXmlCharPtr("version"), toConstXmlCharPtr(std::format("{}", mVersion)));
 }
 
+std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) const
+{
+    // Serialise a copy of the libSEDML document of our SED-ML file, so that we don't lose anything that we don't model
+    // (e.g., data generators, outputs, notes, and annotations), after having updated the source of its models.
+    // Note: a model is linked to a libSEDML model of our SED-ML file (see SedmlFile::Impl::populateDocument()), which
+    //       we map to the libSEDML model of our copy using its index.
+
+    const auto *sedmlDocument {mSedmlFile->document()};
+    std::unique_ptr<libsedml::SedDocument> document {sedmlDocument->clone()};
+
+    for (const auto &model : mModels) {
+        auto *modelImpl {model->pimpl()};
+
+        for (unsigned int i {0}; i < sedmlDocument->getNumModels(); ++i) {
+            if (sedmlDocument->getModel(i) == modelImpl->mSedmlObject) {
+                modelImpl->setBasePath(pBasePath);
+
+                document->getModel(i)->setSource(modelImpl->source());
+
+                break;
+            }
+        }
+    }
+
+    return libsedml::writeSedMLToStdString(document.get());
+}
+
 std::string SedDocument::Impl::serialise(const std::string &pBasePath) const
 {
+    // Serialise the libSEDML document of our SED-ML file, if we have one.
+
+    if (mSedmlFile != nullptr) {
+        return serialiseSedmlFile(pBasePath);
+    }
+
     // Serialise our SED-ML document.
 
     auto *doc {xmlNewDoc(toConstXmlCharPtr("1.0"))};

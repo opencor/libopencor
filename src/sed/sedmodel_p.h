@@ -45,6 +45,7 @@ public:
     bool removeAllChanges();
 
     void setBasePath(const std::string &pBasePath);
+    std::string source() const;
     void serialise(xmlNodePtr pNode) const override;
 };
 

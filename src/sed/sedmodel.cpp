@@ -166,20 +166,14 @@ void SedModel::Impl::setBasePath(const std::string &pBasePath)
     mBasePath = pBasePath;
 }
 
-void SedModel::Impl::serialise(xmlNodePtr pNode) const
+std::string SedModel::Impl::source() const
 {
-    auto *node {xmlNewNode(nullptr, toConstXmlCharPtr("model"))};
-
-    SedBase::Impl::serialise(node);
-
-    xmlNewProp(node, toConstXmlCharPtr("language"), toConstXmlCharPtr("urn:sedml:language:cellml"));
-
-    auto source {mBasePath.empty() ?
-                     urlPath(mFile->path()) :
+    auto res {mBasePath.empty() ?
+                  urlPath(mFile->path()) :
 #ifdef BUILDING_ON_WINDOWS
-                     forwardSlashPath(relativePath(mFile->path(), mBasePath))};
+                  forwardSlashPath(relativePath(mFile->path(), mBasePath))};
 #else
-                     relativePath(mFile->path(), mBasePath)};
+                  relativePath(mFile->path(), mBasePath)};
 #endif
 
     // A model source is a URI reference, which gets decoded when it is for a local file and which query and fragment
@@ -191,9 +185,9 @@ void SedModel::Impl::serialise(xmlNodePtr pNode) const
     if (mFile->url().empty()) {
         std::string encodedSource;
 
-        encodedSource.reserve(source.size());
+        encodedSource.reserve(res.size());
 
-        for (const auto sourceChar : source) {
+        for (const auto sourceChar : res) {
             if (sourceChar == '%') {
                 encodedSource += "%25";
             } else if (sourceChar == '?') {
@@ -205,7 +199,7 @@ void SedModel::Impl::serialise(xmlNodePtr pNode) const
             }
         }
 
-        source = std::move(encodedSource);
+        res = std::move(encodedSource);
     }
 
     // A relative model source which first segment contains a colon (e.g., "my:model.cellml") would be mistaken for a
@@ -216,8 +210,8 @@ void SedModel::Impl::serialise(xmlNodePtr pNode) const
     //       file name (e.g., "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
 
     if ((!mBasePath.empty() || (mFile->url().empty() && !stringToPath(mFile->path()).is_absolute()))
-        && (source.find(':') < source.find('/'))) {
-        source.insert(0, "./");
+        && (res.find(':') < res.find('/'))) {
+        res.insert(0, "./");
     }
 
     // The file name or URL of the model may not be valid UTF-8 (e.g., "file:///some/path/%FF.cellml" gets
@@ -232,9 +226,17 @@ void SedModel::Impl::serialise(xmlNodePtr pNode) const
     //          source won't refer to the model when the SED-ML file is loaded, but such a model cannot exist on disk
     //          anyway.
 
-    source = percentEncodeNonXmlCharacters(source);
+    return percentEncodeNonXmlCharacters(res);
+}
 
-    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source));
+void SedModel::Impl::serialise(xmlNodePtr pNode) const
+{
+    auto *node {xmlNewNode(nullptr, toConstXmlCharPtr("model"))};
+
+    SedBase::Impl::serialise(node);
+
+    xmlNewProp(node, toConstXmlCharPtr("language"), toConstXmlCharPtr("urn:sedml:language:cellml"));
+    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source()));
 
     xmlAddChild(pNode, node);
 

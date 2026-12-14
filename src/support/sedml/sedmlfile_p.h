@@ -47,6 +47,8 @@ public:
     NlaSolverInfo nlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const;
     NlaSolverInfo legacyNlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const;
 
+    const libsedml::SedDocument *document() const;
+
     void populateDocument(const SedDocumentPtr &pDocument);
 
     Strings ids() const;

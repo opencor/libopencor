@@ -93,6 +93,59 @@ test.describe('Sed serialise tests', () => {
 `;
   }
 
+  function roundTripSedml(version) {
+    // Return a SED-ML document, for the given version of SED-ML Level 1, which is formatted as libSEDML would serialise
+    // it.
+    // Note #1: SED-ML L1V1 has its own namespace.
+    // Note #2: SED-ML L1V1 to L1V3 use numberOfPoints while SED-ML L1V4 uses numberOfSteps.
+
+    const namespace = version === 1 ? 'http://sed-ml.org/' : `http://sed-ml.org/sed-ml/level1/version${version}`;
+    const numberOfPointsOrSteps = version < 4 ? 'numberOfPoints' : 'numberOfSteps';
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<sedML xmlns="${namespace}" xmlns:cellml="http://www.cellml.org/cellml/2.0#" level="1" version="${version}">
+  <notes>
+    <p xmlns="http://www.w3.org/1999/xhtml">Some notes.</p>
+  </notes>
+  <annotation>
+    <test xmlns="https://opencor.ws/test">Some annotation.</test>
+  </annotation>
+  <listOfModels>
+    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+  </listOfModels>
+  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" ${numberOfPointsOrSteps}="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+  <listOfDataGenerators>
+    <dataGenerator id="dataGenerator">
+      <math xmlns="http://www.w3.org/1998/Math/MathML">
+        <ci> variable </ci>
+      </math>
+      <listOfVariables>
+        <variable id="variable" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;t&apos;]" taskReference="task"/>
+      </listOfVariables>
+    </dataGenerator>
+  </listOfDataGenerators>
+  <listOfOutputs>
+    <report id="report">
+      <listOfDataSets>
+        <dataSet id="dataSet" label="t" dataReference="dataGenerator"/>
+      </listOfDataSets>
+    </report>
+  </listOfOutputs>
+</sedML>
+`;
+  }
+
   test('Local CellML file with base path', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -923,36 +976,6 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('SED-ML file', () => {
-    const expectedSerialisation = `<?xml version="1.0" encoding="UTF-8"?>
-<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
-  <listOfModels>
-    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
-  </listOfModels>
-  <listOfSimulations>
-    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </uniformTimeCourse>
-  </listOfSimulations>
-  <listOfTasks>
-    <task id="task1" modelReference="model" simulationReference="simulation1"/>
-  </listOfTasks>
-</sedML>
-`;
-
     const file = new loc.File(utils.resourcePath('cellml_2.sedml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -965,248 +988,13 @@ test.describe('Sed serialise tests', () => {
         "SED-ML file: the model 'cellml_2.cellml' could not be found in the file manager. It has been automatically added to it."
       ]
     ]);
-    assert.strictEqual(document.serialise(utils.resourcePath()), expectedSerialisation);
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      utils.textFileContents(utils.resourcePath('api/sed/serialise/cellml_2.sedml'))
+    );
   });
 
   test('SedSimulation', () => {
-    const expectedSerialisation = `<?xml version="1.0" encoding="UTF-8"?>
-<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
-  <listOfSimulations>
-    <oneStep id="oneStep1" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep2" step="3.69">
-      <algorithm kisaoID="KISAO:0000030">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000483" value="1.23"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep3" step="3.69">
-      <algorithm kisaoID="KISAO:0000032">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000483" value="1"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep4" step="3.69">
-      <algorithm kisaoID="KISAO:0000301">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000483" value="1"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep5" step="3.69">
-      <algorithm kisaoID="KISAO:0000381">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000483" value="1"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep6" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="0.001"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-05"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="369"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0.01"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="1"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="2"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="false"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep7" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="Adams-Moulton"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Functional"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="No"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="false"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep8" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Diagonal"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep9" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="GMRES"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep10" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="BiCGStab"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep11" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="TFQMR"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <oneStep id="oneStep12" step="3.69">
-      <algorithm kisaoID="KISAO:0000019">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
-          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </oneStep>
-    <steadyState id="steadyState1">
-      <algorithm kisaoID="KISAO:0000282">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="1"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="2"/>
-          <algorithmParameter kisaoID="KISAO:0000486" value="123"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </steadyState>
-    <steadyState id="steadyState2">
-      <algorithm kisaoID="KISAO:0000282">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000486" value="200"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </steadyState>
-    <steadyState id="steadyState3">
-      <algorithm kisaoID="KISAO:0000282">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000477" value="GMRES"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000486" value="200"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </steadyState>
-    <steadyState id="steadyState4">
-      <algorithm kisaoID="KISAO:0000282">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000477" value="BiCGStab"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000486" value="200"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </steadyState>
-    <steadyState id="steadyState5">
-      <algorithm kisaoID="KISAO:0000282">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000477" value="TFQMR"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000486" value="200"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </steadyState>
-    <steadyState id="steadyState6">
-      <algorithm kisaoID="KISAO:0000282">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000486" value="200"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </steadyState>
-    <analysis id="analysis">
-      <algorithm kisaoID="KISAO:0000030">
-        <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000483" value="1.23"/>
-        </listOfAlgorithmParameters>
-      </algorithm>
-    </analysis>
-  </listOfSimulations>
-</sedML>
-`;
-
     const file = new loc.File(utils.resourcePath('api/sed/simulations.sedml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -1375,6 +1163,24 @@ test.describe('Sed serialise tests', () => {
         "SED-ML file | KINSOL: the linear solver ('KISAO:0000477') cannot be equal to 'Unknown'. It must be equal to 'Dense', 'Banded', 'GMRES', 'BiCGStab', or 'TFQMR'. A Dense linear solver will be used instead."
       ]
     ]);
-    assert.strictEqual(document.serialise(utils.resourcePath()), expectedSerialisation);
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      utils.textFileContents(utils.resourcePath('api/sed/serialise/simulations.sedml'))
+    );
+  });
+
+  test('Round trip', () => {
+    for (let version = 1; version <= 4; ++version) {
+      const sedml = roundTripSedml(version);
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+
+      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
   });
 });

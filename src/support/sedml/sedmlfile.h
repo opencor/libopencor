@@ -43,6 +43,8 @@ public:
 
     static SedmlFilePtr create(const FilePtr &pFile);
 
+    const libsedml::SedDocument *document() const;
+
     void populateDocument(const SedDocumentPtr &pDocument);
 
     Strings ids() const;

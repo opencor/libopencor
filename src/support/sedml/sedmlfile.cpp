@@ -691,6 +691,11 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
     }
 }
 
+const libsedml::SedDocument *SedmlFile::Impl::document() const
+{
+    return mDocument;
+}
+
 Strings SedmlFile::Impl::ids() const
 {
     // Return the ids of the models and simulations that are valid SED-ML identifiers.
@@ -869,6 +874,11 @@ SedmlFilePtr SedmlFile::create(const FilePtr &pFile)
     delete document;
 
     return NO_SEDML_FILE_PTR;
+}
+
+const libsedml::SedDocument *SedmlFile::document() const
+{
+    return pimpl()->document();
 }
 
 void SedmlFile::populateDocument(const SedDocumentPtr &pDocument)

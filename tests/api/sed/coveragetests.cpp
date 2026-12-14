@@ -103,7 +103,7 @@ namespace {
 std::string sedChangesExpectedSerialisation(const std::string &pSource, const std::string &pChanges)
 {
     return std::string(R"(<?xml version="1.0" encoding="UTF-8"?>
-<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version3" xmlns:cellml="http://www.cellml.org/cellml/2.0#" level="1" version="3">
   <listOfModels>
     <model id="model" language="urn:sedml:language:cellml" source="file://)")
         .append(
@@ -113,28 +113,27 @@ std::string sedChangesExpectedSerialisation(const std::string &pSource, const st
             pSource
 #endif
                 )
-        .append(pChanges.empty() ? R"("/>)" : std::string(R"(">
+        .append(R"(">
       <listOfChanges>)")
-                                                  .append(pChanges)
-                                                  .append(R"(      </listOfChanges>
-    </model>)"))
-        .append(R"(
+        .append(pChanges)
+        .append(R"(      </listOfChanges>
+    </model>
   </listOfModels>
   <listOfSimulations>
-    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfPoints="50000">
       <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
           <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
           <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
+          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
           <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
           <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
           <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
+          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
         </listOfAlgorithmParameters>
       </algorithm>
     </uniformTimeCourse>
@@ -155,9 +154,9 @@ TEST(CoverageSedTest, changes)
 
     EXPECT_FALSE(document->hasIssues());
     EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='beta']" newValue="3.0"/>
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='rho']" newValue="13.0"/>
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='sigma']" newValue="9.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;beta&apos;]" newValue="3.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;rho&apos;]" newValue="13.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;sigma&apos;]" newValue="9.0"/>
 )"));
 
     static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES_1 {{
@@ -175,7 +174,13 @@ TEST(CoverageSedTest, changes)
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES_1);
     EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
-        <changeAttribute target="/cellml:model/cellml:component[@name='componentName']/cellml:variable[@name='variableName']" newValue="1.23"/>
+        <changeAttribute target="invalidTarget" newValue="invalidNewValue"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName&apos;]" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName&apos;]Invalid" newValue="1.23"/>
 )"));
 
     static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES_2 {{
@@ -189,7 +194,12 @@ TEST(CoverageSedTest, changes)
     document = libOpenCOR::SedDocument::create(file);
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES_2);
-    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), {}));
+    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
+        <addXML/>
+        <changeXML/>
+        <removeXML/>
+        <computeChange/>
+)"));
 }
 
 TEST(CoverageSedTest, simulations)

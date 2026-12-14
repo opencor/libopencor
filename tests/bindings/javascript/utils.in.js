@@ -105,3 +105,7 @@ export function resourcePath(resourceRelativePath = '') {
 export function fileContents(filePath) {
   return Uint8Array.from(readFileSync(filePath));
 }
+
+export function textFileContents(filePath) {
+  return readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
+}
