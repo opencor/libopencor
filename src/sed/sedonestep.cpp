@@ -18,6 +18,8 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedOneStep.h"
+
 #include <memory>
 
 namespace libOpenCOR {
@@ -46,6 +48,18 @@ void SedOneStep::Impl::serialise(xmlNodePtr pNode) const
     xmlNewProp(node, toConstXmlCharPtr("step"), toConstXmlCharPtr(toString(mStep)));
 
     xmlAddChild(pNode, node);
+}
+
+void SedOneStep::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const
+{
+    // Update the step of the given libSEDML one-step simulation, but only if it is different, so that an attribute that
+    // was not set doesn't get set.
+
+    auto *sedmlOneStep {static_cast<libsedml::SedOneStep *>(pSedmlSimulation)};
+
+    if (isDifferent(mStep, sedmlOneStep->getStep())) {
+        sedmlOneStep->setStep(mStep);
+    }
 }
 
 SedOneStep::SedOneStep(const SedDocumentPtr &pDocument)

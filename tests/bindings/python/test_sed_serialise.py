@@ -1255,3 +1255,33 @@ def test_round_trip_with_unset_uniform_time_course_attribute():
     assert document.serialise(utils.ResourceLocation) == sedml
 
     loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_modified_one_step():
+    # Note: a one-step simulation is only available from SED-ML L1V2.
+
+    for version in range(2, 5):
+        number_of_steps = "numberOfPoints" if version < 4 else "numberOfSteps"
+        sedml = (
+            round_trip_sedml(version)
+            .replace(
+                f'<uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" {number_of_steps}="50000">',
+                '<oneStep id="simulation" step="1">',
+            )
+            .replace("</uniformTimeCourse>", "</oneStep>")
+        )
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+
+        assert document.serialise(utils.ResourceLocation) == sedml
+
+        document.simulations[0].step = 3.45
+
+        sedml = sedml.replace('step="1"', 'step="3.45"')
+
+        assert document.serialise(utils.ResourceLocation) == sedml
+
+        loc.FileManager.instance().unmanage(file)

@@ -1230,4 +1230,33 @@ test.describe('Sed serialise tests', () => {
 
     loc.FileManager.instance().unmanage(file);
   });
+
+  test('Round trip with modified one step', () => {
+    // Note: a one-step simulation is only available from SED-ML L1V2.
+
+    for (let version = 2; version <= 4; ++version) {
+      const numberOfSteps = version < 4 ? 'numberOfPoints' : 'numberOfSteps';
+      let sedml = roundTripSedml(version)
+        .replace(
+          `<uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" ${numberOfSteps}="50000">`,
+          '<oneStep id="simulation" step="1">'
+        )
+        .replace('</uniformTimeCourse>', '</oneStep>');
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+
+      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+      document.simulations[0].step = 3.45;
+
+      sedml = sedml.replace('step="1"', 'step="3.45"');
+
+      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
 });

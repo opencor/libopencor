@@ -1052,3 +1052,38 @@ TEST(SerialiseSedTest, roundTripWithUnsetUniformTimeCourseAttribute)
 
     libOpenCOR::FileManager::instance().unmanage(file);
 }
+
+TEST(SerialiseSedTest, roundTripWithModifiedOneStep)
+{
+    // Note: a one-step simulation is only available from SED-ML L1V2.
+
+    for (int version {2}; version <= 4; ++version) {
+        auto sedml {roundTripSedml(version)};
+        const std::string numberOfSteps {(version < 4) ? "numberOfPoints" : "numberOfSteps"};
+        const auto uniformTimeCourse {R"(<uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" )" + numberOfSteps + R"(="50000">)"};
+        const std::string uniformTimeCourseEnd {"</uniformTimeCourse>"};
+
+        sedml.replace(sedml.find(uniformTimeCourse), uniformTimeCourse.size(), R"(<oneStep id="simulation" step="1">)");
+        sedml.replace(sedml.find(uniformTimeCourseEnd), uniformTimeCourseEnd.size(), "</oneStep>");
+
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        auto oneStep {std::dynamic_pointer_cast<libOpenCOR::SedOneStep>(document->simulation(0))};
+
+        oneStep->setStep(3.45);
+
+        const std::string step {R"(step="1")"};
+
+        sedml.replace(sedml.find(step), step.size(), R"(step="3.45")");
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}

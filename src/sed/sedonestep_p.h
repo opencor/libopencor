@@ -33,6 +33,8 @@ public:
     void setStep(double pStep);
 
     void serialise(xmlNodePtr pNode) const override;
+
+    void updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const override;
 };
 
 } // namespace libOpenCOR
