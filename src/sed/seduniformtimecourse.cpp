@@ -147,6 +147,8 @@ void SedUniformTimeCourse::Impl::updateSedmlSimulation(libsedml::SedSimulation *
     // so that an attribute that was not set doesn't get set.
     // Note: libSEDML writes our number of steps as numberOfPoints in L1V1 to L1V3 and as numberOfSteps in L1V4.
 
+    SedSimulation::Impl::updateSedmlSimulation(pSedmlSimulation);
+
     auto *sedmlUniformTimeCourse {static_cast<libsedml::SedUniformTimeCourse *>(pSedmlSimulation)};
 
     if (isDifferent(mInitialTime, sedmlUniformTimeCourse->getInitialTime())) {

@@ -1087,3 +1087,114 @@ TEST(SerialiseSedTest, roundTripWithModifiedOneStep)
         libOpenCOR::FileManager::instance().unmanage(file);
     }
 }
+
+namespace {
+
+std::string roundTripSedmlWithAlgorithm(const std::string &pAlgorithm)
+{
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+
+    auto res {roundTripSedml(4)};
+
+    res.replace(res.find(ALGORITHM), ALGORITHM.size(), pAlgorithm);
+
+    return res;
+}
+
+} // namespace
+
+TEST(SerialiseSedTest, roundTripWithModifiedAlgorithmParameters)
+{
+    auto sedml {roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="369"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+)")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto cvode {std::dynamic_pointer_cast<libOpenCOR::SolverCvode>(document->simulation(0)->odeSolver())};
+
+    cvode->setMaximumNumberOfSteps(123);
+    cvode->setMaximumStep(0.1);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="123"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0.1"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+)"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithReplacedAlgorithm)
+{
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto forwardEuler {libOpenCOR::SolverForwardEuler::create()};
+
+    forwardEuler->setStep(0.01);
+
+    document->simulation(0)->setOdeSolver(forwardEuler);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000030">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000483" value="0.01"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+)"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithRemovedAlgorithm)
+{
+    // Check that a simulation without an algorithm is serialised as is and that removing the solver of a simulation
+    // removes its algorithm.
+
+    static const std::string UNIFORM_TIME_COURSE_END {R"(">
+    </uniformTimeCourse>)"};
+
+    auto sedml {roundTripSedmlWithAlgorithm({})};
+
+    sedml.replace(sedml.find(UNIFORM_TIME_COURSE_END), UNIFORM_TIME_COURSE_END.size(), R"("/>)");
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false);
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(roundTripSedml(4).c_str()));
+
+    document = libOpenCOR::SedDocument::create(file);
+
+    document->simulation(0)->setOdeSolver(nullptr);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}

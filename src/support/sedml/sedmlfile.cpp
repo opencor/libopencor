@@ -17,6 +17,7 @@ limitations under the License.
 #include "file_p.h"
 #include "sedbase_p.h"
 #include "sedmlfile_p.h"
+#include "sedsimulation_p.h"
 #include "solvernla_p.h"
 #include "solverode_p.h"
 
@@ -626,6 +627,8 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
 
                 simulation->setNlaSolver(nlaSolver);
             }
+
+            simulation->pimpl()->keepTrackOfSedmlAlgorithm();
 
             // Populate the NLA solver, if any, using our new approach (i.e. using libOpenCOR's nlaSolver element) and
             // then using our legacy approach (i.e. using a SED-ML annotation).

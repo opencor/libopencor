@@ -146,6 +146,10 @@ test.describe('Sed serialise tests', () => {
 `;
   }
 
+  function roundTripSedmlWithAlgorithm(algorithm) {
+    return roundTripSedml(4).replace('      <algorithm kisaoID="KISAO:0000019"/>\n', algorithm);
+  }
+
   test('Local CellML file with base path', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1258,5 +1262,96 @@ test.describe('Sed serialise tests', () => {
 
       loc.FileManager.instance().unmanage(file);
     }
+  });
+
+  test('Round trip with modified algorithm parameters', () => {
+    const sedml = roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="369"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+`);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    const cvode = document.simulations[0].odeSolver;
+
+    cvode.maximumNumberOfSteps = 123;
+    cvode.maximumStep = 0.1;
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="123"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0.1"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+`)
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with replaced algorithm', () => {
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(roundTripSedml(4)));
+
+    const document = new loc.SedDocument(file);
+    const forwardEuler = new loc.SolverForwardEuler();
+
+    forwardEuler.step = 0.01;
+
+    document.simulations[0].odeSolver = forwardEuler;
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000030">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000483" value="0.01"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+`)
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with removed algorithm', () => {
+    // Check that a simulation without an algorithm is serialised as is and that removing the solver of a simulation
+    // removes its algorithm.
+
+    const sedml = roundTripSedmlWithAlgorithm('').replace('">\n    </uniformTimeCourse>', '"/>');
+    let file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    let document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+
+    file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(roundTripSedml(4)));
+
+    document = new loc.SedDocument(file);
+
+    document.simulations[0].odeSolver = null;
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    loc.FileManager.instance().unmanage(file);
   });
 });

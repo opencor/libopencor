@@ -167,6 +167,12 @@ def round_trip_sedml(version):
 """
 
 
+def round_trip_sedml_with_algorithm(algorithm):
+    return round_trip_sedml(4).replace(
+        '      <algorithm kisaoID="KISAO:0000019"/>\n', algorithm
+    )
+
+
 def test_local_cellml_file_with_base_path():
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -1285,3 +1291,100 @@ def test_round_trip_with_modified_one_step():
         assert document.serialise(utils.ResourceLocation) == sedml
 
         loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_modified_algorithm_parameters():
+    sedml = round_trip_sedml_with_algorithm(
+        """      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="369"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+"""
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    cvode = document.simulations[0].ode_solver
+
+    cvode.maximum_number_of_steps = 123
+    cvode.maximum_step = 0.1
+
+    assert document.serialise(
+        utils.ResourceLocation
+    ) == round_trip_sedml_with_algorithm(
+        """      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="123"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0.1"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+"""
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_replaced_algorithm():
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(round_trip_sedml(4))
+
+    document = loc.SedDocument(file)
+    forward_euler = loc.SolverForwardEuler()
+
+    forward_euler.step = 0.01
+
+    document.simulations[0].ode_solver = forward_euler
+
+    assert document.serialise(
+        utils.ResourceLocation
+    ) == round_trip_sedml_with_algorithm(
+        """      <algorithm kisaoID="KISAO:0000030">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000483" value="0.01"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+"""
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_removed_algorithm():
+    # Check that a simulation without an algorithm is serialised as is and that removing the solver of a simulation
+    # removes its algorithm.
+
+    sedml = round_trip_sedml_with_algorithm("").replace(
+        '">\n    </uniformTimeCourse>', '"/>'
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(round_trip_sedml(4))
+
+    document = loc.SedDocument(file)
+
+    document.simulations[0].ode_solver = None
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    loc.FileManager.instance().unmanage(file)

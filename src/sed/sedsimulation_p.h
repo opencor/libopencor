@@ -18,7 +18,11 @@ limitations under the License.
 
 #include "sedbase_p.h"
 
+#include "utils.h"
+
 #include "libopencor/sedsimulation.h"
+
+#include <tuple>
 
 namespace libsedml {
 class SedSimulation;
@@ -31,6 +35,9 @@ class SedSimulation::Impl: public SedBase::Impl
 public:
     SolverOdePtr mOdeSolver;
     SolverNlaPtr mNlaSolver;
+
+    SolverPtr mSedmlAlgorithmSolver;
+    StringStringMap mSedmlAlgorithmProperties;
 
     explicit Impl(const SedDocumentPtr &pDocument);
 
@@ -45,6 +52,10 @@ public:
     void serialise(xmlNodePtr pNode) const override;
 
     static bool isDifferent(double pValue, double pSedmlValue);
+
+    std::tuple<SolverPtr, StringStringMap> algorithmSolver() const;
+
+    void keepTrackOfSedmlAlgorithm();
 
     virtual void updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const;
 };

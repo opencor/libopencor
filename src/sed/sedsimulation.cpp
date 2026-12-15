@@ -22,7 +22,14 @@ limitations under the License.
 #include "solvernla_p.h"
 #include "solverode_p.h"
 
+#include "sedml/SedAlgorithm.h"
+#include "sedml/SedAlgorithmParameter.h"
+#include "sedml/SedSimulation.h"
+
+#include <algorithm>
 #include <cmath>
+#include <tuple>
+#include <vector>
 
 namespace libOpenCOR {
 
@@ -144,11 +151,96 @@ bool SedSimulation::Impl::isDifferent(double pValue, double pSedmlValue)
     return (pValue != pSedmlValue) && (!std::isnan(pValue) || !std::isnan(pSedmlValue));
 }
 
+std::tuple<SolverPtr, StringStringMap> SedSimulation::Impl::algorithmSolver() const
+{
+    // Return the solver that is to be serialised as our algorithm (i.e. our ODE solver, if any, or our NLA solver,
+    // otherwise) and its properties.
+
+    if (mOdeSolver != nullptr) {
+        return {mOdeSolver, mOdeSolver->pimpl()->properties()};
+    }
+
+    if (mNlaSolver != nullptr) {
+        return {mNlaSolver, mNlaSolver->pimpl()->properties()};
+    }
+
+    return {};
+}
+
+void SedSimulation::Impl::keepTrackOfSedmlAlgorithm()
+{
+    std::tie(mSedmlAlgorithmSolver, mSedmlAlgorithmProperties) = algorithmSolver();
+}
+
 void SedSimulation::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const
 {
-    // Nothing to update by default.
+    // Update the algorithm of the given libSEDML simulation, but only if our solver or its properties have changed
+    // since we were populated from it, so that the original algorithm is otherwise kept as is.
+    // Note #1: this means that an invalid or unrecognised value is kept, unless it gets changed, which is fine since it
+    //          will be dealt with in the same way when the SED-ML file is loaded again.
+    // Note #2: if our solver has changed, we replace the algorithm, but if only some of its properties have changed, we
+    //          update (or add) the corresponding algorithm parameters.
+    // Note #3: libSEDML sets the name of an algorithm or of an algorithm parameter when setting its KiSAO id, but we
+    //          unset it to be consistent with SedDocument::Impl::serialise().
 
-    (void)pSedmlSimulation;
+    const auto [solver, properties] {algorithmSolver()};
+
+    if (solver == nullptr) {
+        if (mSedmlAlgorithmSolver != nullptr) {
+            pSedmlSimulation->unsetAlgorithm();
+        }
+
+        return;
+    }
+
+    std::vector<std::pair<std::string, std::string>> sortedProperties(properties.begin(), properties.end());
+
+    std::ranges::sort(sortedProperties);
+
+    if (solver != mSedmlAlgorithmSolver) {
+        auto *sedmlAlgorithm {pSedmlSimulation->createAlgorithm()};
+
+        sedmlAlgorithm->setKisaoID(solver->id());
+        sedmlAlgorithm->unsetName();
+
+        for (const auto &[kisaoId, value] : sortedProperties) {
+            auto *sedmlAlgorithmParameter {sedmlAlgorithm->createAlgorithmParameter()};
+
+            sedmlAlgorithmParameter->setKisaoID(kisaoId);
+            sedmlAlgorithmParameter->unsetName();
+            sedmlAlgorithmParameter->setValue(value);
+        }
+
+        return;
+    }
+
+    auto *sedmlAlgorithm {pSedmlSimulation->getAlgorithm()};
+
+    for (const auto &[kisaoId, value] : sortedProperties) {
+        if (mSedmlAlgorithmProperties.at(kisaoId) == value) {
+            continue;
+        }
+
+        auto hasAlgorithmParameter {false};
+
+        for (unsigned int i {0}; i < sedmlAlgorithm->getNumAlgorithmParameters(); ++i) {
+            auto *sedmlAlgorithmParameter {sedmlAlgorithm->getAlgorithmParameter(i)};
+
+            if (sedmlAlgorithmParameter->getKisaoID() == kisaoId) {
+                sedmlAlgorithmParameter->setValue(value);
+
+                hasAlgorithmParameter = true;
+            }
+        }
+
+        if (!hasAlgorithmParameter) {
+            auto *sedmlAlgorithmParameter {sedmlAlgorithm->createAlgorithmParameter()};
+
+            sedmlAlgorithmParameter->setKisaoID(kisaoId);
+            sedmlAlgorithmParameter->unsetName();
+            sedmlAlgorithmParameter->setValue(value);
+        }
+    }
 }
 
 SedSimulation::SedSimulation(std::unique_ptr<Impl> pPimpl)

@@ -55,6 +55,8 @@ void SedOneStep::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimu
     // Update the step of the given libSEDML one-step simulation, but only if it is different, so that an attribute that
     // was not set doesn't get set.
 
+    SedSimulation::Impl::updateSedmlSimulation(pSedmlSimulation);
+
     auto *sedmlOneStep {static_cast<libsedml::SedOneStep *>(pSedmlSimulation)};
 
     if (isDifferent(mStep, sedmlOneStep->getStep())) {
