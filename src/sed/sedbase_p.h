@@ -37,6 +37,7 @@ public:
     std::weak_ptr<SedDocument> mDocument;
     bool mHasReservedId {false};
 
+    std::string mSedmlId;
     const libsedml::SedBase *mSedmlObject {nullptr};
 
     explicit Impl(const std::string &pId = {});

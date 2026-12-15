@@ -23,13 +23,15 @@ limitations under the License.
 
 #include "utils.h"
 
-#include "sedml/SedDocument.h"
+#include "sedml/SedTypes.h"
 #include "sedml/SedWriter.h"
 
 #include <algorithm>
 #include <format>
 #include <memory>
 #include <sstream>
+#include <tuple>
+#include <vector>
 
 namespace libOpenCOR {
 
@@ -177,6 +179,111 @@ void SedDocument::Impl::serialise(xmlNodePtr pNode) const
     xmlNewProp(pNode, toConstXmlCharPtr("version"), toConstXmlCharPtr(std::format("{}", mVersion)));
 }
 
+namespace {
+
+template<typename... TSedmlClasses>
+void renameSedmlIdReferences(libsedml::SedBase *pSedmlObject, const std::string &pOldId, const std::string &pNewId)
+{
+    // Rename the references to the given old id in the given libSEDML object, if that object is of one of the given
+    // libSEDML classes, so that they refer to the given new id.
+    // Note: libSEDML's SedBase class doesn't declare renameSIdRefs(), so we try each libSEDML class that declares it.
+
+    (
+        [&]() {
+            auto *sedmlObject {dynamic_cast<TSedmlClasses *>(pSedmlObject)};
+
+            if (sedmlObject != nullptr) {
+                sedmlObject->renameSIdRefs(pOldId, pNewId);
+            }
+        }(),
+        ...);
+}
+
+} // namespace
+
+void SedDocument::Impl::updateSedmlIds(const libsedml::SedDocument *pSedmlDocument,
+                                       libsedml::SedDocument *pDocument) const
+{
+    // Update the id of the libSEDML models, simulations, and tasks to which our models, simulations, and tasks are
+    // linked, but only if our id has changed since we were linked, so that an id that we couldn't use (e.g., because it
+    // is not a valid SED-ML identifier) is otherwise kept as is. The references to an updated id get updated too.
+    // Note #1: we first rename the ids to temporary ids and only then to their new ids, so that swapping the ids of two
+    //          objects works as expected.
+    // Note #2: pDocument is a copy of pSedmlDocument, so we map a libSEDML object of the latter to the libSEDML object
+    //          of the former using its index.
+
+    std::vector<std::tuple<libsedml::SedBase *, std::string>> newIds;
+    auto addNewId = [&newIds](const SedBase::Impl *pImpl, libsedml::SedBase *pSedmlObject) {
+        if (pImpl->mId != pImpl->mSedmlId) {
+            newIds.emplace_back(pSedmlObject, pImpl->mId);
+        }
+    };
+
+    for (const auto &model : mModels) {
+        for (unsigned int i {0}; i < pSedmlDocument->getNumModels(); ++i) {
+            if (pSedmlDocument->getModel(i) == model->pimpl()->mSedmlObject) {
+                addNewId(model->pimpl(), pDocument->getModel(i));
+
+                break;
+            }
+        }
+    }
+
+    for (const auto &simulation : mSimulations) {
+        for (unsigned int i {0}; i < pSedmlDocument->getNumSimulations(); ++i) {
+            if (pSedmlDocument->getSimulation(i) == simulation->pimpl()->mSedmlObject) {
+                addNewId(simulation->pimpl(), pDocument->getSimulation(i));
+
+                break;
+            }
+        }
+    }
+
+    for (const auto &task : mTasks) {
+        for (unsigned int i {0}; i < pSedmlDocument->getNumTasks(); ++i) {
+            if (pSedmlDocument->getTask(i) == task->pimpl()->mSedmlObject) {
+                addNewId(task->pimpl(), pDocument->getTask(i));
+
+                break;
+            }
+        }
+    }
+
+    if (newIds.empty()) {
+        return;
+    }
+
+    std::unique_ptr<List> sedmlObjects {pDocument->getAllElements()};
+    auto renameId = [&sedmlObjects](libsedml::SedBase *pSedmlObject, const std::string &pNewId) {
+        const auto oldId {pSedmlObject->getId()};
+
+        pSedmlObject->setId(pNewId);
+
+        for (unsigned int i {0}; i < sedmlObjects->getSize(); ++i) {
+            renameSedmlIdReferences<libsedml::SedAbstractCurve, libsedml::SedAdjustableParameter,
+                                    libsedml::SedAppliedDimension, libsedml::SedAxis, libsedml::SedComputeChange,
+                                    libsedml::SedCurve, libsedml::SedDataGenerator, libsedml::SedDataRange,
+                                    libsedml::SedDataSet, libsedml::SedDataSource, libsedml::SedExperimentReference,
+                                    libsedml::SedFitMapping, libsedml::SedFunctionalRange,
+                                    libsedml::SedParameterEstimationReport,
+                                    libsedml::SedParameterEstimationResultPlot, libsedml::SedRepeatedTask,
+                                    libsedml::SedSetValue, libsedml::SedShadedArea, libsedml::SedSlice,
+                                    libsedml::SedStyle, libsedml::SedSubPlot, libsedml::SedSubTask,
+                                    libsedml::SedSurface, libsedml::SedTask, libsedml::SedVariable,
+                                    libsedml::SedWaterfallPlot>(static_cast<libsedml::SedBase *>(sedmlObjects->get(i)),
+                                                                oldId, pNewId);
+        }
+    };
+
+    for (size_t i {0}; i < newIds.size(); ++i) {
+        renameId(std::get<0>(newIds[i]), "__libopencor_" + std::to_string(i));
+    }
+
+    for (const auto &[sedmlObject, newId] : newIds) {
+        renameId(sedmlObject, newId);
+    }
+}
+
 std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) const
 {
     // Serialise a copy of the libSEDML document of our SED-ML file, updated with our models and simulations, so that we
@@ -186,6 +293,8 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
 
     const auto *sedmlDocument {mSedmlFile->document()};
     std::unique_ptr<libsedml::SedDocument> document {sedmlDocument->clone()};
+
+    updateSedmlIds(sedmlDocument, document.get());
 
     for (const auto &model : mModels) {
         auto *modelImpl {model->pimpl()};

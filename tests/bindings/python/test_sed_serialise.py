@@ -1543,3 +1543,56 @@ def test_round_trip_with_model_source():
     ) == round_trip_sedml_with_model("../cellml_2.cellml", "")
 
     loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_modified_ids():
+    # Check that modified ids, including swapped ones, are serialised along with the references to them.
+
+    sedml = round_trip_sedml(4)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    model = document.models[0]
+    simulation = document.simulations[0]
+
+    model.id = "temporary"
+    simulation.id = "model"
+    model.id = "simulation"
+    document.tasks[0].id = "myTask"
+
+    sedml = (
+        sedml.replace('model id="model"', 'model id="simulation"')
+        .replace('uniformTimeCourse id="simulation"', 'uniformTimeCourse id="model"')
+        .replace(
+            'task id="task" modelReference="model" simulationReference="simulation"',
+            'task id="myTask" modelReference="simulation" simulationReference="model"',
+        )
+        .replace('taskReference="task"', 'taskReference="myTask"')
+    )
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_invalid_id():
+    # Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
+
+    sedml = round_trip_sedml(4).replace('"model"', '"my model"')
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    document.models[0].id = "myModel"
+
+    assert document.serialise(utils.ResourceLocation) == sedml.replace(
+        '"my model"', '"myModel"'
+    )
+
+    loc.FileManager.instance().unmanage(file)

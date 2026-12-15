@@ -1355,3 +1355,65 @@ TEST(SerialiseSedTest, roundTripWithModelSource)
 
     libOpenCOR::FileManager::instance().unmanage(file);
 }
+
+namespace {
+
+std::string replaceAll(std::string pString, const std::string &pFrom, const std::string &pTo)
+{
+    for (auto pos {pString.find(pFrom)}; pos != std::string::npos; pos = pString.find(pFrom, pos + pTo.size())) {
+        pString.replace(pos, pFrom.size(), pTo);
+    }
+
+    return pString;
+}
+
+} // namespace
+
+TEST(SerialiseSedTest, roundTripWithModifiedIds)
+{
+    // Check that modified ids, including swapped ones, are serialised along with the references to them.
+
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto model {document->model(0)};
+    auto simulation {document->simulation(0)};
+
+    EXPECT_TRUE(model->setId("temporary"));
+    EXPECT_TRUE(simulation->setId("model"));
+    EXPECT_TRUE(model->setId("simulation"));
+    EXPECT_TRUE(document->task(0)->setId("myTask"));
+
+    sedml = replaceAll(sedml, R"(model id="model")", R"(model id="simulation")");
+    sedml = replaceAll(sedml, R"(uniformTimeCourse id="simulation")", R"(uniformTimeCourse id="model")");
+    sedml = replaceAll(sedml, R"(task id="task" modelReference="model" simulationReference="simulation")",
+                       R"(task id="myTask" modelReference="simulation" simulationReference="model")");
+    sedml = replaceAll(sedml, R"(taskReference="task")", R"(taskReference="myTask")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithInvalidId)
+{
+    // Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
+
+    auto sedml {replaceAll(roundTripSedml(4), R"("model")", R"("my model")")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->model(0)->setId("myModel"));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedml, R"("my model")", R"("myModel")"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}

@@ -1499,4 +1499,54 @@ test.describe('Sed serialise tests', () => {
 
     loc.FileManager.instance().unmanage(file);
   });
+
+  test('Round trip with modified ids', () => {
+    // Check that modified ids, including swapped ones, are serialised along with the references to them.
+
+    let sedml = roundTripSedml(4);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const model = document.models[0];
+    const simulation = document.simulations[0];
+
+    model.id = 'temporary';
+    simulation.id = 'model';
+    model.id = 'simulation';
+    document.tasks[0].id = 'myTask';
+
+    sedml = sedml
+      .replaceAll('model id="model"', 'model id="simulation"')
+      .replaceAll('uniformTimeCourse id="simulation"', 'uniformTimeCourse id="model"')
+      .replaceAll(
+        'task id="task" modelReference="model" simulationReference="simulation"',
+        'task id="myTask" modelReference="simulation" simulationReference="model"'
+      )
+      .replaceAll('taskReference="task"', 'taskReference="myTask"');
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with invalid id', () => {
+    // Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
+
+    const sedml = roundTripSedml(4).replaceAll('"model"', '"my model"');
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    document.models[0].id = 'myModel';
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml.replaceAll('"my model"', '"myModel"'));
+
+    loc.FileManager.instance().unmanage(file);
+  });
 });

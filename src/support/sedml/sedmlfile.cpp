@@ -824,7 +824,10 @@ void SedmlFile::Impl::setId(const SedBasePtr &pSedBase, const std::string &pId, 
 
 void SedmlFile::Impl::setSedmlObject(const SedBasePtr &pSedBase, const libsedml::SedBase *pSedmlObject)
 {
-    pSedBase->pimpl()->mSedmlObject = pSedmlObject;
+    auto *sedBaseImpl {pSedBase->pimpl()};
+
+    sedBaseImpl->mSedmlObject = pSedmlObject;
+    sedBaseImpl->mSedmlId = sedBaseImpl->mId;
 }
 
 SedmlFile::SedmlFile(const FilePtr &pFile, libsedml::SedDocument *pDocument)

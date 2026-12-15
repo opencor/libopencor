@@ -57,6 +57,8 @@ public:
 
     void serialise(xmlNodePtr pNode) const;
 
+    void updateSedmlIds(const libsedml::SedDocument *pSedmlDocument, libsedml::SedDocument *pDocument) const;
+
     std::string serialiseSedmlFile(const std::string &pBasePath) const;
     std::string serialise(const std::string &pBasePath = {}) const;
 
