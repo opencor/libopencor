@@ -150,6 +150,18 @@ test.describe('Sed serialise tests', () => {
     return roundTripSedml(4).replace('      <algorithm kisaoID="KISAO:0000019"/>\n', algorithm);
   }
 
+  function nlaAlgorithm(maximumNumberOfIterations) {
+    return `      <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000486" value="${maximumNumberOfIterations}"/>
+        </listOfAlgorithmParameters>
+      </nlaAlgorithm>
+`;
+  }
+
   test('Local CellML file with base path', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1353,5 +1365,69 @@ test.describe('Sed serialise tests', () => {
     assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
 
     loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with nlaAlgorithm', () => {
+    const algorithm = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const sedml = roundTripSedmlWithAlgorithm(algorithm + nlaAlgorithm(123));
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    const simulation = document.simulations[0];
+
+    simulation.nlaSolver.maximumNumberOfIterations = 369;
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      roundTripSedmlWithAlgorithm(algorithm + nlaAlgorithm(369))
+    );
+
+    simulation.nlaSolver = null;
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), roundTripSedml(4));
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with legacy NLA solver', () => {
+    // Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
+    // nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
+    // it becomes empty.
+
+    const algorithm = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const legacyNlaSolver = `        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
+          <solverProperty id="MaximumNumberOfIterations" value="123"/>
+        </nlaSolver>
+`;
+
+    for (const otherAnnotation of ['', '        <test xmlns="https://opencor.ws/test">Some annotation.</test>\n']) {
+      const sedml = roundTripSedmlWithAlgorithm(
+        '      <annotation>\n' + legacyNlaSolver + otherAnnotation + '      </annotation>\n' + algorithm
+      );
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+
+      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+      document.simulations[0].nlaSolver.maximumNumberOfIterations = 369;
+
+      const annotation =
+        otherAnnotation === '' ? '' : '      <annotation>\n' + otherAnnotation + '      </annotation>\n';
+
+      assert.strictEqual(
+        document.serialise(utils.resourcePath()),
+        roundTripSedmlWithAlgorithm(annotation + algorithm + nlaAlgorithm(369))
+      );
+
+      loc.FileManager.instance().unmanage(file);
+    }
   });
 });

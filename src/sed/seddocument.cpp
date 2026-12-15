@@ -201,19 +201,53 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         }
     }
 
+    struct NlaAlgorithm
+    {
+        std::string startTag;
+        std::string endTag;
+        std::string nlaAlgorithm;
+    };
+
+    std::vector<NlaAlgorithm> nlaAlgorithms;
+
     for (const auto &simulation : mSimulations) {
         auto *simulationImpl {simulation->pimpl()};
 
         for (unsigned int i {0}; i < sedmlDocument->getNumSimulations(); ++i) {
             if (sedmlDocument->getSimulation(i) == simulationImpl->mSedmlObject) {
-                simulationImpl->updateSedmlSimulation(document->getSimulation(i));
+                auto *sedmlSimulation {document->getSimulation(i)};
+
+                simulationImpl->updateSedmlSimulation(sedmlSimulation);
+
+                auto nlaAlgorithm {simulationImpl->sedmlNlaAlgorithm()};
+
+                if (!nlaAlgorithm.empty()) {
+                    const auto &elementName {sedmlSimulation->getElementName()};
+
+                    nlaAlgorithms.push_back({"<" + elementName + " id=\"" + sedmlSimulation->getId() + "\"",
+                                             "    </" + elementName + ">",
+                                             nlaAlgorithm});
+                }
 
                 break;
             }
         }
     }
 
-    return libsedml::writeSedMLToStdString(document.get());
+    // Add the nlaAlgorithm elements, which libSEDML doesn't know about, to the serialised libSEDML document.
+    // Note #1: we only add an nlaAlgorithm element to a simulation that has both an ODE solver and an NLA solver (an
+    //          NLA solver on its own is serialised as the algorithm element), so the ODE solver is serialised as the
+    //          algorithm element, which means that the simulation has both a start tag and an end tag (rather than
+    //          being an empty element).
+    // Note #2: libSEDML writes the id of a simulation as its first attribute and indents its end tag with four spaces.
+
+    auto res {libsedml::writeSedMLToStdString(document.get())};
+
+    for (const auto &nlaAlgorithm : nlaAlgorithms) {
+        res.insert(res.find(nlaAlgorithm.endTag, res.find(nlaAlgorithm.startTag)), nlaAlgorithm.nlaAlgorithm);
+    }
+
+    return res;
 }
 
 std::string SedDocument::Impl::serialise(const std::string &pBasePath) const

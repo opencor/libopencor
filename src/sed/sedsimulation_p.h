@@ -39,6 +39,9 @@ public:
     SolverPtr mSedmlAlgorithmSolver;
     StringStringMap mSedmlAlgorithmProperties;
 
+    SolverPtr mSedmlLegacyNlaSolver;
+    StringStringMap mSedmlLegacyNlaSolverProperties;
+
     explicit Impl(const SedDocumentPtr &pDocument);
 
     bool isValid(const SedModelPtr &pModel, const SedUniformTimeCoursePtr &pUniformTimeCourse);
@@ -56,6 +59,14 @@ public:
     std::tuple<SolverPtr, StringStringMap> algorithmSolver() const;
 
     void keepTrackOfSedmlAlgorithm();
+    void keepTrackOfSedmlLegacyNlaSolver();
+
+    bool hasUnchangedSedmlLegacyNlaSolver() const;
+
+    std::string sedmlNlaAlgorithm() const;
+
+    void updateSedmlAlgorithm(libsedml::SedSimulation *pSedmlSimulation) const;
+    void updateSedmlLegacyNlaSolver(libsedml::SedSimulation *pSedmlSimulation) const;
 
     virtual void updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const;
 };

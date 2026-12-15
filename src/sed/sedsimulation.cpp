@@ -26,8 +26,11 @@ limitations under the License.
 #include "sedml/SedAlgorithmParameter.h"
 #include "sedml/SedSimulation.h"
 
+#include "libxml/tree.h"
+
 #include <algorithm>
 #include <cmath>
+#include <sstream>
 #include <tuple>
 #include <vector>
 
@@ -172,7 +175,59 @@ void SedSimulation::Impl::keepTrackOfSedmlAlgorithm()
     std::tie(mSedmlAlgorithmSolver, mSedmlAlgorithmProperties) = algorithmSolver();
 }
 
-void SedSimulation::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const
+void SedSimulation::Impl::keepTrackOfSedmlLegacyNlaSolver()
+{
+    mSedmlLegacyNlaSolver = mNlaSolver;
+    mSedmlLegacyNlaSolverProperties = mNlaSolver->pimpl()->properties();
+}
+
+bool SedSimulation::Impl::hasUnchangedSedmlLegacyNlaSolver() const
+{
+    return (mSedmlLegacyNlaSolver != nullptr) && (mNlaSolver == mSedmlLegacyNlaSolver)
+           && (mNlaSolver->pimpl()->properties() == mSedmlLegacyNlaSolverProperties);
+}
+
+std::string SedSimulation::Impl::sedmlNlaAlgorithm() const
+{
+    // Return our NLA solver as an nlaAlgorithm element, indented as it would be by libSEDML, if we have both an ODE
+    // solver and an NLA solver, unless our NLA solver is the unchanged one from our legacy annotation, which libSEDML
+    // serialises for us.
+    // Note: libSEDML doesn't know about our nlaAlgorithm element, so it doesn't serialise it, hence we need to do it
+    //       ourselves (see SedDocument::Impl::serialiseSedmlFile()).
+
+    if ((mOdeSolver == nullptr) || (mNlaSolver == nullptr) || hasUnchangedSedmlLegacyNlaSolver()) {
+        return {};
+    }
+
+    static constexpr auto INDENT {"      "};
+
+    auto *doc {xmlNewDoc(toConstXmlCharPtr("1.0"))};
+    auto *rootNode {xmlNewNode(nullptr, toConstXmlCharPtr("root"))};
+
+    xmlDocSetRootElement(doc, rootNode);
+
+    mNlaSolver->pimpl()->serialise(rootNode, true);
+
+    auto *buffer {xmlBufferCreate()};
+
+    xmlNodeDump(buffer, doc, rootNode->children, 0, 1);
+
+    std::istringstream nlaAlgorithm {reinterpret_cast<const char *>(xmlBufferContent(buffer))};
+    std::string res;
+
+    for (std::string line; std::getline(nlaAlgorithm, line);) {
+        res += INDENT;
+        res += line;
+        res += "\n";
+    }
+
+    xmlBufferFree(buffer);
+    xmlFreeDoc(doc);
+
+    return res;
+}
+
+void SedSimulation::Impl::updateSedmlAlgorithm(libsedml::SedSimulation *pSedmlSimulation) const
 {
     // Update the algorithm of the given libSEDML simulation, but only if our solver or its properties have changed
     // since we were populated from it, so that the original algorithm is otherwise kept as is.
@@ -241,6 +296,38 @@ void SedSimulation::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlS
             sedmlAlgorithmParameter->setValue(value);
         }
     }
+}
+
+void SedSimulation::Impl::updateSedmlLegacyNlaSolver(libsedml::SedSimulation *pSedmlSimulation) const
+{
+    // Remove the legacy NLA solver from the annotation of the given libSEDML simulation, if our NLA solver was
+    // populated from it and has since changed, so that it doesn't override our NLA solver when the SED-ML file is
+    // loaded again.
+    // Note: our NLA solver, if any, gets serialised as an nlaAlgorithm element (see sedmlNlaAlgorithm()).
+
+    if ((mSedmlLegacyNlaSolver == nullptr) || hasUnchangedSedmlLegacyNlaSolver()) {
+        return;
+    }
+
+    auto *annotation {pSedmlSimulation->getAnnotation()};
+
+    for (auto i {annotation->getNumChildren()}; i-- > 0;) {
+        const auto &child {annotation->getChild(i)};
+
+        if ((child.getURI() == OPENCOR_NAMESPACE) && (child.getName() == "nlaSolver")) {
+            delete annotation->removeChild(i);
+        }
+    }
+
+    if (annotation->getNumChildren() == 0) {
+        pSedmlSimulation->unsetAnnotation();
+    }
+}
+
+void SedSimulation::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const
+{
+    updateSedmlAlgorithm(pSedmlSimulation);
+    updateSedmlLegacyNlaSolver(pSedmlSimulation);
 }
 
 SedSimulation::SedSimulation(std::unique_ptr<Impl> pPimpl)

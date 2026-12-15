@@ -41,6 +41,7 @@ limitations under the License.
 namespace libOpenCOR {
 
 static constexpr auto LIBOPENCOR_NAMESPACE {"https://opencor.ws/libopencor"};
+static constexpr auto OPENCOR_NAMESPACE {"http://www.opencor.ws/"};
 
 static constexpr auto INF {std::numeric_limits<double>::infinity()};
 static constexpr auto NAN {std::numeric_limits<double>::quiet_NaN()};

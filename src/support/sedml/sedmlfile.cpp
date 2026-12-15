@@ -230,8 +230,6 @@ NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *sedSimul
 
 NlaSolverInfo SedmlFile::Impl::legacyNlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const // NOLINT
 {
-    static constexpr auto OPENCOR_NAMESPACE {"http://www.opencor.ws/"};
-
     SolverNlaPtr nlaSolver {nullptr};
     std::vector<std::string> warnings;
     const auto *annotation {sedSimulation->getAnnotation()};
@@ -652,6 +650,10 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             auto legacyNlaSolverInfo {legacyNlaSolver(sedSimulation, simulation->nlaSolver() != nullptr)};
 
             applyNlaSolverInfo(legacyNlaSolverInfo);
+
+            if (legacyNlaSolverInfo.nlaSolver != nullptr) {
+                simulation->pimpl()->keepTrackOfSedmlLegacyNlaSolver();
+            }
         }
     }
 

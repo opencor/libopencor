@@ -1198,3 +1198,89 @@ TEST(SerialiseSedTest, roundTripWithRemovedAlgorithm)
 
     libOpenCOR::FileManager::instance().unmanage(file);
 }
+
+namespace {
+
+std::string nlaAlgorithm(int pMaximumNumberOfIterations)
+{
+    return std::string(R"(      <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000486" value=")")
+        .append(std::to_string(pMaximumNumberOfIterations))
+        .append(R"("/>
+        </listOfAlgorithmParameters>
+      </nlaAlgorithm>
+)");
+}
+
+} // namespace
+
+TEST(SerialiseSedTest, roundTripWithNlaAlgorithm)
+{
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+
+    auto sedml {roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(123))};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto simulation {document->simulation(0)};
+    auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(simulation->nlaSolver())};
+
+    kinsol->setMaximumNumberOfIterations(369);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(369)));
+
+    simulation->setNlaSolver(nullptr);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedml(4));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
+{
+    // Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
+    // nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
+    // it becomes empty.
+
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const std::string LEGACY_NLA_SOLVER {R"(        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
+          <solverProperty id="MaximumNumberOfIterations" value="123"/>
+        </nlaSolver>
+)"};
+    static const std::string OTHER_ANNOTATION {R"(        <test xmlns="https://opencor.ws/test">Some annotation.</test>
+)"};
+
+    for (const auto *otherAnnotation : {"", OTHER_ANNOTATION.c_str()}) {
+        auto sedml {roundTripSedmlWithAlgorithm("      <annotation>\n" + LEGACY_NLA_SOLVER + otherAnnotation + "      </annotation>\n" + ALGORITHM)};
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(0)->nlaSolver())};
+
+        kinsol->setMaximumNumberOfIterations(369);
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION),
+                  roundTripSedmlWithAlgorithm((std::string(otherAnnotation).empty() ?
+                                                   std::string {} :
+                                                   "      <annotation>\n" + std::string(otherAnnotation) + "      </annotation>\n")
+                                              + ALGORITHM + nlaAlgorithm(369)));
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}
