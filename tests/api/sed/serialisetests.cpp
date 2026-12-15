@@ -1284,3 +1284,74 @@ TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
         libOpenCOR::FileManager::instance().unmanage(file);
     }
 }
+
+namespace {
+
+std::string roundTripSedmlWithModel(const std::string &pSource, const std::string &pListOfChanges)
+{
+    static const std::string SOURCE {R"(source="cellml_2.cellml")"};
+    static const std::string MODEL_END {R"(      </notes>
+    </model>)"};
+
+    auto res {roundTripSedml(4)};
+
+    res.replace(res.find(SOURCE), SOURCE.size(), R"(source=")" + pSource + R"(")");
+    res.replace(res.find(MODEL_END), MODEL_END.size(), "      </notes>\n" + pListOfChanges + "    </model>");
+
+    return res;
+}
+
+} // namespace
+
+TEST(SerialiseSedTest, roundTripWithModifiedModelChanges)
+{
+    auto sedml {roundTripSedmlWithModel("cellml_2.cellml", R"(      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;y&apos;]" newValue="2"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+      </listOfChanges>
+)")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto model {document->model(0)};
+    auto change {std::dynamic_pointer_cast<libOpenCOR::SedChangeAttribute>(model->change(0))};
+
+    change->setVariableName("w");
+    change->setNewValue("3");
+
+    model->removeChange(model->change(1));
+    model->addChange(libOpenCOR::SedChangeAttribute::create("main", "z", "4"));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithModel("cellml_2.cellml", R"(      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;w&apos;]" newValue="3"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;z&apos;]" newValue="4"/>
+      </listOfChanges>
+)"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithModelSource)
+{
+    // Check that a model source that still refers to the model, when resolved against the base path, is serialised as
+    // is and that it is otherwise serialised relative to the base path.
+
+    auto sedml {roundTripSedmlWithModel("./cellml_2.cellml", {})};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+    EXPECT_EQ(document->serialise(libOpenCOR::resourcePath("api")), roundTripSedmlWithModel("../cellml_2.cellml", {}));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}

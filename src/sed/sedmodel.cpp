@@ -21,6 +21,8 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedModel.h"
+
 #include <algorithm>
 #include <memory>
 
@@ -249,6 +251,67 @@ void SedModel::Impl::serialise(xmlNodePtr pNode) const
 
         for (const auto &change : mChanges) {
             change->pimpl()->serialise(sedListOfChangeNodes);
+        }
+    }
+}
+
+void SedModel::Impl::keepTrackOfSedmlChanges()
+{
+    mSedmlChanges = mChanges;
+}
+
+bool SedModel::Impl::isSourceOfFile(const std::string &pSource) const
+{
+    // Determine whether the given model source refers to our file when resolved against our base path, in the same way
+    // that it is resolved against the location of a SED-ML file when that file is loaded (see
+    // SedmlFile::Impl::populateDocument() and FileManager::file()).
+    // Note #1: appending an empty path to our base path ensures that our base path ends with a separator, so that its
+    //          location is our base path itself rather than its parent.
+    // Note #2: the given model source can always be resolved since a model source with an unsupported scheme is ignored
+    //          when a SED-ML file is loaded, i.e. no model gets populated from it.
+
+    auto resolvedSource {resolveUriReference(fileLocation(true, pathToString(stringToPath(mBasePath) / "")), pSource)};
+    auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(*resolvedSource)};
+
+    return isLocalFile ? mFile->url().empty() && (mFile->fileName() == fileNameOrUrl) : mFile->url() == fileNameOrUrl;
+}
+
+void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
+{
+    // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (e.g., because we
+    // are serialised against another base path), so that it is otherwise kept as is.
+
+    if (!isSourceOfFile(pSedmlModel->getSource())) {
+        pSedmlModel->setSource(source());
+    }
+
+    // Update or remove the libSEDML changes from which our changes were populated, going backwards so that the index of
+    // a libSEDML change remains valid.
+    // Note: a libSEDML change from which we didn't populate a change (e.g., because it is not supported or not valid)
+    //       is kept as is.
+
+    for (auto i {pSedmlModel->getNumChanges()}; i-- > 0;) {
+        const auto *sedmlChange {static_cast<const libsedml::SedModel *>(mSedmlObject)->getChange(i)};
+        auto change {std::ranges::find_if(mSedmlChanges, [sedmlChange](const auto &pChange) {
+            return pChange->pimpl()->mSedmlObject == sedmlChange;
+        })};
+
+        if (change == mSedmlChanges.end()) {
+            continue;
+        }
+
+        if (std::ranges::find(mChanges, *change) != mChanges.end()) {
+            (*change)->pimpl()->updateSedmlChange(pSedmlModel->getChange(i));
+        } else {
+            delete pSedmlModel->removeChange(i);
+        }
+    }
+
+    // Add our new changes.
+
+    for (const auto &change : mChanges) {
+        if (std::ranges::find(mSedmlChanges, change) == mSedmlChanges.end()) {
+            change->pimpl()->addSedmlChange(pSedmlModel);
         }
     }
 }

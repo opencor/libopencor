@@ -19,6 +19,9 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedChangeAttribute.h"
+#include "sedml/SedModel.h"
+
 #include <memory>
 
 namespace libOpenCOR {
@@ -85,6 +88,27 @@ void SedChangeAttribute::Impl::serialise(xmlNodePtr pNode) const
     xmlNewProp(node, toConstXmlCharPtr("newValue"), toConstXmlCharPtr(mNewValue));
 
     xmlAddChild(pNode, node);
+}
+
+void SedChangeAttribute::Impl::updateSedmlChange(libsedml::SedChange *pSedmlChange) const
+{
+    // Update the target and new value of the given libSEDML change attribute, but only if they are different, so that
+    // they are otherwise kept as is.
+
+    auto *sedmlChangeAttribute {static_cast<libsedml::SedChangeAttribute *>(pSedmlChange)};
+
+    if (sedmlChangeAttribute->getTarget() != mTarget) {
+        sedmlChangeAttribute->setTarget(mTarget);
+    }
+
+    if (sedmlChangeAttribute->getNewValue() != mNewValue) {
+        sedmlChangeAttribute->setNewValue(mNewValue);
+    }
+}
+
+void SedChangeAttribute::Impl::addSedmlChange(libsedml::SedModel *pSedmlModel) const
+{
+    updateSedmlChange(pSedmlModel->createChangeAttribute());
 }
 
 void SedChangeAttribute::Impl::apply(SedInstanceTask::Impl *pInstanceTaskPimpl,

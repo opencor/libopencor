@@ -193,8 +193,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         for (unsigned int i {0}; i < sedmlDocument->getNumModels(); ++i) {
             if (sedmlDocument->getModel(i) == modelImpl->mSedmlObject) {
                 modelImpl->setBasePath(pBasePath);
-
-                document->getModel(i)->setSource(modelImpl->source());
+                modelImpl->updateSedmlModel(document->getModel(i));
 
                 break;
             }

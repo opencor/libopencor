@@ -17,6 +17,7 @@ limitations under the License.
 #include "file_p.h"
 #include "sedbase_p.h"
 #include "sedmlfile_p.h"
+#include "sedmodel_p.h"
 #include "sedsimulation_p.h"
 #include "solvernla_p.h"
 #include "solverode_p.h"
@@ -537,6 +538,8 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                 addWarning(warning);
             }
         }
+
+        model->pimpl()->keepTrackOfSedmlChanges();
 
         pDocument->addModel(model);
     }

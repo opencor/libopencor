@@ -20,6 +20,10 @@ limitations under the License.
 
 #include "libopencor/sedmodel.h"
 
+namespace libsedml {
+class SedModel;
+} // namespace libsedml
+
 namespace libOpenCOR {
 
 class SedModel::Impl: public SedBase::Impl
@@ -29,6 +33,11 @@ public:
     FilePtr mFile;
 
     SedChangePtrs mChanges;
+
+    // Note: the changes with which we were populated from our SED-ML file, if any, so that we can tell which of them
+    //       have been added or removed since then.
+
+    SedChangePtrs mSedmlChanges;
 
     explicit Impl(const SedDocumentPtr &pDocument, const FilePtr &pFile);
 
@@ -47,6 +56,12 @@ public:
     void setBasePath(const std::string &pBasePath);
     std::string source() const;
     void serialise(xmlNodePtr pNode) const override;
+
+    void keepTrackOfSedmlChanges();
+
+    bool isSourceOfFile(const std::string &pSource) const;
+
+    void updateSedmlModel(libsedml::SedModel *pSedmlModel) const;
 };
 
 } // namespace libOpenCOR

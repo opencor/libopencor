@@ -162,6 +162,12 @@ test.describe('Sed serialise tests', () => {
 `;
   }
 
+  function roundTripSedmlWithModel(source, listOfChanges) {
+    return roundTripSedml(4)
+      .replace('source="cellml_2.cellml"', `source="${source}"`)
+      .replace('      </notes>\n    </model>', '      </notes>\n' + listOfChanges + '    </model>');
+  }
+
   test('Local CellML file with base path', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1429,5 +1435,68 @@ test.describe('Sed serialise tests', () => {
 
       loc.FileManager.instance().unmanage(file);
     }
+  });
+
+  test('Round trip with modified model changes', () => {
+    const sedml = roundTripSedmlWithModel(
+      'cellml_2.cellml',
+      `      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;y&apos;]" newValue="2"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+      </listOfChanges>
+`
+    );
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    const model = document.models[0];
+    const change = model.changes[0];
+
+    change.variableName = 'w';
+    change.newValue = '3';
+
+    model.removeChange(model.changes[1]);
+    model.addChange(new loc.SedChangeAttribute('main', 'z', '4'));
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      roundTripSedmlWithModel(
+        'cellml_2.cellml',
+        `      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;w&apos;]" newValue="3"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;z&apos;]" newValue="4"/>
+      </listOfChanges>
+`
+      )
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with model source', () => {
+    // Check that a model source that still refers to the model, when resolved against the base path, is serialised as
+    // is and that it is otherwise serialised relative to the base path.
+
+    const sedml = roundTripSedmlWithModel('./cellml_2.cellml', '');
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(
+      document.serialise(utils.resourcePath('api')),
+      roundTripSedmlWithModel('../cellml_2.cellml', '')
+    );
+
+    loc.FileManager.instance().unmanage(file);
   });
 });

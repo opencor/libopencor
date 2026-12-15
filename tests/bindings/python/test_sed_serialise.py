@@ -185,6 +185,17 @@ def nla_algorithm(maximum_number_of_iterations):
 """
 
 
+def round_trip_sedml_with_model(source, list_of_changes):
+    return (
+        round_trip_sedml(4)
+        .replace('source="cellml_2.cellml"', f'source="{source}"')
+        .replace(
+            "      </notes>\n    </model>",
+            "      </notes>\n" + list_of_changes + "    </model>",
+        )
+    )
+
+
 def test_local_cellml_file_with_base_path():
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -1473,3 +1484,62 @@ def test_round_trip_with_legacy_nla_solver():
         )
 
         loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_modified_model_changes():
+    sedml = round_trip_sedml_with_model(
+        "cellml_2.cellml",
+        """      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;y&apos;]" newValue="2"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+      </listOfChanges>
+""",
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    model = document.models[0]
+    change = model.changes[0]
+
+    change.variable_name = "w"
+    change.new_value = "3"
+
+    model.remove_change(model.changes[1])
+    model.add_change(loc.SedChangeAttribute("main", "z", "4"))
+
+    assert document.serialise(utils.ResourceLocation) == round_trip_sedml_with_model(
+        "cellml_2.cellml",
+        """      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;w&apos;]" newValue="3"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;z&apos;]" newValue="4"/>
+      </listOfChanges>
+""",
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_model_source():
+    # Check that a model source that still refers to the model, when resolved against the base path, is serialised as is
+    # and that it is otherwise serialised relative to the base path.
+
+    sedml = round_trip_sedml_with_model("./cellml_2.cellml", "")
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+    assert document.serialise(
+        utils.resource_path("api")
+    ) == round_trip_sedml_with_model("../cellml_2.cellml", "")
+
+    loc.FileManager.instance().unmanage(file)
