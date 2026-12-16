@@ -57,6 +57,8 @@ public:
     const FilePtr &file(size_t pIndex) const;
     const FilePtr &file(const std::string &pFileName) const;
 
+    FilePtr setFileContents(const std::string &pFileName, const UnsignedChars &pContents);
+
 private:
     class Impl;
 

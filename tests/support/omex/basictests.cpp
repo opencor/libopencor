@@ -167,3 +167,71 @@ TEST(BasicOmexTest, changedOmexFileWithEntriesOutsideOfIt)
 {
     doTestChangedOmexFile("api/file/entries_outside_of_archive.omex");
 }
+
+TEST(BasicOmexTest, addedFiles)
+{
+    // Try to add some files that cannot be added to an OMEX file, i.e. files that would not be located within it, or
+    // that would be either the OMEX file itself or its manifest.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/dataset_135.omex"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+
+    auto contents {libOpenCOR::charArrayToUnsignedChars("Some contents")};
+
+    EXPECT_EQ(omexFile->setFileContents("../file.txt", contents), nullptr);
+    EXPECT_EQ(omexFile->setFileContents("%2E%2E/file.txt", contents), nullptr);
+    EXPECT_EQ(omexFile->setFileContents("", contents), nullptr);
+    EXPECT_EQ(omexFile->setFileContents(".", contents), nullptr);
+    EXPECT_EQ(omexFile->setFileContents("./", contents), nullptr);
+    EXPECT_EQ(omexFile->setFileContents("manifest.xml", contents), nullptr);
+    EXPECT_EQ(omexFile->setFileContents("./manifest.xml", contents), nullptr);
+    EXPECT_EQ(file->childFileCount(), 2);
+
+    // Set the contents of a file that is already in the OMEX file, using a different location for it.
+
+    EXPECT_EQ(omexFile->setFileContents("./simulation.json", contents), file->childFile("simulation.json"));
+    EXPECT_EQ(file->childFileCount(), 2);
+    EXPECT_EQ(file->childFile("simulation.json")->contents(), contents);
+
+    // Add some files, i.e. a text file with a percent-encoded location, a broken CellML file and a broken SED-ML file
+    // (which can only be counted as such using the format of their entry in the manifest, i.e. using their extension),
+    // a file with an unknown extension, a file with no extension, and an OMEX file.
+
+    auto omexContents {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))->contents()};
+
+    EXPECT_NE(omexFile->setFileContents("./my%20file.txt", contents), nullptr);
+    EXPECT_NE(omexFile->setFileContents("./sub/broken.cellml", libOpenCOR::charArrayToUnsignedChars("Broken CellML")), nullptr);
+    EXPECT_NE(omexFile->setFileContents("broken.SEDML", libOpenCOR::charArrayToUnsignedChars("Broken SED-ML")), nullptr);
+    EXPECT_NE(omexFile->setFileContents("./file.unknown", contents), nullptr);
+    EXPECT_NE(omexFile->setFileContents("./README", contents), nullptr);
+    EXPECT_NE(omexFile->setFileContents("./file.omex", omexContents), nullptr);
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"HumanSAN_Fabbri_Fantini_Wilders_Severi_2017.cellml", "simulation.json", "./my%20file.txt", "./sub/broken.cellml", "broken.SEDML", "./file.unknown", "./README", "./file.omex"}));
+    EXPECT_EQ(file->childFile("./file.omex")->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(omexFile->cellmlFileCount(), 1);
+    EXPECT_EQ(omexFile->sedmlFileCount(), 0);
+
+    // Rebuild the OMEX file and check that, once loaded, the rebuilt OMEX file has the same child files (in the same
+    // order and with the same contents), and that the broken CellML and SED-ML files are now counted as such.
+
+    auto rebuiltFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/dataset_135.omex.rebuilt"), false)};
+
+    rebuiltFile->setContents(omexFile->contents());
+
+    EXPECT_EQ(rebuiltFile->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(rebuiltFile->childFileNames(), file->childFileNames());
+    GTEST_ASSERT_EQ(rebuiltFile->childFileCount(), file->childFileCount());
+
+    for (size_t i {0}; i < file->childFileCount(); ++i) {
+        EXPECT_EQ(rebuiltFile->childFile(i)->contents(), file->childFile(i)->contents());
+    }
+
+    auto rebuiltOmexFile {libOpenCOR::OmexFile::create(rebuiltFile)};
+
+    EXPECT_EQ(rebuiltFile->childFile("./file.omex")->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(rebuiltOmexFile->cellmlFileCount(), 2);
+    EXPECT_EQ(rebuiltOmexFile->sedmlFileCount(), 1);
+
+    libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
+}

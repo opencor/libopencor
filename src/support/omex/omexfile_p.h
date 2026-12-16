@@ -20,6 +20,7 @@ limitations under the License.
 
 #include "omexfile.h"
 
+#include <tuple>
 #include <unordered_map>
 
 namespace libOpenCOR {
@@ -33,6 +34,7 @@ public:
     size_t mArchiveLocationSize;
     std::vector<FilePtr> mFiles;
     std::vector<std::string> mFileNames;
+    size_t mOriginalFileCount {0};
     std::unordered_map<std::string, size_t> mIgnoredFileNameIndexes;
     FilePtr mMasterFile;
     size_t mCellmlFileCount {0};
@@ -40,6 +42,8 @@ public:
 
     explicit Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents);
     ~Impl() override;
+
+    std::tuple<bool, std::string, std::string> fileInfo(const std::string &pLocation) const;
 
     UnsignedChars contents() const;
 
@@ -54,6 +58,8 @@ public:
     const FilePtrs &files() const;
     const FilePtr &file(size_t pIndex) const;
     const FilePtr &file(const std::string &pFileName) const;
+
+    FilePtr setFileContents(const std::string &pFileName, const UnsignedChars &pContents);
 };
 
 } // namespace libOpenCOR

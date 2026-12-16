@@ -20,10 +20,12 @@ limitations under the License.
 #include "utils.h"
 
 #include "combine/combinearchive.h"
+#include "combine/knownformats.h"
 #include "omex/CaContent.h"
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <filesystem>
 #include <unordered_map>
 
@@ -62,6 +64,40 @@ std::string archiveLocation(const FilePtr &pFile, std::string &pVirtualFileName)
     return pathToString(stringToPath(canonicalFileName(fileName + ".contents") + "/"));
 }
 
+std::string fileFormat(const FilePtr &pFile, const std::string &pLocation)
+{
+    // Determine the format of the given file using its type or, if it is not recognised, the extension of its location
+    // (e.g., "http://purl.org/NET/mediatypes/application/json" for "simulation.json"), defaulting to the format of a
+    // binary file if the extension is not known.
+    // Note: libCOMBINE's "omex" format is the format of an OMEX metadata file, not of an OMEX file, hence we specify
+    //       the format of an OMEX file ourselves.
+
+    switch (pFile->type()) {
+    case File::Type::CELLML_FILE:
+        return libcombine::KnownFormats::lookupFormat("cellml");
+    case File::Type::SEDML_FILE:
+        return libcombine::KnownFormats::lookupFormat("sedml");
+    case File::Type::OMEX_FILE:
+        return "http://identifiers.org/combine.specifications/omex";
+    default:
+        break;
+    }
+
+    auto extension {pathToString(stringToPath(decodeUrl(pLocation)).extension())};
+
+    if (!extension.empty()) {
+        extension.erase(0, 1);
+
+        std::ranges::transform(extension, extension.begin(), [](unsigned char pChar) {
+            return static_cast<char>(std::tolower(pChar));
+        });
+    }
+
+    auto res {libcombine::KnownFormats::lookupFormat(extension)};
+
+    return res.empty() ? libcombine::KnownFormats::lookupFormat("bin") : res;
+}
+
 } // namespace
 
 OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents)
@@ -88,32 +124,9 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         const auto *entry {mArchive->getEntry(i)};
         auto location {entry->getLocation()};
 
-        // Make sure that the file is located within the OMEX file.
-        // Note #1: a location is a URI reference (see https://www.rfc-editor.org/rfc/rfc3986#section-4.1), so it may be
-        //          percent-encoded (e.g., "my%20file.cellml"). Since mArchiveLocation is a local file name, we must
-        //          decode the location to get the file name of the file.
-        // Note #2: a location may have some ".." segments (e.g., "../file.cellml"), possibly percent-encoded (e.g.,
-        //          "%2E%2E/file.cellml"), in which case the file would be located outside of the OMEX file. It could
-        //          then be confused with another managed file (which contents would get replaced) or even with the OMEX
-        //          file itself (resulting in an infinite recursion), so we ignore such a file. To determine where the
-        //          file is located, we use its file name as determined by File::create().
-        // Note #3: the file name of a file that is located within the OMEX file has no ".." component after the
-        //          location of the OMEX file, unless it follows a symbolic link (see canonicalFileName()), in which
-        //          case the file may be located outside of the OMEX file (e.g., "archive.omex.contents/../file.cellml"
-        //          if "archive.omex.contents" is a symbolic link), so we also ignore such a file.
+        // Make sure that the file is located within the OMEX file (see fileInfo()).
 
-        auto decodedLocation {decodeUrl(location)};
-        auto fileNameOrUrl {mArchiveLocation + decodedLocation};
-        auto [isLocalFile, fileName] {retrieveFileInfo(fileNameOrUrl)};
-        auto isLocatedWithinArchive {fileName.starts_with(mArchiveLocation)};
-
-        if (isLocatedWithinArchive) {
-            auto filePathWithinArchive {stringToPath(fileName.substr(mArchiveLocationSize))};
-
-            isLocatedWithinArchive = std::ranges::none_of(filePathWithinArchive, [](const auto &pComponent) {
-                return pComponent == "..";
-            });
-        }
+        auto [isLocatedWithinArchive, fileNameOrUrl, fileName] {fileInfo(location)};
 
         if (!isLocatedWithinArchive) {
             std::string warning;
@@ -199,6 +212,8 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         }
     }
 
+    mOriginalFileCount = mFiles.size();
+
     // Determine the type of each file using its contents or, if they are not recognised (e.g., malformed XML), using
     // the format specified in the manifest. This means that a broken SED-ML file is still considered to be a SED-ML
     // file and, as such, cannot be silently ignored in favour of a CellML file.
@@ -257,6 +272,38 @@ OmexFile::Impl::~Impl()
     delete mArchive;
 }
 
+std::tuple<bool, std::string, std::string> OmexFile::Impl::fileInfo(const std::string &pLocation) const
+{
+    // Determine whether the file with the given location is located within the OMEX file, as well as its file name or
+    // URL, and its file name.
+    // Note #1: a location is a URI reference (see https://www.rfc-editor.org/rfc/rfc3986#section-4.1), so it may be
+    //          percent-encoded (e.g., "my%20file.cellml"). Since mArchiveLocation is a local file name, we must decode
+    //          the location to get the file name of the file.
+    // Note #2: a location may have some ".." segments (e.g., "../file.cellml"), possibly percent-encoded (e.g.,
+    //          "%2E%2E/file.cellml"), in which case the file would be located outside of the OMEX file. It could then
+    //          be confused with another managed file (which contents would get replaced) or even with the OMEX file
+    //          itself (resulting in an infinite recursion), so such a file must be ignored. To determine where the file
+    //          is located, we use its file name as determined by File::create().
+    // Note #3: the file name of a file that is located within the OMEX file has no ".." component after the location of
+    //          the OMEX file, unless it follows a symbolic link (see canonicalFileName()), in which case the file may
+    //          be located outside of the OMEX file (e.g., "archive.omex.contents/../file.cellml" if
+    //          "archive.omex.contents" is a symbolic link), so such a file must also be ignored.
+
+    auto fileNameOrUrl {mArchiveLocation + decodeUrl(pLocation)};
+    auto [isLocalFile, fileName] {retrieveFileInfo(fileNameOrUrl)};
+    auto isLocatedWithinArchive {fileName.starts_with(mArchiveLocation)};
+
+    if (isLocatedWithinArchive) {
+        auto filePathWithinArchive {stringToPath(fileName.substr(mArchiveLocationSize))};
+
+        isLocatedWithinArchive = std::ranges::none_of(filePathWithinArchive, [](const auto &pComponent) {
+            return pComponent == "..";
+        });
+    }
+
+    return {isLocatedWithinArchive, fileNameOrUrl, fileName};
+}
+
 UnsignedChars OmexFile::Impl::contents() const
 {
     // Rebuild our OMEX file from the entries and manifest of our original OMEX file, using the current contents of our
@@ -267,7 +314,8 @@ UnsignedChars OmexFile::Impl::contents() const
     // Note #2: libCOMBINE retains pointers into the supplied buffer, which is fine since mArchiveContents outlives our
     //          libCOMBINE archive.
     // Note #3: we give libCOMBINE the location of a file as is (see Impl()). libCOMBINE then keeps the name of its
-    //          entry in our original OMEX file, so only its contents change.
+    //          entry in our original OMEX file, so only its contents change, while a file that was added since our OMEX
+    //          file was loaded gets a new entry, which is named after its percent-decoded location.
 
     UnsignedChars res;
     libcombine::CombineArchive archive;
@@ -275,7 +323,14 @@ UnsignedChars OmexFile::Impl::contents() const
     archive.initializeFromBuffer(mArchiveContents, true);
 
     for (size_t i {0}; i < mFiles.size(); ++i) {
-        archive.setEntryContents(mFileNames[i], mFiles[i]->contents());
+        const auto &file {mFiles[i]};
+        const auto &fileName {mFileNames[i]};
+
+        if (i < mOriginalFileCount) {
+            archive.setEntryContents(fileName, file->contents());
+        } else {
+            archive.addFileFromBuffer(file->contents(), fileName, fileFormat(file, fileName));
+        }
     }
 
     archive.writeToBuffer(res);
@@ -360,6 +415,48 @@ const FilePtr &OmexFile::Impl::file(const std::string &pFileName) const
     }
 
     return NO_FILE_PTR;
+}
+
+FilePtr OmexFile::Impl::setFileContents(const std::string &pFileName, const UnsignedChars &pContents)
+{
+    // Make sure that the file with the given location would be located within the OMEX file, and that it would be
+    // neither the OMEX file itself nor its manifest (which libCOMBINE generates when writing an OMEX file).
+
+    auto [isLocatedWithinArchive, fileNameOrUrl, fileName] {fileInfo(pFileName)};
+
+    if (!isLocatedWithinArchive || (fileName == mArchiveLocation) || (fileName == mArchiveLocation + "manifest.xml")) {
+        return {};
+    }
+
+    // Set the contents of the file, if it is one of our files.
+    // Note: different locations may refer to the same file (e.g., "./my%20file.cellml" and "./my file.cellml"), so we
+    //       look for the file using its file name rather than its location.
+
+    for (const auto &file : mFiles) {
+        if (file->fileName() == fileName) {
+            file->setContents(pContents);
+
+            return file;
+        }
+    }
+
+    // Add a new file with the given location and contents.
+
+    auto file {File::create(fileNameOrUrl)};
+
+    file->pimpl()->setContents(pContents);
+    file->pimpl()->checkType(file, true);
+
+    mFiles.push_back(file);
+    mFileNames.push_back(pFileName);
+
+    if (file->type() == File::Type::CELLML_FILE) {
+        ++mCellmlFileCount;
+    } else if (file->type() == File::Type::SEDML_FILE) {
+        ++mSedmlFileCount;
+    }
+
+    return file;
 }
 
 OmexFile::OmexFile(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents)
@@ -474,6 +571,11 @@ const FilePtr &OmexFile::file(size_t pIndex) const
 const FilePtr &OmexFile::file(const std::string &pFileName) const
 {
     return pimpl()->file(pFileName);
+}
+
+FilePtr OmexFile::setFileContents(const std::string &pFileName, const UnsignedChars &pContents)
+{
+    return pimpl()->setFileContents(pFileName, pContents);
 }
 
 } // namespace libOpenCOR
