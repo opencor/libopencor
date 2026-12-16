@@ -300,3 +300,66 @@ TEST(BasicOmexTest, omexFileWithDocument)
 
     libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
 }
+
+namespace {
+
+void doTestOmexFileWithCellmlMasterFileAndDocument(const std::string &pFileName, const libOpenCOR::Strings &pFileNames,
+                                                   const std::string &pNewMasterFileName)
+{
+    // Rebuild the given OMEX file, which master file is a CellML file, using a document that was created from it, after
+    // having added the given files to it, and check that the rebuilt OMEX file has a new SED-ML file with the given
+    // name, which is the serialisation of that document and the master file of the rebuilt OMEX file, while the other
+    // child files are unchanged.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath(pFileName))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+    GTEST_ASSERT_NE(file->masterFile(), nullptr);
+    EXPECT_EQ(file->masterFile()->type(), libOpenCOR::File::Type::CELLML_FILE);
+
+    for (const auto &fileName : pFileNames) {
+        EXPECT_NE(omexFile->setFileContents(fileName, libOpenCOR::charArrayToUnsignedChars("Some contents")), nullptr);
+    }
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto rebuiltFile {rebuiltOmexFile(pFileName, omexFile->contents(document))};
+    auto serialisation {document->serialise()};
+    auto fileNames {file->childFileNames()};
+
+    fileNames.push_back(pNewMasterFileName);
+
+    EXPECT_EQ(rebuiltFile->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(rebuiltFile->childFileNames(), fileNames);
+    GTEST_ASSERT_EQ(rebuiltFile->childFileCount(), file->childFileCount() + 1);
+
+    for (size_t i {0}; i < file->childFileCount(); ++i) {
+        EXPECT_EQ(rebuiltFile->childFile(i)->contents(), file->childFile(i)->contents());
+    }
+
+    GTEST_ASSERT_NE(rebuiltFile->masterFile(), nullptr);
+    EXPECT_EQ(rebuiltFile->masterFile(), rebuiltFile->childFile(pNewMasterFileName));
+    EXPECT_EQ(rebuiltFile->masterFile()->contents(), libOpenCOR::UnsignedChars(serialisation.begin(), serialisation.end()));
+
+    auto rebuiltDocument {libOpenCOR::SedDocument::create(rebuiltFile)};
+
+    EXPECT_FALSE(rebuiltDocument->hasIssues());
+    EXPECT_EQ(rebuiltDocument->serialise(), serialisation);
+
+    libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
+}
+
+} // namespace
+
+TEST(BasicOmexTest, omexFileWithCellmlMasterFileAndDocument)
+{
+    doTestOmexFileWithCellmlMasterFileAndDocument("api/sed/cellml_file_as_master_file.omex", {}, "cellml_2.sedml");
+    doTestOmexFileWithCellmlMasterFileAndDocument("api/sed/no_master_file_with_one_cellml_file.omex", {}, "cellml_2.sedml");
+    doTestOmexFileWithCellmlMasterFileAndDocument("support/omex/cellml_master_file_without_extension.omex", {}, "model.sedml");
+    doTestOmexFileWithCellmlMasterFileAndDocument("support/omex/cellml_master_file_in_folder_without_extension.omex", {}, "./models.v1/model.sedml");
+}
+
+TEST(BasicOmexTest, omexFileWithCellmlMasterFileAndDocumentAndExistingSedmlFiles)
+{
+    doTestOmexFileWithCellmlMasterFileAndDocument("api/sed/cellml_file_as_master_file.omex", {"./cellml_2.sedml", "cellml_2_1.sedml"}, "cellml_2_2.sedml");
+}

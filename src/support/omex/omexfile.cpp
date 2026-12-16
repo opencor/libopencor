@@ -23,6 +23,7 @@ limitations under the License.
 #include "combine/combinearchive.h"
 #include "combine/knownformats.h"
 #include "omex/CaContent.h"
+#include "omex/CaOmexManifest.h"
 
 #include <algorithm>
 #include <atomic>
@@ -305,6 +306,35 @@ std::tuple<bool, std::string, std::string> OmexFile::Impl::fileInfo(const std::s
     return {isLocatedWithinArchive, fileNameOrUrl, fileName};
 }
 
+std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName) const
+{
+    // Determine the location of a new SED-ML file for the CellML file with the given location, i.e. the location of the
+    // CellML file with a ".sedml" extension rather than its own one (e.g., "model.sedml" for "model.cellml"), with, if
+    // needed, a number so that it is not the location of one of our files (e.g., "model_1.sedml").
+    // Note #1: the new SED-ML file must be in the same folder as the CellML file since the source of a model is
+    //          serialised relative to the master file (see SedDocument::serialise()).
+    // Note #2: we don't use std::filesystem::path::replace_extension() since a location is not a file name (e.g.,
+    //          pathToString() would use backslashes on Windows).
+
+    auto baseName {pCellmlFileName};
+    auto extensionPos {baseName.find_last_of("./")};
+
+    if ((extensionPos != std::string::npos) && (baseName[extensionPos] == '.')) {
+        baseName.erase(extensionPos);
+    }
+
+    for (size_t i {0};; ++i) {
+        auto res {baseName + ((i == 0) ? "" : "_" + std::to_string(i)) + ".sedml"};
+        auto fileName {std::get<2>(fileInfo(res))};
+
+        if (std::ranges::none_of(mFiles, [&fileName](const auto &pFile) {
+                return pFile->fileName() == fileName;
+            })) {
+            return res;
+        }
+    }
+}
+
 UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 {
     // Make sure that the given document, if any, was created from our OMEX file.
@@ -317,18 +347,29 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         }
     }
 
-    // Serialise the given document, if it was created from our master file, so that it can be written to it.
+    // Serialise the given document, if it was created from our master file, so that it can be written to it or, if our
+    // master file is a CellML file, to a new SED-ML file, which is to become our master file.
     // Note: the document is serialised using the location of our master file as its base path (see
     //       SedDocument::serialise()), so the source of a model in our OMEX file is relative to our master file.
 
     FilePtr documentFile;
+    std::string newMasterFileName;
     UnsignedChars documentContents;
 
-    if ((pDocument != nullptr) && (pDocument->pimpl()->mSedmlFile != nullptr)) {
-        auto serialisation {pDocument->serialise()};
+    if (pDocument != nullptr) {
+        if (pDocument->pimpl()->mSedmlFile != nullptr) {
+            documentFile = mMasterFile;
+        } else if ((mMasterFile != nullptr) && (mMasterFile->type() == File::Type::CELLML_FILE)) {
+            auto masterFileIndex {static_cast<size_t>(std::ranges::find(mFiles, mMasterFile) - mFiles.begin())};
 
-        documentFile = mMasterFile;
-        documentContents = UnsignedChars(serialisation.begin(), serialisation.end());
+            newMasterFileName = newSedmlFileName(mFileNames[masterFileIndex]);
+        }
+
+        if ((documentFile != nullptr) || !newMasterFileName.empty()) {
+            auto serialisation {pDocument->serialise()};
+
+            documentContents = UnsignedChars(serialisation.begin(), serialisation.end());
+        }
     }
 
     // Rebuild our OMEX file from the entries and manifest of our original OMEX file, using the current contents of our
@@ -358,6 +399,19 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         } else {
             archive.addFileFromBuffer(fileContents, fileName, fileFormat(file, fileName));
         }
+    }
+
+    // Add our new master file, if any, after having made sure that our current master file is no longer flagged as such
+    // in our manifest.
+
+    if (!newMasterFileName.empty()) {
+        auto *manifest {archive.getManifest()};
+
+        for (unsigned int i {0}; i < manifest->getNumContents(); ++i) {
+            manifest->getContent(i)->unsetMaster();
+        }
+
+        archive.addFileFromBuffer(documentContents, newMasterFileName, libcombine::KnownFormats::lookupFormat("sedml"), true);
     }
 
     archive.writeToBuffer(res);

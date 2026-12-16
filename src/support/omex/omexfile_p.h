@@ -44,6 +44,7 @@ public:
     ~Impl() override;
 
     std::tuple<bool, std::string, std::string> fileInfo(const std::string &pLocation) const;
+    std::string newSedmlFileName(const std::string &pCellmlFileName) const;
 
     UnsignedChars contents(const SedDocumentPtr &pDocument) const;
 
