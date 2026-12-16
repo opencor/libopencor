@@ -1596,3 +1596,169 @@ def test_round_trip_with_invalid_id():
     )
 
     loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_added_objects():
+    # Check that added models, simulations, and tasks are serialised.
+
+    sedml = round_trip_sedml(4)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    model = loc.SedModel(document, document.models[0].file)
+    uniform_time_course = loc.SedUniformTimeCourse(document)
+
+    model.add_change(loc.SedChangeAttribute("main", "x", "1"))
+
+    uniform_time_course.ode_solver = loc.SolverForwardEuler()
+
+    document.add_model(model)
+    document.add_simulation(uniform_time_course)
+    document.add_simulation(loc.SedOneStep(document))
+    document.add_simulation(loc.SedSteadyState(document))
+    document.add_simulation(loc.SedAnalysis(document))
+    document.add_task(loc.SedTask(document, model, uniform_time_course))
+
+    sedml = (
+        sedml.replace(
+            "    </model>\n  </listOfModels>",
+            """    </model>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+      </listOfChanges>
+    </model>
+  </listOfModels>""",
+        )
+        .replace(
+            "    </uniformTimeCourse>\n  </listOfSimulations>",
+            """    </uniformTimeCourse>
+    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="1000" numberOfSteps="1000">
+      <algorithm kisaoID="KISAO:0000030">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000483" value="1"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+    </uniformTimeCourse>
+    <oneStep id="simulation2" step="1"/>
+    <steadyState id="simulation3"/>
+    <analysis id="simulation4"/>
+  </listOfSimulations>""",
+        )
+        .replace(
+            'simulationReference="simulation"/>\n  </listOfTasks>',
+            """simulationReference="simulation"/>
+    <task id="task2" modelReference="model1" simulationReference="simulation1"/>
+  </listOfTasks>""",
+        )
+    )
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_removed_objects():
+    # Check that removed models, simulations, and tasks are not serialised anymore, but that the libSEDML objects that
+    # reference them are kept as is.
+
+    sedml = round_trip_sedml(4)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.remove_task(document.tasks[0])
+    assert document.remove_simulation(document.simulations[0])
+    assert document.remove_model(document.models[0])
+
+    assert document.serialise(utils.ResourceLocation) == sedml.replace(
+        """  <listOfModels>
+    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+  </listOfModels>
+  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+""",
+        "",
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_modified_task():
+    # Check that the model and simulation references of a modified task are serialised.
+
+    sedml = round_trip_sedml(4)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    task = document.tasks[0]
+    model = loc.SedModel(document, document.models[0].file)
+
+    document.add_model(model)
+
+    task.model = model
+    task.simulation = None
+
+    assert document.serialise(utils.ResourceLocation) == sedml.replace(
+        "    </model>\n  </listOfModels>",
+        '    </model>\n    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n  </listOfModels>',
+    ).replace(
+        '<task id="task" modelReference="model" simulationReference="simulation"/>',
+        '<task id="task" modelReference="model1"/>',
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_implicit_task():
+    # Check that the task that we create when there is no task to populate it from is only serialised once it has been
+    # modified and not anymore once it has been removed.
+
+    sedml = round_trip_sedml(4).replace(
+        """  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+""",
+        "",
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    task = document.tasks[0]
+
+    task.id = "myTask"
+
+    assert document.serialise(utils.ResourceLocation) == sedml.replace(
+        "  <listOfDataGenerators>",
+        """  <listOfTasks>
+    <task id="myTask" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+  <listOfDataGenerators>""",
+    )
+
+    assert document.remove_task(task)
+
+    assert document.serialise(utils.ResourceLocation) == sedml
+
+    loc.FileManager.instance().unmanage(file)

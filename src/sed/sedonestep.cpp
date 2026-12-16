@@ -18,6 +18,8 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedDocument.h"
+
 #include "sedml/SedOneStep.h"
 
 #include <memory>
@@ -62,6 +64,11 @@ void SedOneStep::Impl::updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimu
     if (isDifferent(mStep, sedmlOneStep->getStep())) {
         sedmlOneStep->setStep(mStep);
     }
+}
+
+libsedml::SedSimulation *SedOneStep::Impl::createSedmlSimulation(libsedml::SedDocument *pSedmlDocument) const
+{
+    return pSedmlDocument->createOneStep();
 }
 
 SedOneStep::SedOneStep(const SedDocumentPtr &pDocument)

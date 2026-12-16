@@ -18,6 +18,8 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedDocument.h"
+
 #include "libopencor/sedmodel.h"
 
 #include "sedml/SedUniformTimeCourse.h"
@@ -166,6 +168,11 @@ void SedUniformTimeCourse::Impl::updateSedmlSimulation(libsedml::SedSimulation *
     if (mNumberOfSteps != sedmlUniformTimeCourse->getNumberOfSteps()) {
         sedmlUniformTimeCourse->setNumberOfSteps(mNumberOfSteps);
     }
+}
+
+libsedml::SedSimulation *SedUniformTimeCourse::Impl::createSedmlSimulation(libsedml::SedDocument *pSedmlDocument) const
+{
+    return pSedmlDocument->createUniformTimeCourse();
 }
 
 SedUniformTimeCourse::SedUniformTimeCourse(const SedDocumentPtr &pDocument)

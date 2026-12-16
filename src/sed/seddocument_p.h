@@ -46,6 +46,13 @@ public:
     SedOutputPtrs mOutputs;
     SedStylePtrs mStyles;
 
+    // Note: the models, simulations, and tasks with which we were populated from our SED-ML file, if any, so that we
+    //       can tell which of them have been added or removed since then.
+
+    SedModelPtrs mSedmlModels;
+    SedSimulationPtrs mSedmlSimulations;
+    SedAbstractTaskPtrs mSedmlTasks;
+
     std::string uniqueId(const std::string &pPrefix);
     bool reserveId(SedBase::Impl *pSedBase);
     void releaseId(SedBase::Impl *pSedBase);
@@ -57,7 +64,7 @@ public:
 
     void serialise(xmlNodePtr pNode) const;
 
-    void updateSedmlIds(const libsedml::SedDocument *pSedmlDocument, libsedml::SedDocument *pDocument) const;
+    void keepTrackOfSedmlObjects();
 
     std::string serialiseSedmlFile(const std::string &pBasePath) const;
     std::string serialise(const std::string &pBasePath = {}) const;

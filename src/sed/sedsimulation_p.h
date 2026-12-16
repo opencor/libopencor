@@ -25,6 +25,7 @@ limitations under the License.
 #include <tuple>
 
 namespace libsedml {
+class SedDocument;
 class SedSimulation;
 } // namespace libsedml
 
@@ -67,6 +68,8 @@ public:
 
     void updateSedmlAlgorithm(libsedml::SedSimulation *pSedmlSimulation) const;
     void updateSedmlLegacyNlaSolver(libsedml::SedSimulation *pSedmlSimulation) const;
+
+    virtual libsedml::SedSimulation *createSedmlSimulation(libsedml::SedDocument *pSedmlDocument) const = 0;
 
     virtual void updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const;
 };

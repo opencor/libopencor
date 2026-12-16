@@ -1417,3 +1417,165 @@ TEST(SerialiseSedTest, roundTripWithInvalidId)
 
     libOpenCOR::FileManager::instance().unmanage(file);
 }
+
+TEST(SerialiseSedTest, roundTripWithAddedObjects)
+{
+    // Check that added models, simulations, and tasks are serialised.
+
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto model {libOpenCOR::SedModel::create(document, document->model(0)->file())};
+    auto uniformTimeCourse {libOpenCOR::SedUniformTimeCourse::create(document)};
+
+    model->addChange(libOpenCOR::SedChangeAttribute::create("main", "x", "1"));
+
+    uniformTimeCourse->setOdeSolver(libOpenCOR::SolverForwardEuler::create());
+
+    document->addModel(model);
+    document->addSimulation(uniformTimeCourse);
+    document->addSimulation(libOpenCOR::SedOneStep::create(document));
+    document->addSimulation(libOpenCOR::SedSteadyState::create(document));
+    document->addSimulation(libOpenCOR::SedAnalysis::create(document));
+    document->addTask(libOpenCOR::SedTask::create(document, model, uniformTimeCourse));
+
+    sedml = replaceAll(sedml, R"(    </model>
+  </listOfModels>)",
+                       R"(    </model>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+      </listOfChanges>
+    </model>
+  </listOfModels>)");
+    sedml = replaceAll(sedml, R"(    </uniformTimeCourse>
+  </listOfSimulations>)",
+                       R"(    </uniformTimeCourse>
+    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="1000" numberOfSteps="1000">
+      <algorithm kisaoID="KISAO:0000030">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000483" value="1"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+    </uniformTimeCourse>
+    <oneStep id="simulation2" step="1"/>
+    <steadyState id="simulation3"/>
+    <analysis id="simulation4"/>
+  </listOfSimulations>)");
+    sedml = replaceAll(sedml, R"(simulationReference="simulation"/>
+  </listOfTasks>)",
+                       R"(simulationReference="simulation"/>
+    <task id="task2" modelReference="model1" simulationReference="simulation1"/>
+  </listOfTasks>)");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithRemovedObjects)
+{
+    // Check that removed models, simulations, and tasks are not serialised anymore, but that the libSEDML objects that
+    // reference them are kept as is.
+
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_TRUE(document->removeTask(document->task(0)));
+    EXPECT_TRUE(document->removeSimulation(document->simulation(0)));
+    EXPECT_TRUE(document->removeModel(document->model(0)));
+
+    sedml = replaceAll(sedml, R"(  <listOfModels>
+    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+  </listOfModels>
+  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+)",
+                       {});
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithModifiedTask)
+{
+    // Check that the model and simulation references of a modified task are serialised.
+
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto task {std::dynamic_pointer_cast<libOpenCOR::SedTask>(document->task(0))};
+    auto model {libOpenCOR::SedModel::create(document, document->model(0)->file())};
+
+    document->addModel(model);
+
+    task->setModel(model);
+    task->setSimulation(nullptr);
+
+    sedml = replaceAll(sedml, R"(    </model>
+  </listOfModels>)",
+                       R"(    </model>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+  </listOfModels>)");
+    sedml = replaceAll(sedml, R"(<task id="task" modelReference="model" simulationReference="simulation"/>)",
+                       R"(<task id="task" modelReference="model1"/>)");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithImplicitTask)
+{
+    // Check that the task that we create when there is no task to populate it from is only serialised once it has been
+    // modified and not anymore once it has been removed.
+
+    auto sedml {replaceAll(roundTripSedml(4), R"(  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+)",
+                           "")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto task {document->task(0)};
+
+    EXPECT_TRUE(task->setId("myTask"));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedml, "  <listOfDataGenerators>", R"(  <listOfTasks>
+    <task id="myTask" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+  <listOfDataGenerators>)"));
+
+    EXPECT_TRUE(document->removeTask(task));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}

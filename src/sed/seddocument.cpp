@@ -31,6 +31,7 @@ limitations under the License.
 #include <memory>
 #include <sstream>
 #include <tuple>
+#include <unordered_map>
 #include <vector>
 
 namespace libOpenCOR {
@@ -143,7 +144,29 @@ void SedDocument::Impl::initialiseFromSedmlFile(const SedDocumentPtr &pOwner, co
 
     mSedmlFile = sedmlFile;
 
+    keepTrackOfSedmlObjects();
+
     addIssues(sedmlFile, "SED-ML file");
+}
+
+void SedDocument::Impl::keepTrackOfSedmlObjects()
+{
+    // Keep track of our models, simulations, and tasks, as well as of the id, model, and simulation of our tasks, so
+    // that we can later tell what has changed since we were populated from our SED-ML file.
+    // Note: our task may not be linked to a libSEDML task (see SedmlFile::Impl::populateDocument()), in which case its
+    //       id wouldn't otherwise be kept track of.
+
+    mSedmlModels = mModels;
+    mSedmlSimulations = mSimulations;
+    mSedmlTasks = mTasks;
+
+    for (const auto &task : mTasks) {
+        auto *taskImpl {static_cast<SedTask::Impl *>(task->pimpl())};
+
+        taskImpl->mSedmlId = taskImpl->mId;
+        taskImpl->mSedmlModel = taskImpl->mModel;
+        taskImpl->mSedmlSimulation = taskImpl->mSimulation;
+    }
 }
 
 void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, const FilePtr &pFile)
@@ -199,61 +222,18 @@ void renameSedmlIdReferences(libsedml::SedBase *pSedmlObject, const std::string 
         ...);
 }
 
-} // namespace
-
-void SedDocument::Impl::updateSedmlIds(const libsedml::SedDocument *pSedmlDocument,
-                                       libsedml::SedDocument *pDocument) const
+void renameSedmlIds(libsedml::SedDocument *pSedmlDocument,
+                    const std::vector<std::tuple<libsedml::SedBase *, std::string>> &pNewIds)
 {
-    // Update the id of the libSEDML models, simulations, and tasks to which our models, simulations, and tasks are
-    // linked, but only if our id has changed since we were linked, so that an id that we couldn't use (e.g., because it
-    // is not a valid SED-ML identifier) is otherwise kept as is. The references to an updated id get updated too.
-    // Note #1: we first rename the ids to temporary ids and only then to their new ids, so that swapping the ids of two
-    //          objects works as expected.
-    // Note #2: pDocument is a copy of pSedmlDocument, so we map a libSEDML object of the latter to the libSEDML object
-    //          of the former using its index.
+    // Rename the given libSEDML objects using the given new ids, as well as the references to them.
+    // Note: we first rename the ids to temporary ids and only then to their new ids, so that swapping the ids of two
+    //       objects works as expected.
 
-    std::vector<std::tuple<libsedml::SedBase *, std::string>> newIds;
-    auto addNewId = [&newIds](const SedBase::Impl *pImpl, libsedml::SedBase *pSedmlObject) {
-        if (pImpl->mId != pImpl->mSedmlId) {
-            newIds.emplace_back(pSedmlObject, pImpl->mId);
-        }
-    };
-
-    for (const auto &model : mModels) {
-        for (unsigned int i {0}; i < pSedmlDocument->getNumModels(); ++i) {
-            if (pSedmlDocument->getModel(i) == model->pimpl()->mSedmlObject) {
-                addNewId(model->pimpl(), pDocument->getModel(i));
-
-                break;
-            }
-        }
-    }
-
-    for (const auto &simulation : mSimulations) {
-        for (unsigned int i {0}; i < pSedmlDocument->getNumSimulations(); ++i) {
-            if (pSedmlDocument->getSimulation(i) == simulation->pimpl()->mSedmlObject) {
-                addNewId(simulation->pimpl(), pDocument->getSimulation(i));
-
-                break;
-            }
-        }
-    }
-
-    for (const auto &task : mTasks) {
-        for (unsigned int i {0}; i < pSedmlDocument->getNumTasks(); ++i) {
-            if (pSedmlDocument->getTask(i) == task->pimpl()->mSedmlObject) {
-                addNewId(task->pimpl(), pDocument->getTask(i));
-
-                break;
-            }
-        }
-    }
-
-    if (newIds.empty()) {
+    if (pNewIds.empty()) {
         return;
     }
 
-    std::unique_ptr<List> sedmlObjects {pDocument->getAllElements()};
+    std::unique_ptr<List> sedmlObjects {pSedmlDocument->getAllElements()};
     auto renameId = [&sedmlObjects](libsedml::SedBase *pSedmlObject, const std::string &pNewId) {
         const auto oldId {pSedmlObject->getId()};
 
@@ -275,38 +255,97 @@ void SedDocument::Impl::updateSedmlIds(const libsedml::SedDocument *pSedmlDocume
         }
     };
 
-    for (size_t i {0}; i < newIds.size(); ++i) {
-        renameId(std::get<0>(newIds[i]), "__libopencor_" + std::to_string(i));
+    for (size_t i {0}; i < pNewIds.size(); ++i) {
+        renameId(std::get<0>(pNewIds[i]), "__libopencor_" + std::to_string(i));
     }
 
-    for (const auto &[sedmlObject, newId] : newIds) {
+    for (const auto &[sedmlObject, newId] : pNewIds) {
         renameId(sedmlObject, newId);
     }
 }
 
+} // namespace
+
 std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) const
 {
-    // Serialise a copy of the libSEDML document of our SED-ML file, updated with our models and simulations, so that we
-    // don't lose anything that we don't model (e.g., data generators, outputs, notes, and annotations).
-    // Note: a model or a simulation is linked to a libSEDML object of our SED-ML file (see
-    //       SedmlFile::Impl::populateDocument()), which we map to the libSEDML object of our copy using its index.
+    // Serialise a copy of the libSEDML document of our SED-ML file, updated with our models, simulations, and tasks, so
+    // that we don't lose anything that we don't model (e.g., data generators, outputs, notes, and annotations).
+    // Note #1: a model, a simulation, or a task may be linked to a libSEDML object of our SED-ML file (see
+    //          SedmlFile::Impl::populateDocument()), which we map to the libSEDML object of our copy using its index.
+    // Note #2: the libSEDML objects that reference a libSEDML object that we remove (e.g., a data generator that
+    //          references a task) are kept as is.
 
     const auto *sedmlDocument {mSedmlFile->document()};
     std::unique_ptr<libsedml::SedDocument> document {sedmlDocument->clone()};
+    std::unordered_map<const libsedml::SedBase *, libsedml::SedBase *> sedmlObjectCopies;
 
-    updateSedmlIds(sedmlDocument, document.get());
+    for (unsigned int i {0}; i < sedmlDocument->getNumModels(); ++i) {
+        sedmlObjectCopies.emplace(sedmlDocument->getModel(i), document->getModel(i));
+    }
+
+    for (unsigned int i {0}; i < sedmlDocument->getNumSimulations(); ++i) {
+        sedmlObjectCopies.emplace(sedmlDocument->getSimulation(i), document->getSimulation(i));
+    }
+
+    for (unsigned int i {0}; i < sedmlDocument->getNumTasks(); ++i) {
+        sedmlObjectCopies.emplace(sedmlDocument->getTask(i), document->getTask(i));
+    }
+
+    auto linkedSedmlObject = [&sedmlObjectCopies](const SedBase::Impl *pImpl) -> libsedml::SedBase * {
+        auto sedmlObjectCopy {sedmlObjectCopies.find(pImpl->mSedmlObject)};
+
+        return (sedmlObjectCopy != sedmlObjectCopies.end()) ? sedmlObjectCopy->second : nullptr;
+    };
+
+    // Update the id of the libSEDML objects to which our models, simulations, and tasks are linked, but only if our id
+    // has changed since we were linked, so that an id that we couldn't use (e.g., because it is not a valid SED-ML
+    // identifier) is otherwise kept as is.
+    // Note: this must be done before adding any libSEDML object, so that the references of an added libSEDML object
+    //       don't get renamed.
+
+    std::vector<std::tuple<libsedml::SedBase *, std::string>> newIds;
+    auto addNewId = [&newIds, &linkedSedmlObject](const SedBase::Impl *pImpl) {
+        auto *sedmlObject {linkedSedmlObject(pImpl)};
+
+        if ((sedmlObject != nullptr) && (pImpl->mId != pImpl->mSedmlId)) {
+            newIds.emplace_back(sedmlObject, pImpl->mId);
+        }
+    };
+
+    for (const auto &model : mModels) {
+        addNewId(model->pimpl());
+    }
+
+    for (const auto &simulation : mSimulations) {
+        addNewId(simulation->pimpl());
+    }
+
+    for (const auto &task : mTasks) {
+        addNewId(task->pimpl());
+    }
+
+    renameSedmlIds(document.get(), newIds);
+
+    // Update or add the libSEDML models and simulations for our models and simulations, keeping track of the libSEDML
+    // object for each of them.
+
+    std::unordered_map<const SedBase::Impl *, libsedml::SedBase *> sedmlObjects;
 
     for (const auto &model : mModels) {
         auto *modelImpl {model->pimpl()};
+        auto *sedmlModel {static_cast<libsedml::SedModel *>(linkedSedmlObject(modelImpl))};
 
-        for (unsigned int i {0}; i < sedmlDocument->getNumModels(); ++i) {
-            if (sedmlDocument->getModel(i) == modelImpl->mSedmlObject) {
-                modelImpl->setBasePath(pBasePath);
-                modelImpl->updateSedmlModel(document->getModel(i));
+        if (sedmlModel == nullptr) {
+            sedmlModel = document->createModel();
 
-                break;
-            }
+            sedmlModel->setId(modelImpl->mId);
+            sedmlModel->setLanguage("urn:sedml:language:cellml");
         }
+
+        modelImpl->setBasePath(pBasePath);
+        modelImpl->updateSedmlModel(sedmlModel);
+
+        sedmlObjects.emplace(modelImpl, sedmlModel);
     }
 
     struct NlaAlgorithm
@@ -320,24 +359,121 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
 
     for (const auto &simulation : mSimulations) {
         auto *simulationImpl {simulation->pimpl()};
+        auto *sedmlSimulation {static_cast<libsedml::SedSimulation *>(linkedSedmlObject(simulationImpl))};
 
-        for (unsigned int i {0}; i < sedmlDocument->getNumSimulations(); ++i) {
-            if (sedmlDocument->getSimulation(i) == simulationImpl->mSedmlObject) {
-                auto *sedmlSimulation {document->getSimulation(i)};
+        if (sedmlSimulation == nullptr) {
+            sedmlSimulation = simulationImpl->createSedmlSimulation(document.get());
 
-                simulationImpl->updateSedmlSimulation(sedmlSimulation);
+            sedmlSimulation->setId(simulationImpl->mId);
+        }
 
-                auto nlaAlgorithm {simulationImpl->sedmlNlaAlgorithm()};
+        simulationImpl->updateSedmlSimulation(sedmlSimulation);
 
-                if (!nlaAlgorithm.empty()) {
-                    const auto &elementName {sedmlSimulation->getElementName()};
+        auto nlaAlgorithm {simulationImpl->sedmlNlaAlgorithm()};
 
-                    nlaAlgorithms.push_back({"<" + elementName + " id=\"" + sedmlSimulation->getId() + "\"",
-                                             "    </" + elementName + ">",
-                                             nlaAlgorithm});
+        if (!nlaAlgorithm.empty()) {
+            const auto &elementName {sedmlSimulation->getElementName()};
+
+            nlaAlgorithms.push_back({"<" + elementName + " id=\"" + sedmlSimulation->getId() + "\"",
+                                     "    </" + elementName + ">",
+                                     nlaAlgorithm});
+        }
+
+        sedmlObjects.emplace(simulationImpl, sedmlSimulation);
+    }
+
+    // Update or add the libSEDML tasks for our tasks.
+    // Note #1: all our tasks are SedTask objects since we don't support repeated tasks yet (see
+    //          SedRepeatedTask::create()).
+    // Note #2: a task with which we were populated, but which is not linked to a libSEDML task (i.e. a task that we
+    //          created ourselves), is only added if it has changed since then, so that serialising an unchanged
+    //          document doesn't add a task to it.
+    // Note #3: the model or simulation of a task may not be in our document anymore, in which case we reference it
+    //          using the id of the libSEDML object to which it is linked, if any, or using its own id, otherwise.
+
+    auto sedmlId = [&sedmlObjects, &linkedSedmlObject](const SedBasePtr &pSedBase) -> std::string {
+        const auto *sedBaseImpl {pSedBase->pimpl()};
+        auto sedmlObject {sedmlObjects.find(sedBaseImpl)};
+
+        if (sedmlObject != sedmlObjects.end()) {
+            return sedmlObject->second->getId();
+        }
+
+        const auto *linkedObject {linkedSedmlObject(sedBaseImpl)};
+
+        return (linkedObject != nullptr) ? linkedObject->getId() : sedBaseImpl->mId;
+    };
+
+    for (const auto &abstractTask : mTasks) {
+        auto *taskImpl {static_cast<SedTask::Impl *>(abstractTask->pimpl())};
+        auto *sedmlTask {static_cast<libsedml::SedTask *>(linkedSedmlObject(taskImpl))};
+
+        if (sedmlTask == nullptr) {
+            if ((std::ranges::find(mSedmlTasks, abstractTask) != mSedmlTasks.end())
+                && (taskImpl->mId == taskImpl->mSedmlId) && (taskImpl->mModel == taskImpl->mSedmlModel)
+                && (taskImpl->mSimulation == taskImpl->mSedmlSimulation)) {
+                continue;
+            }
+
+            sedmlTask = document->createTask();
+
+            sedmlTask->setId(taskImpl->mId);
+        }
+
+        const auto modelReference {(taskImpl->mModel != nullptr) ? sedmlId(taskImpl->mModel) : std::string {}};
+        const auto simulationReference {(taskImpl->mSimulation != nullptr) ? sedmlId(taskImpl->mSimulation) : std::string {}};
+
+        if (sedmlTask->getModelReference() != modelReference) {
+            sedmlTask->setModelReference(modelReference);
+        }
+
+        if (sedmlTask->getSimulationReference() != simulationReference) {
+            sedmlTask->setSimulationReference(simulationReference);
+        }
+    }
+
+    // Remove the libSEDML models, simulations, and tasks to which our removed models, simulations, and tasks are
+    // linked.
+    // Note: a model or a simulation with which we were populated is always linked to a libSEDML object, unlike a task.
+
+    for (const auto &model : mSedmlModels) {
+        if (std::ranges::find(mModels, model) == mModels.end()) {
+            const auto *sedmlModel {linkedSedmlObject(model->pimpl())};
+
+            for (unsigned int i {0}; i < document->getNumModels(); ++i) {
+                if (document->getModel(i) == sedmlModel) {
+                    delete document->removeModel(i);
+
+                    break;
                 }
+            }
+        }
+    }
 
-                break;
+    for (const auto &simulation : mSedmlSimulations) {
+        if (std::ranges::find(mSimulations, simulation) == mSimulations.end()) {
+            const auto *sedmlSimulation {linkedSedmlObject(simulation->pimpl())};
+
+            for (unsigned int i {0}; i < document->getNumSimulations(); ++i) {
+                if (document->getSimulation(i) == sedmlSimulation) {
+                    delete document->removeSimulation(i);
+
+                    break;
+                }
+            }
+        }
+    }
+
+    for (const auto &task : mSedmlTasks) {
+        if (std::ranges::find(mTasks, task) == mTasks.end()) {
+            const auto *sedmlTask {linkedSedmlObject(task->pimpl())};
+
+            for (unsigned int i {0}; i < document->getNumTasks(); ++i) {
+                if (document->getTask(i) == sedmlTask) {
+                    delete document->removeTask(i);
+
+                    break;
+                }
             }
         }
     }

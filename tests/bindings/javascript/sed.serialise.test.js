@@ -1549,4 +1549,180 @@ test.describe('Sed serialise tests', () => {
 
     loc.FileManager.instance().unmanage(file);
   });
+
+  test('Round trip with added objects', () => {
+    // Check that added models, simulations, and tasks are serialised.
+
+    let sedml = roundTripSedml(4);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const model = new loc.SedModel(document, document.models[0].file);
+    const uniformTimeCourse = new loc.SedUniformTimeCourse(document);
+
+    model.addChange(new loc.SedChangeAttribute('main', 'x', '1'));
+
+    uniformTimeCourse.odeSolver = new loc.SolverForwardEuler();
+
+    document.addModel(model);
+    document.addSimulation(uniformTimeCourse);
+    document.addSimulation(new loc.SedOneStep(document));
+    document.addSimulation(new loc.SedSteadyState(document));
+    document.addSimulation(new loc.SedAnalysis(document));
+    document.addTask(new loc.SedTask(document, model, uniformTimeCourse));
+
+    sedml = sedml
+      .replace(
+        '    </model>\n  </listOfModels>',
+        `    </model>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+      </listOfChanges>
+    </model>
+  </listOfModels>`
+      )
+      .replace(
+        '    </uniformTimeCourse>\n  </listOfSimulations>',
+        `    </uniformTimeCourse>
+    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="1000" numberOfSteps="1000">
+      <algorithm kisaoID="KISAO:0000030">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000483" value="1"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+    </uniformTimeCourse>
+    <oneStep id="simulation2" step="1"/>
+    <steadyState id="simulation3"/>
+    <analysis id="simulation4"/>
+  </listOfSimulations>`
+      )
+      .replace(
+        'simulationReference="simulation"/>\n  </listOfTasks>',
+        `simulationReference="simulation"/>
+    <task id="task2" modelReference="model1" simulationReference="simulation1"/>
+  </listOfTasks>`
+      );
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with removed objects', () => {
+    // Check that removed models, simulations, and tasks are not serialised anymore, but that the libSEDML objects that
+    // reference them are kept as is.
+
+    const sedml = roundTripSedml(4);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.removeTask(document.tasks[0]), true);
+    assert.strictEqual(document.removeSimulation(document.simulations[0]), true);
+    assert.strictEqual(document.removeModel(document.models[0]), true);
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      sedml.replace(
+        `  <listOfModels>
+    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+  </listOfModels>
+  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+`,
+        ''
+      )
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with modified task', () => {
+    // Check that the model and simulation references of a modified task are serialised.
+
+    const sedml = roundTripSedml(4);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const task = document.tasks[0];
+    const model = new loc.SedModel(document, document.models[0].file);
+
+    document.addModel(model);
+
+    task.model = model;
+    task.simulation = null;
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      sedml
+        .replace(
+          '    </model>\n  </listOfModels>',
+          '    </model>\n    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n  </listOfModels>'
+        )
+        .replace(
+          '<task id="task" modelReference="model" simulationReference="simulation"/>',
+          '<task id="task" modelReference="model1"/>'
+        )
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with implicit task', () => {
+    // Check that the task that we create when there is no task to populate it from is only serialised once it has been
+    // modified and not anymore once it has been removed.
+
+    const sedml = roundTripSedml(4).replace(
+      `  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+`,
+      ''
+    );
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    const task = document.tasks[0];
+
+    task.id = 'myTask';
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath()),
+      sedml.replace(
+        '  <listOfDataGenerators>',
+        `  <listOfTasks>
+    <task id="myTask" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+  <listOfDataGenerators>`
+      )
+    );
+
+    assert.strictEqual(document.removeTask(task), true);
+
+    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
 });
