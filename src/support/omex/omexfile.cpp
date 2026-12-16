@@ -257,6 +257,24 @@ OmexFile::Impl::~Impl()
     delete mArchive;
 }
 
+UnsignedChars OmexFile::Impl::contents() const
+{
+    // Rebuild our OMEX file from the entries and manifest of our original OMEX file.
+    // Note #1: we use our own libCOMBINE archive rather than mArchive since mArchive processes the OMEX metadata of our
+    //          original OMEX file (i.e. it removes the entries with some OMEX metadata from its manifest), which means
+    //          that those entries would otherwise get replaced with some regenerated OMEX metadata.
+    // Note #2: libCOMBINE retains pointers into the supplied buffer, which is fine since mArchiveContents outlives our
+    //          libCOMBINE archive.
+
+    UnsignedChars res;
+    libcombine::CombineArchive archive;
+
+    archive.initializeFromBuffer(mArchiveContents, true);
+    archive.writeToBuffer(res);
+
+    return res;
+}
+
 const FilePtr &OmexFile::Impl::masterFile() const
 {
     return mMasterFile;
@@ -398,6 +416,11 @@ OmexFilePtr OmexFile::create(const FilePtr &pFile)
     }
 
     return NO_OMEX_FILE_PTR;
+}
+
+UnsignedChars OmexFile::contents() const
+{
+    return pimpl()->contents();
 }
 
 const FilePtr &OmexFile::masterFile() const

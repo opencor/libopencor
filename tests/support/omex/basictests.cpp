@@ -27,3 +27,76 @@ TEST(BasicOmexTest, createOmexFileWithNonOmexFile)
 
     EXPECT_EQ(omexFile, nullptr);
 }
+
+namespace {
+
+void doTestUnchangedOmexFile(const std::string &pFileName)
+{
+    // Rebuild the given OMEX file and check that, once loaded, the rebuilt OMEX file is the same as the original one,
+    // i.e. that it has the same child files (in the same order and with the same contents), master file, and issues.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath(pFileName))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+
+    auto rebuiltFile {libOpenCOR::File::create(libOpenCOR::resourcePath(pFileName + ".rebuilt"), false)};
+
+    rebuiltFile->setContents(omexFile->contents());
+
+    EXPECT_EQ(rebuiltFile->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(rebuiltFile->childFileNames(), file->childFileNames());
+    GTEST_ASSERT_EQ(rebuiltFile->childFileCount(), file->childFileCount());
+
+    for (size_t i {0}; i < file->childFileCount(); ++i) {
+        EXPECT_EQ(rebuiltFile->childFile(i)->type(), file->childFile(i)->type());
+        EXPECT_EQ(rebuiltFile->childFile(i)->contents(), file->childFile(i)->contents());
+        EXPECT_EQ(rebuiltFile->childFile(i) == rebuiltFile->masterFile(), file->childFile(i) == file->masterFile());
+    }
+
+    EXPECT_EQ(rebuiltFile->masterFile() == nullptr, file->masterFile() == nullptr);
+    GTEST_ASSERT_EQ(rebuiltFile->issueCount(), file->issueCount());
+
+    for (size_t i {0}; i < file->issueCount(); ++i) {
+        EXPECT_EQ(rebuiltFile->issue(i)->type(), file->issue(i)->type());
+        EXPECT_EQ(rebuiltFile->issue(i)->description(), file->issue(i)->description());
+    }
+
+    libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
+}
+
+} // namespace
+
+TEST(BasicOmexTest, unchangedOmexFile)
+{
+    doTestUnchangedOmexFile("cellml_2.omex");
+    doTestUnchangedOmexFile("api/file/dataset_135.omex");
+    doTestUnchangedOmexFile("api/file/dataset_157.omex");
+    doTestUnchangedOmexFile("api/sed/cellml_file_as_master_file.omex");
+    doTestUnchangedOmexFile("api/sed/no_master_file_with_one_sedml_file.omex");
+}
+
+TEST(BasicOmexTest, unchangedOmexFileWithPercentEncodedLocations)
+{
+    doTestUnchangedOmexFile("api/file/percent_encoded_locations.omex");
+}
+
+TEST(BasicOmexTest, unchangedOmexFileWithNonUtf8Locations)
+{
+    doTestUnchangedOmexFile("api/file/non_utf8_locations.omex");
+}
+
+TEST(BasicOmexTest, unchangedOmexFileWithDuplicateLocations)
+{
+    doTestUnchangedOmexFile("api/file/duplicate_locations.omex");
+}
+
+TEST(BasicOmexTest, unchangedOmexFileWithSelfReferencingLocations)
+{
+    doTestUnchangedOmexFile("api/file/self_referencing_locations.omex");
+}
+
+TEST(BasicOmexTest, unchangedOmexFileWithEntriesOutsideOfIt)
+{
+    doTestUnchangedOmexFile("api/file/entries_outside_of_archive.omex");
+}

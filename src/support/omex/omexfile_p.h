@@ -41,9 +41,13 @@ public:
     explicit Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents);
     ~Impl() override;
 
+    UnsignedChars contents() const;
+
     const FilePtr &masterFile() const;
+
     size_t cellmlFileCount() const;
     size_t sedmlFileCount() const;
+
     bool hasFiles() const;
     size_t fileCount() const;
     const Strings &fileNames() const;

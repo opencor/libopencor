@@ -43,7 +43,10 @@ public:
 
     static OmexFilePtr create(const FilePtr &pFile);
 
+    UnsignedChars contents() const;
+
     const FilePtr &masterFile() const;
+
     size_t cellmlFileCount() const;
     size_t sedmlFileCount() const;
 
