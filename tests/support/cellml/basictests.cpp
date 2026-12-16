@@ -15,7 +15,6 @@ limitations under the License.
 */
 
 #include "cellmlfile.h"
-#include "utils.h"
 
 #include "tests/utils.h"
 

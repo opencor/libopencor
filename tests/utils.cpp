@@ -14,8 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-#include "utils.h"
-
 #include "tests/utils.h"
 
 #include "../extern/modp_b64/modp_b64.h"

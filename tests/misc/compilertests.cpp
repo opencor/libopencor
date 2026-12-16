@@ -17,7 +17,6 @@ limitations under the License.
 #include "cellmlfile.h"
 #include "compiler.h"
 #include "irgenerator.h"
-#include "utils.h"
 
 #include "tests/utils.h"
 

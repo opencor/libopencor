@@ -28,6 +28,8 @@ limitations under the License.
 #include "libopencor/issue.h"
 #include "libopencor/types.h"
 
+#include "misc/utils.h"
+
 namespace libOpenCOR {
 
 static constexpr auto RESOURCE_LOCATION {"@RESOURCE_LOCATION@"};
