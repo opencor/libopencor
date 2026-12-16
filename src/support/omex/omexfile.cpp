@@ -174,20 +174,15 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         // Retrieve the contents of the file.
         // Note #1: a location is a URI reference while the name of an entry in the ZIP file is a file name, so the
         //          entry for a percent-encoded location (e.g., "my%20file.cellml") should be named after its decoded
-        //          location (e.g., "my file.cellml"). However, libCOMBINE uses a location as is, so some tools name the
-        //          entry after the location itself. So, we first look for an entry named after the decoded location
-        //          and, if there is none, for an entry named after the location itself.
+        //          location (e.g., "my file.cellml"). However, some tools name the entry after the location itself, so
+        //          libCOMBINE first looks for an entry named after the decoded location and, if there is none, for an
+        //          entry named after the location itself. This means that we must give it the location itself rather
+        //          than its decoded version, which would otherwise get decoded twice.
         // Note #2: we must use libcombine::CombineArchive::extractEntryToBuffer() since it extracts an entry in memory
         //          while libcombine::CombineArchive::extractEntryToStream() extracts it to a temporary file (which name
         //          is generated in a non thread-safe way) and returns empty contents if that file cannot be created.
-        //          However, it returns empty contents for an entry that doesn't exist, so we cannot distinguish it from
-        //          an empty entry, in which case we also look for an entry named after the location itself.
 
-        auto contents {mArchive->extractEntryToBuffer(decodedLocation)};
-
-        if (contents.empty()) {
-            contents = mArchive->extractEntryToBuffer(location);
-        }
+        auto contents {mArchive->extractEntryToBuffer(location)};
 
         // Note: we only set the contents of the file for now, i.e. we don't check its type yet (see below).
 
