@@ -16,7 +16,6 @@
 import libopencor as loc
 import math
 import numpy
-import platform
 import pytest
 import utils
 from utils import assert_issues, assert_values
@@ -97,14 +96,11 @@ def test_models():
     assert not model.remove_change(None)
 
 
-def sed_changes_expected_serialisation(source, changes):
-    if platform.system() == "Windows":
-        source = "/" + utils.forward_slash_path(source)
-
+def sed_changes_expected_serialisation(changes):
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version3" xmlns:cellml="http://www.cellml.org/cellml/2.0#" level="1" version="3">
   <listOfModels>
-    <model id="model" language="urn:sedml:language:cellml" source="file://{source}">
+    <model id="model" language="urn:sedml:language:cellml" source="file.cellml">
       <listOfChanges>{changes}      </listOfChanges>
     </model>
   </listOfModels>
@@ -140,7 +136,6 @@ def test_changes():
 
     assert not document.has_issues
     assert document.serialise() == sed_changes_expected_serialisation(
-        file.child_file(1).path,
         """
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;beta&apos;]" newValue="3.0"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;rho&apos;]" newValue="13.0"/>
@@ -184,7 +179,6 @@ def test_changes():
 
     assert_issues(document, expected_issues_1)
     assert document.serialise() == sed_changes_expected_serialisation(
-        file.child_file(1).path,
         """
         <changeAttribute target="invalidTarget" newValue="invalidNewValue"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;" newValue="1.23"/>
@@ -220,7 +214,6 @@ def test_changes():
 
     assert_issues(document, expected_issues_2)
     assert document.serialise() == sed_changes_expected_serialisation(
-        file.child_file(1).path,
         """
         <addXML/>
         <changeXML/>

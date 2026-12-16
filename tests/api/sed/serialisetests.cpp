@@ -1579,3 +1579,53 @@ TEST(SerialiseSedTest, roundTripWithImplicitTask)
 
     libOpenCOR::FileManager::instance().unmanage(file);
 }
+
+TEST(SerialiseSedTest, omexFileWithSedmlMasterFile)
+{
+    // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
+    // OMEX file, which is here in a folder of its own.
+
+    static const std::string SEDML {R"(<?xml version="1.0" encoding="UTF-8"?>
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+  <listOfModels>
+    <model id="model" language="urn:sedml:language:cellml" source="../models/model.cellml"/>
+  </listOfModels>
+  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+</sedML>
+)"};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/serialise/master_file_in_folder.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_FALSE(document->hasIssues());
+    EXPECT_EQ(document->serialise(), SEDML);
+
+    EXPECT_TRUE(document->addModel(libOpenCOR::SedModel::create(document, file->childFile(1))));
+
+    auto sedml {replaceAll(SEDML, R"(source="../models/model.cellml"/>)", R"(source="../models/model.cellml"/>
+    <model id="model1" language="urn:sedml:language:cellml" source="../models/model.cellml"/>)")};
+
+    EXPECT_EQ(document->serialise(), sedml);
+
+    // Check that a given base path is still used.
+
+    EXPECT_EQ(document->serialise(libOpenCOR::resourcePath("api/sed/serialise")), replaceAll(sedml, "../models/model.cellml", "master_file_in_folder.omex.contents/models/model.cellml"));
+}
+
+TEST(SerialiseSedTest, omexFileWithCellmlMasterFile)
+{
+    // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
+    // OMEX file, even when that master file is a CellML file.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/cellml_file_as_master_file.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(), cvodeExpectedSerialisation("cellml_2.cellml"));
+}

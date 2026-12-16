@@ -183,6 +183,8 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
             addError("A simulation experiment description cannot be created using an OMEX file with no master file.");
         }
     } else {
+        mDefaultBasePath = pathToString(stringToPath(masterFile->path()).parent_path());
+
         auto masterFileType {masterFile->type()};
 
         if (masterFileType == File::Type::CELLML_FILE) {
@@ -878,7 +880,7 @@ SedDocumentPtr SedDocument::defaultCreate()
 
 std::string SedDocument::serialise() const
 {
-    return pimpl()->serialise();
+    return pimpl()->serialise(pimpl()->mDefaultBasePath);
 }
 
 std::string SedDocument::serialise(const std::string &pBasePath) const

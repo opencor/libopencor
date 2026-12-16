@@ -100,20 +100,12 @@ TEST(CoverageSedTest, models)
 
 namespace {
 
-std::string sedChangesExpectedSerialisation(const std::string &pSource, const std::string &pChanges)
+std::string sedChangesExpectedSerialisation(const std::string &pChanges)
 {
     return std::string(R"(<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version3" xmlns:cellml="http://www.cellml.org/cellml/2.0#" level="1" version="3">
   <listOfModels>
-    <model id="model" language="urn:sedml:language:cellml" source="file://)")
-        .append(
-#ifdef BUILDING_ON_WINDOWS
-            std::string("/").append(libOpenCOR::forwardSlashPath(pSource))
-#else
-            pSource
-#endif
-                )
-        .append(R"(">
+    <model id="model" language="urn:sedml:language:cellml" source="file.cellml">
       <listOfChanges>)")
         .append(pChanges)
         .append(R"(      </listOfChanges>
@@ -153,7 +145,7 @@ TEST(CoverageSedTest, changes)
     auto document {libOpenCOR::SedDocument::create(file)};
 
     EXPECT_FALSE(document->hasIssues());
-    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
+    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(R"(
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;beta&apos;]" newValue="3.0"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;rho&apos;]" newValue="13.0"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;sigma&apos;]" newValue="9.0"/>
@@ -173,7 +165,7 @@ TEST(CoverageSedTest, changes)
     document = libOpenCOR::SedDocument::create(file);
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES_1);
-    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
+    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(R"(
         <changeAttribute target="invalidTarget" newValue="invalidNewValue"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;" newValue="1.23"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName" newValue="1.23"/>
@@ -194,7 +186,7 @@ TEST(CoverageSedTest, changes)
     document = libOpenCOR::SedDocument::create(file);
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES_2);
-    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
+    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(R"(
         <addXML/>
         <changeXML/>
         <removeXML/>

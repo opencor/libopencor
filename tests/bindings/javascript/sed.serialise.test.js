@@ -1725,4 +1725,63 @@ test.describe('Sed serialise tests', () => {
 
     loc.FileManager.instance().unmanage(file);
   });
+
+  test('OMEX file with SED-ML master file', () => {
+    // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
+    // OMEX file, which is here in a folder of its own.
+
+    const expectedSedml = `<?xml version="1.0" encoding="UTF-8"?>
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+  <listOfModels>
+    <model id="model" language="urn:sedml:language:cellml" source="../models/model.cellml"/>
+  </listOfModels>
+  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+</sedML>
+`;
+    const file = new loc.File(utils.resourcePath('api/sed/serialise/master_file_in_folder.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.hasIssues, false);
+    assert.strictEqual(document.serialise(), expectedSedml);
+
+    assert.strictEqual(document.addModel(new loc.SedModel(document, file.childFile(1))), true);
+
+    const sedml = expectedSedml.replace(
+      'source="../models/model.cellml"/>',
+      `source="../models/model.cellml"/>
+    <model id="model1" language="urn:sedml:language:cellml" source="../models/model.cellml"/>`
+    );
+
+    assert.strictEqual(document.serialise(), sedml);
+
+    // Check that a given base path is still used.
+
+    assert.strictEqual(
+      document.serialise(utils.resourcePath('api/sed/serialise')),
+      sedml.replaceAll('../models/model.cellml', 'master_file_in_folder.omex.contents/models/model.cellml')
+    );
+  });
+
+  test('OMEX file with CellML master file', () => {
+    // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
+    // OMEX file, even when that master file is a CellML file.
+
+    const file = new loc.File(utils.resourcePath('api/sed/cellml_file_as_master_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(), cvodeExpectedSerialisation('cellml_2.cellml'));
+  });
 });

@@ -1762,3 +1762,58 @@ def test_round_trip_with_implicit_task():
     assert document.serialise(utils.ResourceLocation) == sedml
 
     loc.FileManager.instance().unmanage(file)
+
+
+def test_omex_file_with_sedml_master_file():
+    # Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
+    # OMEX file, which is here in a folder of its own.
+
+    expected_sedml = """<?xml version="1.0" encoding="UTF-8"?>
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+  <listOfModels>
+    <model id="model" language="urn:sedml:language:cellml" source="../models/model.cellml"/>
+  </listOfModels>
+  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+</sedML>
+"""
+    file = loc.File(utils.resource_path("api/sed/serialise/master_file_in_folder.omex"))
+    document = loc.SedDocument(file)
+
+    assert not document.has_issues
+    assert document.serialise() == expected_sedml
+
+    assert document.add_model(loc.SedModel(document, file.child_file(1)))
+
+    sedml = expected_sedml.replace(
+        'source="../models/model.cellml"/>',
+        """source="../models/model.cellml"/>
+    <model id="model1" language="urn:sedml:language:cellml" source="../models/model.cellml"/>""",
+    )
+
+    assert document.serialise() == sedml
+
+    # Check that a given base path is still used.
+
+    assert document.serialise(
+        utils.resource_path("api/sed/serialise")
+    ) == sedml.replace(
+        "../models/model.cellml",
+        "master_file_in_folder.omex.contents/models/model.cellml",
+    )
+
+
+def test_omex_file_with_cellml_master_file():
+    # Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
+    # OMEX file, even when that master file is a CellML file.
+
+    file = loc.File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
+    document = loc.SedDocument(file)
+
+    assert document.serialise() == cvode_expected_serialisation("cellml_2.cellml")

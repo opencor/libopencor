@@ -35,6 +35,12 @@ public:
 
     SedmlFilePtr mSedmlFile;
 
+    // Note: the base path to use when we are serialised without one, i.e. the location of the master file of the OMEX
+    //       file from which we were created, if any, so that the source of a model in that OMEX file is relative to
+    //       that master file.
+
+    std::string mDefaultBasePath;
+
     std::unordered_set<std::string> mIds;
     std::unordered_set<std::string> mImportedIds;
 

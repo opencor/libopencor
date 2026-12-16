@@ -28,11 +28,11 @@ test.describe('Sed coverage tests', () => {
     loc.FileManager.instance().reset();
   });
 
-  function sedChangesExpectedSerialisation(source, changes) {
+  function sedChangesExpectedSerialisation(changes) {
     return `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version3" xmlns:cellml="http://www.cellml.org/cellml/2.0#" level="1" version="3">
   <listOfModels>
-    <model id="model" language="urn:sedml:language:cellml" source="file://${source}">
+    <model id="model" language="urn:sedml:language:cellml" source="file.cellml">
       <listOfChanges>${changes}      </listOfChanges>
     </model>
   </listOfModels>
@@ -157,7 +157,6 @@ test.describe('Sed coverage tests', () => {
     assert.strictEqual(
       document.serialise(),
       sedChangesExpectedSerialisation(
-        file.childFile(1).path,
         `
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;beta&apos;]" newValue="3.0"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;rho&apos;]" newValue="13.0"/>
@@ -205,7 +204,6 @@ test.describe('Sed coverage tests', () => {
     assert.strictEqual(
       document.serialise(),
       sedChangesExpectedSerialisation(
-        file.childFile(1).path,
         `
         <changeAttribute target="invalidTarget" newValue="invalidNewValue"/>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;" newValue="1.23"/>
@@ -245,7 +243,6 @@ test.describe('Sed coverage tests', () => {
     assert.strictEqual(
       document.serialise(),
       sedChangesExpectedSerialisation(
-        file.childFile(1).path,
         `
         <addXML/>
         <changeXML/>
