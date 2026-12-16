@@ -259,17 +259,25 @@ OmexFile::Impl::~Impl()
 
 UnsignedChars OmexFile::Impl::contents() const
 {
-    // Rebuild our OMEX file from the entries and manifest of our original OMEX file.
+    // Rebuild our OMEX file from the entries and manifest of our original OMEX file, using the current contents of our
+    // files (which may have been set since our OMEX file was loaded).
     // Note #1: we use our own libCOMBINE archive rather than mArchive since mArchive processes the OMEX metadata of our
     //          original OMEX file (i.e. it removes the entries with some OMEX metadata from its manifest), which means
     //          that those entries would otherwise get replaced with some regenerated OMEX metadata.
     // Note #2: libCOMBINE retains pointers into the supplied buffer, which is fine since mArchiveContents outlives our
     //          libCOMBINE archive.
+    // Note #3: we give libCOMBINE the location of a file as is (see Impl()). libCOMBINE then keeps the name of its
+    //          entry in our original OMEX file, so only its contents change.
 
     UnsignedChars res;
     libcombine::CombineArchive archive;
 
     archive.initializeFromBuffer(mArchiveContents, true);
+
+    for (size_t i {0}; i < mFiles.size(); ++i) {
+        archive.setEntryContents(mFileNames[i], mFiles[i]->contents());
+    }
+
     archive.writeToBuffer(res);
 
     return res;

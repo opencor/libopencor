@@ -100,3 +100,70 @@ TEST(BasicOmexTest, unchangedOmexFileWithEntriesOutsideOfIt)
 {
     doTestUnchangedOmexFile("api/file/entries_outside_of_archive.omex");
 }
+
+namespace {
+
+void doTestChangedOmexFile(const std::string &pFileName)
+{
+    // Change the contents of each child file of the given OMEX file, rebuild it, and check that, once loaded, the
+    // rebuilt OMEX file has the same child files (in the same order), but with their new contents.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath(pFileName))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+
+    for (size_t i {0}; i < file->childFileCount(); ++i) {
+        file->childFile(i)->setContents(libOpenCOR::charArrayToUnsignedChars(("Contents of " + file->childFileNames()[i]).c_str()));
+    }
+
+    auto rebuiltFile {libOpenCOR::File::create(libOpenCOR::resourcePath(pFileName + ".rebuilt"), false)};
+
+    rebuiltFile->setContents(omexFile->contents());
+
+    EXPECT_EQ(rebuiltFile->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(rebuiltFile->childFileNames(), file->childFileNames());
+    GTEST_ASSERT_EQ(rebuiltFile->childFileCount(), file->childFileCount());
+
+    for (size_t i {0}; i < file->childFileCount(); ++i) {
+        EXPECT_EQ(rebuiltFile->childFile(i)->contents(), file->childFile(i)->contents());
+    }
+
+    libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
+}
+
+} // namespace
+
+TEST(BasicOmexTest, changedOmexFile)
+{
+    doTestChangedOmexFile("cellml_2.omex");
+    doTestChangedOmexFile("api/file/dataset_135.omex");
+    doTestChangedOmexFile("api/file/dataset_157.omex");
+    doTestChangedOmexFile("api/sed/cellml_file_as_master_file.omex");
+    doTestChangedOmexFile("api/sed/no_master_file_with_one_sedml_file.omex");
+}
+
+TEST(BasicOmexTest, changedOmexFileWithPercentEncodedLocations)
+{
+    doTestChangedOmexFile("api/file/percent_encoded_locations.omex");
+}
+
+TEST(BasicOmexTest, changedOmexFileWithNonUtf8Locations)
+{
+    doTestChangedOmexFile("api/file/non_utf8_locations.omex");
+}
+
+TEST(BasicOmexTest, changedOmexFileWithDuplicateLocations)
+{
+    doTestChangedOmexFile("api/file/duplicate_locations.omex");
+}
+
+TEST(BasicOmexTest, changedOmexFileWithSelfReferencingLocations)
+{
+    doTestChangedOmexFile("api/file/self_referencing_locations.omex");
+}
+
+TEST(BasicOmexTest, changedOmexFileWithEntriesOutsideOfIt)
+{
+    doTestChangedOmexFile("api/file/entries_outside_of_archive.omex");
+}
