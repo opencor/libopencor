@@ -174,6 +174,8 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
     const auto &omexFile {pFile->pimpl()->mOmexFile};
     const auto &masterFile {omexFile->masterFile()};
 
+    mOmexFile = omexFile;
+
     if (masterFile == nullptr) {
         if (omexFile->sedmlFileCount() > 1) {
             addError("A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files.");

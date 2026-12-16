@@ -16,6 +16,7 @@ limitations under the License.
 
 #include "omexfile_p.h"
 #include "file_p.h"
+#include "seddocument_p.h"
 
 #include "utils.h"
 
@@ -304,10 +305,35 @@ std::tuple<bool, std::string, std::string> OmexFile::Impl::fileInfo(const std::s
     return {isLocatedWithinArchive, fileNameOrUrl, fileName};
 }
 
-UnsignedChars OmexFile::Impl::contents() const
+UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 {
+    // Make sure that the given document, if any, was created from our OMEX file.
+
+    if (pDocument != nullptr) {
+        auto omexFile {pDocument->pimpl()->mOmexFile.lock()};
+
+        if ((omexFile == nullptr) || (omexFile->pimpl() != this)) {
+            return {};
+        }
+    }
+
+    // Serialise the given document, if it was created from our master file, so that it can be written to it.
+    // Note: the document is serialised using the location of our master file as its base path (see
+    //       SedDocument::serialise()), so the source of a model in our OMEX file is relative to our master file.
+
+    FilePtr documentFile;
+    UnsignedChars documentContents;
+
+    if ((pDocument != nullptr) && (pDocument->pimpl()->mSedmlFile != nullptr)) {
+        auto serialisation {pDocument->serialise()};
+
+        documentFile = mMasterFile;
+        documentContents = UnsignedChars(serialisation.begin(), serialisation.end());
+    }
+
     // Rebuild our OMEX file from the entries and manifest of our original OMEX file, using the current contents of our
-    // files (which may have been set since our OMEX file was loaded).
+    // files (which may have been set since our OMEX file was loaded) or, for our master file, the serialisation of the
+    // given document, if any.
     // Note #1: we use our own libCOMBINE archive rather than mArchive since mArchive processes the OMEX metadata of our
     //          original OMEX file (i.e. it removes the entries with some OMEX metadata from its manifest), which means
     //          that those entries would otherwise get replaced with some regenerated OMEX metadata.
@@ -325,11 +351,12 @@ UnsignedChars OmexFile::Impl::contents() const
     for (size_t i {0}; i < mFiles.size(); ++i) {
         const auto &file {mFiles[i]};
         const auto &fileName {mFileNames[i]};
+        const auto &fileContents {(file == documentFile) ? documentContents : file->contents()};
 
         if (i < mOriginalFileCount) {
-            archive.setEntryContents(fileName, file->contents());
+            archive.setEntryContents(fileName, fileContents);
         } else {
-            archive.addFileFromBuffer(file->contents(), fileName, fileFormat(file, fileName));
+            archive.addFileFromBuffer(fileContents, fileName, fileFormat(file, fileName));
         }
     }
 
@@ -523,9 +550,9 @@ OmexFilePtr OmexFile::create(const FilePtr &pFile)
     return NO_OMEX_FILE_PTR;
 }
 
-UnsignedChars OmexFile::contents() const
+UnsignedChars OmexFile::contents(const SedDocumentPtr &pDocument) const
 {
-    return pimpl()->contents();
+    return pimpl()->contents(pDocument);
 }
 
 const FilePtr &OmexFile::masterFile() const

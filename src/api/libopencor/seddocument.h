@@ -29,6 +29,7 @@ namespace libOpenCOR {
 class LIBOPENCOR_EXPORT SedDocument: public Logger
     , public std::enable_shared_from_this<SedDocument>
 {
+    friend class OmexFile;
     friend class SedAbstractTask;
     friend class SedBase;
     friend class SedInstanceTask;

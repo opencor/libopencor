@@ -45,7 +45,7 @@ public:
 
     std::tuple<bool, std::string, std::string> fileInfo(const std::string &pLocation) const;
 
-    UnsignedChars contents() const;
+    UnsignedChars contents(const SedDocumentPtr &pDocument) const;
 
     const FilePtr &masterFile() const;
 

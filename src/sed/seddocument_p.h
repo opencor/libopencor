@@ -18,6 +18,7 @@ limitations under the License.
 
 #include "sedbase_p.h"
 
+#include "omexfile.h"
 #include "sedmlfile.h"
 
 #include "libopencor/seddocument.h"
@@ -34,6 +35,11 @@ public:
     size_t mVersion {4};
 
     SedmlFilePtr mSedmlFile;
+
+    // Note: the OMEX file from which we were created, if any, so that we can be written to it (see
+    //       OmexFile::contents()). We keep a weak pointer to it since it is owned by its file.
+
+    std::weak_ptr<OmexFile> mOmexFile;
 
     // Note: the base path to use when we are serialised without one, i.e. the location of the master file of the OMEX
     //       file from which we were created, if any, so that the source of a model in that OMEX file is relative to

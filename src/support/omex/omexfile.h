@@ -43,7 +43,7 @@ public:
 
     static OmexFilePtr create(const FilePtr &pFile);
 
-    UnsignedChars contents() const;
+    UnsignedChars contents(const SedDocumentPtr &pDocument = {}) const;
 
     const FilePtr &masterFile() const;
 

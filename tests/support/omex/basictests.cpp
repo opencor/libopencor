@@ -235,3 +235,68 @@ TEST(BasicOmexTest, addedFiles)
 
     libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
 }
+
+namespace {
+
+libOpenCOR::FilePtr rebuiltOmexFile(const std::string &pFileName, const libOpenCOR::UnsignedChars &pContents)
+{
+    auto res {libOpenCOR::File::create(libOpenCOR::resourcePath(pFileName + ".rebuilt"), false)};
+
+    res->setContents(pContents);
+
+    return res;
+}
+
+} // namespace
+
+TEST(BasicOmexTest, omexFileWithDocument)
+{
+    // Try to rebuild an OMEX file using a document that was not created from it, be it because it was created from
+    // another OMEX file or from a SED-ML file.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/serialise/master_file_in_folder.omex"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+
+    auto otherFile {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+
+    EXPECT_TRUE(omexFile->contents(libOpenCOR::SedDocument::create(otherFile)).empty());
+    EXPECT_TRUE(omexFile->contents(libOpenCOR::SedDocument::create(file->masterFile())).empty());
+
+    // Rebuild the OMEX file using a document that was created from it, but after having changed that document, and
+    // check that the master file of the rebuilt OMEX file is the serialisation of that document (with the source of its
+    // models relative to the master file) while the other child files and the original OMEX file are unchanged.
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto masterFileContents {file->masterFile()->contents()};
+
+    EXPECT_TRUE(document->addModel(libOpenCOR::SedModel::create(document, file->childFile(1))));
+
+    auto rebuiltFile {rebuiltOmexFile("api/sed/serialise/master_file_in_folder.omex", omexFile->contents(document))};
+    auto serialisation {document->serialise()};
+
+    EXPECT_EQ(rebuiltFile->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(rebuiltFile->childFileNames(), file->childFileNames());
+    GTEST_ASSERT_NE(rebuiltFile->masterFile(), nullptr);
+    EXPECT_EQ(rebuiltFile->masterFile()->contents(), libOpenCOR::UnsignedChars(serialisation.begin(), serialisation.end()));
+    EXPECT_EQ(rebuiltFile->childFile(1)->contents(), file->childFile(1)->contents());
+    EXPECT_EQ(file->masterFile()->contents(), masterFileContents);
+
+    auto rebuiltDocument {libOpenCOR::SedDocument::create(rebuiltFile)};
+
+    EXPECT_FALSE(rebuiltDocument->hasIssues());
+    EXPECT_EQ(rebuiltDocument->modelCount(), 2);
+    EXPECT_EQ(rebuiltDocument->serialise(), serialisation);
+
+    libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
+
+    // Rebuild the OMEX file without a document and check that its master file is unchanged.
+
+    rebuiltFile = rebuiltOmexFile("api/sed/serialise/master_file_in_folder.omex", omexFile->contents());
+
+    GTEST_ASSERT_NE(rebuiltFile->masterFile(), nullptr);
+    EXPECT_EQ(rebuiltFile->masterFile()->contents(), masterFileContents);
+
+    libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
+}
