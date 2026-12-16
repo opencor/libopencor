@@ -70,6 +70,52 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.childFiles.length, 0);
     assert.strictEqual(file.childFile(0), null);
     assert.strictEqual(file.childFileFromFileName(filePath), null);
+    assert.strictEqual(file.masterFile, null);
+  });
+
+  test('Master file', () => {
+    // A master file may be flagged as such in the manifest or, if no file is flagged as such, be the only SED-ML file
+    // or, if there is no SED-ML file, the only CellML file. Otherwise, there is no master file.
+
+    let file = new loc.File(utils.resourcePath('api/sed/cellml_file_as_master_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFile(0)), true);
+    assert.strictEqual(file.masterFile.type.value, loc.File.Type.CELLML_FILE.value);
+
+    file = new loc.File(utils.resourcePath('cellml_2.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFile(0)), true);
+    assert.strictEqual(file.masterFile.type.value, loc.File.Type.SEDML_FILE.value);
+
+    file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_cellml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFile(0)), true);
+    assert.strictEqual(file.masterFile.type.value, loc.File.Type.CELLML_FILE.value);
+
+    file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_sedml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFile(0)), true);
+    assert.strictEqual(file.masterFile.type.value, loc.File.Type.SEDML_FILE.value);
+
+    file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_several_cellml_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.masterFile, null);
+
+    file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_several_sedml_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.masterFile, null);
   });
 
   test('Dataset 135', () => {

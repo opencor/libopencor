@@ -60,6 +60,44 @@ def test_no_child_files():
     assert len(file.child_files) == 0
     assert file.child_file(0) is None
     assert file.child_file(file_path) is None
+    assert file.master_file is None
+
+
+def test_master_file():
+    # A master file may be flagged as such in the manifest or, if no file is flagged as such, be the only SED-ML file
+    # or, if there is no SED-ML file, the only CellML file. Otherwise, there is no master file.
+
+    file = File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
+
+    assert file.master_file == file.child_file(0)
+    assert file.master_file.type == File.Type.CellmlFile
+
+    file = File(utils.resource_path("cellml_2.omex"))
+
+    assert file.master_file == file.child_file(0)
+    assert file.master_file.type == File.Type.SedmlFile
+
+    file = File(utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex"))
+
+    assert file.master_file == file.child_file(0)
+    assert file.master_file.type == File.Type.CellmlFile
+
+    file = File(utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex"))
+
+    assert file.master_file == file.child_file(0)
+    assert file.master_file.type == File.Type.SedmlFile
+
+    file = File(
+        utils.resource_path("api/sed/no_master_file_with_several_cellml_files.omex")
+    )
+
+    assert file.master_file is None
+
+    file = File(
+        utils.resource_path("api/sed/no_master_file_with_several_sedml_files.omex")
+    )
+
+    assert file.master_file is None
 
 
 def test_dataset_135():

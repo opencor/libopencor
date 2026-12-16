@@ -192,6 +192,18 @@ public:
     Strings unresolvedReferences() const;
 
     /**
+     * @brief Return the master file.
+     *
+     * Return the master file, i.e. the child file that is flagged as such in the manifest or, if no child file is
+     * flagged as such, the only SED-ML child file or, if there is no SED-ML child file, the only CellML child file.
+     * This method is only relevant for OMEX files.
+     *
+     * @return The master file, as a @ref FilePtr, if there is one, @c nullptr otherwise.
+     */
+
+    const FilePtr &masterFile() const noexcept;
+
+    /**
      * @brief Return whether there are some child files.
      *
      * Return whether there are some child files. This method is only relevant for OMEX files.

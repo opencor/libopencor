@@ -60,6 +60,41 @@ TEST(ChildFileTest, noChildFiles)
     EXPECT_EQ(file->childFiles().size(), 0U);
     EXPECT_EQ(file->childFile(0), nullptr);
     EXPECT_EQ(file->childFile(filePath), nullptr);
+    EXPECT_EQ(file->masterFile(), nullptr);
+}
+
+TEST(ChildFileTest, masterFile)
+{
+    // A master file may be flagged as such in the manifest or, if no file is flagged as such, be the only SED-ML file
+    // or, if there is no SED-ML file, the only CellML file. Otherwise, there is no master file.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/cellml_file_as_master_file.omex"))};
+
+    EXPECT_EQ(file->masterFile(), file->childFile(0));
+    EXPECT_EQ(file->masterFile()->type(), libOpenCOR::File::Type::CELLML_FILE);
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"));
+
+    EXPECT_EQ(file->masterFile(), file->childFile(0));
+    EXPECT_EQ(file->masterFile()->type(), libOpenCOR::File::Type::SEDML_FILE);
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_cellml_file.omex"));
+
+    EXPECT_EQ(file->masterFile(), file->childFile(0));
+    EXPECT_EQ(file->masterFile()->type(), libOpenCOR::File::Type::CELLML_FILE);
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_sedml_file.omex"));
+
+    EXPECT_EQ(file->masterFile(), file->childFile(0));
+    EXPECT_EQ(file->masterFile()->type(), libOpenCOR::File::Type::SEDML_FILE);
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_several_cellml_files.omex"));
+
+    EXPECT_EQ(file->masterFile(), nullptr);
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_several_sedml_files.omex"));
+
+    EXPECT_EQ(file->masterFile(), nullptr);
 }
 
 TEST(ChildFileTest, dataset135)
