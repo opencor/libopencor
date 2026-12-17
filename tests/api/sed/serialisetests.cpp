@@ -1001,6 +1001,11 @@ TEST(SerialiseSedTest, roundTrip)
 TEST(SerialiseSedTest, roundTripWithModifiedUniformTimeCourse)
 {
     for (int version {1}; version <= 4; ++version) {
+        static const auto NEW_INITIAL_TIME {1.0};
+        static const auto NEW_OUTPUT_START_TIME {2.0};
+        static const auto NEW_OUTPUT_END_TIME {3.45};
+        static const auto NEW_NUMBER_OF_STEPS {123};
+
         auto sedml {roundTripSedml(version)};
         auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
 
@@ -1009,10 +1014,10 @@ TEST(SerialiseSedTest, roundTripWithModifiedUniformTimeCourse)
         auto document {libOpenCOR::SedDocument::create(file)};
         auto uniformTimeCourse {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulation(0))};
 
-        uniformTimeCourse->setInitialTime(1.0);
-        uniformTimeCourse->setOutputStartTime(2.0);
-        uniformTimeCourse->setOutputEndTime(3.45);
-        uniformTimeCourse->setNumberOfSteps(123);
+        uniformTimeCourse->setInitialTime(NEW_INITIAL_TIME);
+        uniformTimeCourse->setOutputStartTime(NEW_OUTPUT_START_TIME);
+        uniformTimeCourse->setOutputEndTime(NEW_OUTPUT_END_TIME);
+        uniformTimeCourse->setNumberOfSteps(NEW_NUMBER_OF_STEPS);
 
         const std::string numberOfSteps {(version < 4) ? "numberOfPoints" : "numberOfSteps"};
         const auto oldTimes {R"(initialTime="0" outputStartTime="0" outputEndTime="50" )" + numberOfSteps + R"(="50000")"};
@@ -1060,6 +1065,7 @@ TEST(SerialiseSedTest, roundTripWithModifiedOneStep)
 
     for (int version {2}; version <= 4; ++version) {
         static const std::string UNIFORM_TIME_COURSE_END {"</uniformTimeCourse>"};
+        static const auto NEW_STEP {3.45};
 
         auto sedml {roundTripSedml(version)};
         const std::string numberOfSteps {(version < 4) ? "numberOfPoints" : "numberOfSteps"};
@@ -1078,7 +1084,7 @@ TEST(SerialiseSedTest, roundTripWithModifiedOneStep)
 
         auto oneStep {std::dynamic_pointer_cast<libOpenCOR::SedOneStep>(document->simulation(0))};
 
-        oneStep->setStep(3.45);
+        oneStep->setStep(NEW_STEP);
 
         static const std::string STEP {R"(step="1")"};
 
@@ -1108,6 +1114,9 @@ std::string roundTripSedmlWithAlgorithm(const std::string &pAlgorithm)
 
 TEST(SerialiseSedTest, roundTripWithModifiedAlgorithmParameters)
 {
+    static const auto NEW_MAXIMUM_NUMBER_OF_STEPS {123};
+    static const auto NEW_MAXIMUM_STEP {0.1};
+
     auto sedml {roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
           <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
@@ -1126,8 +1135,8 @@ TEST(SerialiseSedTest, roundTripWithModifiedAlgorithmParameters)
 
     auto cvode {std::dynamic_pointer_cast<libOpenCOR::SolverCvode>(document->simulation(0)->odeSolver())};
 
-    cvode->setMaximumNumberOfSteps(123);
-    cvode->setMaximumStep(0.1);
+    cvode->setMaximumNumberOfSteps(NEW_MAXIMUM_NUMBER_OF_STEPS);
+    cvode->setMaximumStep(NEW_MAXIMUM_STEP);
 
     EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
@@ -1144,6 +1153,8 @@ TEST(SerialiseSedTest, roundTripWithModifiedAlgorithmParameters)
 
 TEST(SerialiseSedTest, roundTripWithReplacedAlgorithm)
 {
+    static const auto STEP {0.01};
+
     auto sedml {roundTripSedml(4)};
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
 
@@ -1152,7 +1163,7 @@ TEST(SerialiseSedTest, roundTripWithReplacedAlgorithm)
     auto document {libOpenCOR::SedDocument::create(file)};
     auto forwardEuler {libOpenCOR::SolverForwardEuler::create()};
 
-    forwardEuler->setStep(0.01);
+    forwardEuler->setStep(STEP);
 
     document->simulation(0)->setOdeSolver(forwardEuler);
 
@@ -1224,8 +1235,10 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithm)
 {
     static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
 )"};
+    static const auto MAXIMUM_NUMBER_OF_ITERATIONS {123};
+    static const auto NEW_MAXIMUM_NUMBER_OF_ITERATIONS {369};
 
-    auto sedml {roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(123))};
+    auto sedml {roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS))};
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
 
     file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
@@ -1237,9 +1250,9 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithm)
     auto simulation {document->simulation(0)};
     auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(simulation->nlaSolver())};
 
-    kinsol->setMaximumNumberOfIterations(369);
+    kinsol->setMaximumNumberOfIterations(NEW_MAXIMUM_NUMBER_OF_ITERATIONS);
 
-    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(369)));
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)));
 
     simulation->setNlaSolver(nullptr);
 
@@ -1262,9 +1275,10 @@ TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
 )"};
     static const std::string OTHER_ANNOTATION {R"(        <test xmlns="https://opencor.ws/test">Some annotation.</test>
 )"};
+    static const auto NEW_MAXIMUM_NUMBER_OF_ITERATIONS {369};
 
     for (const auto *otherAnnotation : {"", OTHER_ANNOTATION.c_str()}) {
-        auto sedml {roundTripSedmlWithAlgorithm("      <annotation>\n" + LEGACY_NLA_SOLVER + otherAnnotation + "      </annotation>\n" + ALGORITHM)};
+        auto sedml {roundTripSedmlWithAlgorithm(std::string("      <annotation>\n").append(LEGACY_NLA_SOLVER).append(otherAnnotation).append("      </annotation>\n").append(ALGORITHM))};
         auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
 
         file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
@@ -1275,13 +1289,13 @@ TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
 
         auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(0)->nlaSolver())};
 
-        kinsol->setMaximumNumberOfIterations(369);
+        kinsol->setMaximumNumberOfIterations(NEW_MAXIMUM_NUMBER_OF_ITERATIONS);
 
         EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION),
                   roundTripSedmlWithAlgorithm((std::string(otherAnnotation).empty() ?
                                                    std::string {} :
                                                    "      <annotation>\n" + std::string(otherAnnotation) + "      </annotation>\n")
-                                              + ALGORITHM + nlaAlgorithm(369)));
+                                              + ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)));
 
         libOpenCOR::FileManager::instance().unmanage(file);
     }

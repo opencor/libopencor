@@ -149,9 +149,12 @@ void SedSimulation::Impl::serialise(xmlNodePtr pNode) const
 bool SedSimulation::Impl::isDifferent(double pValue, double pSedmlValue)
 {
     // Determine whether our value is different from the libSEDML one, considering two NaN values as being the same.
-    // Note: libSEDML returns NaN for an unset double attribute, which we therefore don't set unless our value differs.
+    // Note #1: libSEDML returns NaN for an unset double attribute, which we therefore don't set unless our value
+    //          differs.
+    // Note #2: std::islessgreater() compares two values exactly, without raising a floating-point exception if one of
+    //          them is NaN, in which case it returns false, hence we also check whether only one of them is NaN.
 
-    return (pValue != pSedmlValue) && (!std::isnan(pValue) || !std::isnan(pSedmlValue));
+    return std::islessgreater(pValue, pSedmlValue) || (std::isnan(pValue) != std::isnan(pSedmlValue));
 }
 
 std::tuple<SolverPtr, StringStringMap> SedSimulation::Impl::algorithmSolver() const

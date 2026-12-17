@@ -268,10 +268,11 @@ bool SedModel::Impl::isSourceOfFile(const std::string &pSource) const
     // Note #1: appending an empty path to our base path ensures that our base path ends with a separator, so that its
     //          location is our base path itself rather than its parent.
     // Note #2: the given model source can always be resolved since a model source with an unsupported scheme is ignored
-    //          when a SED-ML file is loaded, i.e. no model gets populated from it.
+    //          when a SED-ML file is loaded, i.e. no model gets populated from it. Still, we fall back to the given
+    //          model source itself, which cannot refer to our file.
 
     auto resolvedSource {resolveUriReference(fileLocation(true, pathToString(stringToPath(mBasePath) / "")), pSource)};
-    auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(*resolvedSource)};
+    auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(resolvedSource.value_or(pSource))};
 
     return isLocalFile ? mFile->url().empty() && (mFile->fileName() == fileNameOrUrl) : mFile->url() == fileNameOrUrl;
 }

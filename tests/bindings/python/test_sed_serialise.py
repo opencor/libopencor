@@ -1226,6 +1226,11 @@ def test_round_trip():
 
 def test_round_trip_with_modified_uniform_time_course():
     for version in range(1, 5):
+        NEW_INITIAL_TIME = 1.0
+        NEW_OUTPUT_START_TIME = 2.0
+        NEW_OUTPUT_END_TIME = 3.45
+        NEW_NUMBER_OF_STEPS = 123
+
         sedml = round_trip_sedml(version)
         file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
 
@@ -1234,10 +1239,10 @@ def test_round_trip_with_modified_uniform_time_course():
         document = loc.SedDocument(file)
         uniform_time_course = document.simulation(0)
 
-        uniform_time_course.initial_time = 1.0
-        uniform_time_course.output_start_time = 2.0
-        uniform_time_course.output_end_time = 3.45
-        uniform_time_course.number_of_steps = 123
+        uniform_time_course.initial_time = NEW_INITIAL_TIME
+        uniform_time_course.output_start_time = NEW_OUTPUT_START_TIME
+        uniform_time_course.output_end_time = NEW_OUTPUT_END_TIME
+        uniform_time_course.number_of_steps = NEW_NUMBER_OF_STEPS
 
         number_of_steps = "numberOfPoints" if version < 4 else "numberOfSteps"
 
@@ -1284,6 +1289,7 @@ def test_round_trip_with_modified_one_step():
 
     for version in range(2, 5):
         UNIFORM_TIME_COURSE_END = "</uniformTimeCourse>"
+        NEW_STEP = 3.45
 
         sedml = round_trip_sedml(version)
         number_of_steps = "numberOfPoints" if version < 4 else "numberOfSteps"
@@ -1304,7 +1310,7 @@ def test_round_trip_with_modified_one_step():
 
         one_step = document.simulation(0)
 
-        one_step.step = 3.45
+        one_step.step = NEW_STEP
 
         STEP = 'step="1"'
 
@@ -1316,6 +1322,9 @@ def test_round_trip_with_modified_one_step():
 
 
 def test_round_trip_with_modified_algorithm_parameters():
+    NEW_MAXIMUM_NUMBER_OF_STEPS = 123
+    NEW_MAXIMUM_STEP = 0.1
+
     sedml = round_trip_sedml_with_algorithm(
         """      <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
@@ -1336,8 +1345,8 @@ def test_round_trip_with_modified_algorithm_parameters():
 
     cvode = document.simulation(0).ode_solver
 
-    cvode.maximum_number_of_steps = 123
-    cvode.maximum_step = 0.1
+    cvode.maximum_number_of_steps = NEW_MAXIMUM_NUMBER_OF_STEPS
+    cvode.maximum_step = NEW_MAXIMUM_STEP
 
     assert document.serialise(
         utils.RESOURCE_LOCATION
@@ -1357,6 +1366,8 @@ def test_round_trip_with_modified_algorithm_parameters():
 
 
 def test_round_trip_with_replaced_algorithm():
+    STEP = 0.01
+
     sedml = round_trip_sedml(4)
     file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
 
@@ -1365,7 +1376,7 @@ def test_round_trip_with_replaced_algorithm():
     document = loc.SedDocument(file)
     forward_euler = loc.SolverForwardEuler()
 
-    forward_euler.step = 0.01
+    forward_euler.step = STEP
 
     document.simulation(0).ode_solver = forward_euler
 
@@ -1416,8 +1427,12 @@ def test_round_trip_with_removed_algorithm():
 
 def test_round_trip_with_nla_algorithm():
     ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+    NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369
 
-    sedml = round_trip_sedml_with_algorithm(ALGORITHM + nla_algorithm(123))
+    sedml = round_trip_sedml_with_algorithm(
+        ALGORITHM + nla_algorithm(MAXIMUM_NUMBER_OF_ITERATIONS)
+    )
     file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
 
     file.contents = utils.text_to_list(sedml)
@@ -1429,11 +1444,13 @@ def test_round_trip_with_nla_algorithm():
     simulation = document.simulation(0)
     kinsol = simulation.nla_solver
 
-    kinsol.maximum_number_of_iterations = 369
+    kinsol.maximum_number_of_iterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS
 
     assert document.serialise(
         utils.RESOURCE_LOCATION
-    ) == round_trip_sedml_with_algorithm(ALGORITHM + nla_algorithm(369))
+    ) == round_trip_sedml_with_algorithm(
+        ALGORITHM + nla_algorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)
+    )
 
     simulation.nla_solver = None
 
@@ -1455,6 +1472,7 @@ def test_round_trip_with_legacy_nla_solver():
     OTHER_ANNOTATION = (
         '        <test xmlns="https://opencor.ws/test">Some annotation.</test>\n'
     )
+    NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369
 
     for other_annotation in ["", OTHER_ANNOTATION]:
         sedml = round_trip_sedml_with_algorithm(
@@ -1474,7 +1492,7 @@ def test_round_trip_with_legacy_nla_solver():
 
         kinsol = document.simulation(0).nla_solver
 
-        kinsol.maximum_number_of_iterations = 369
+        kinsol.maximum_number_of_iterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS
 
         assert document.serialise(
             utils.RESOURCE_LOCATION
@@ -1485,7 +1503,7 @@ def test_round_trip_with_legacy_nla_solver():
                 else "      <annotation>\n" + other_annotation + "      </annotation>\n"
             )
             + ALGORITHM
-            + nla_algorithm(369)
+            + nla_algorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)
         )
 
         loc.FileManager.instance().unmanage(file)

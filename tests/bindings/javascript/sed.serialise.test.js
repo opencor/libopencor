@@ -1220,6 +1220,11 @@ test.describe('Sed serialise tests', () => {
 
   test('Round trip with modified uniform time course', () => {
     for (let version = 1; version <= 4; ++version) {
+      const NEW_INITIAL_TIME = 1.0;
+      const NEW_OUTPUT_START_TIME = 2.0;
+      const NEW_OUTPUT_END_TIME = 3.45;
+      const NEW_NUMBER_OF_STEPS = 123;
+
       let sedml = roundTripSedml(version);
       const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
@@ -1228,10 +1233,10 @@ test.describe('Sed serialise tests', () => {
       const document = new loc.SedDocument(file);
       const uniformTimeCourse = document.simulation(0);
 
-      uniformTimeCourse.initialTime = 1.0;
-      uniformTimeCourse.outputStartTime = 2.0;
-      uniformTimeCourse.outputEndTime = 3.45;
-      uniformTimeCourse.numberOfSteps = 123;
+      uniformTimeCourse.initialTime = NEW_INITIAL_TIME;
+      uniformTimeCourse.outputStartTime = NEW_OUTPUT_START_TIME;
+      uniformTimeCourse.outputEndTime = NEW_OUTPUT_END_TIME;
+      uniformTimeCourse.numberOfSteps = NEW_NUMBER_OF_STEPS;
 
       const numberOfSteps = version < 4 ? 'numberOfPoints' : 'numberOfSteps';
 
@@ -1279,6 +1284,7 @@ test.describe('Sed serialise tests', () => {
 
     for (let version = 2; version <= 4; ++version) {
       const UNIFORM_TIME_COURSE_END = '</uniformTimeCourse>';
+      const NEW_STEP = 3.45;
 
       let sedml = roundTripSedml(version);
       const numberOfSteps = version < 4 ? 'numberOfPoints' : 'numberOfSteps';
@@ -1299,7 +1305,7 @@ test.describe('Sed serialise tests', () => {
 
       const oneStep = document.simulation(0);
 
-      oneStep.step = 3.45;
+      oneStep.step = NEW_STEP;
 
       const STEP = 'step="1"';
 
@@ -1312,6 +1318,9 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('Round trip with modified algorithm parameters', () => {
+    const NEW_MAXIMUM_NUMBER_OF_STEPS = 123;
+    const NEW_MAXIMUM_STEP = 0.1;
+
     const sedml = roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
           <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
@@ -1330,8 +1339,8 @@ test.describe('Sed serialise tests', () => {
 
     const cvode = document.simulation(0).odeSolver;
 
-    cvode.maximumNumberOfSteps = 123;
-    cvode.maximumStep = 0.1;
+    cvode.maximumNumberOfSteps = NEW_MAXIMUM_NUMBER_OF_STEPS;
+    cvode.maximumStep = NEW_MAXIMUM_STEP;
 
     assert.strictEqual(
       document.serialise(utils.RESOURCE_LOCATION),
@@ -1350,6 +1359,8 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('Round trip with replaced algorithm', () => {
+    const STEP = 0.01;
+
     const sedml = roundTripSedml(4);
     const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
@@ -1358,7 +1369,7 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
     const forwardEuler = new loc.SolverForwardEuler();
 
-    forwardEuler.step = 0.01;
+    forwardEuler.step = STEP;
 
     document.simulation(0).odeSolver = forwardEuler;
 
@@ -1408,8 +1419,10 @@ test.describe('Sed serialise tests', () => {
 
   test('Round trip with NLA algorithm', () => {
     const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const MAXIMUM_NUMBER_OF_ITERATIONS = 123;
+    const NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369;
 
-    const sedml = roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(123));
+    const sedml = roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS));
     const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
     file.setContents(new TextEncoder().encode(sedml));
@@ -1421,11 +1434,11 @@ test.describe('Sed serialise tests', () => {
     const simulation = document.simulation(0);
     const kinsol = simulation.nlaSolver;
 
-    kinsol.maximumNumberOfIterations = 369;
+    kinsol.maximumNumberOfIterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS;
 
     assert.strictEqual(
       document.serialise(utils.RESOURCE_LOCATION),
-      roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(369))
+      roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS))
     );
 
     simulation.nlaSolver = null;
@@ -1446,6 +1459,7 @@ test.describe('Sed serialise tests', () => {
         </nlaSolver>
 `;
     const OTHER_ANNOTATION = '        <test xmlns="https://opencor.ws/test">Some annotation.</test>\n';
+    const NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369;
 
     for (const otherAnnotation of ['', OTHER_ANNOTATION]) {
       const sedml = roundTripSedmlWithAlgorithm(
@@ -1461,14 +1475,14 @@ test.describe('Sed serialise tests', () => {
 
       const kinsol = document.simulation(0).nlaSolver;
 
-      kinsol.maximumNumberOfIterations = 369;
+      kinsol.maximumNumberOfIterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS;
 
       assert.strictEqual(
         document.serialise(utils.RESOURCE_LOCATION),
         roundTripSedmlWithAlgorithm(
           (otherAnnotation === '' ? '' : '      <annotation>\n' + otherAnnotation + '      </annotation>\n') +
             ALGORITHM +
-            nlaAlgorithm(369)
+            nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)
         )
       );
 
