@@ -1806,6 +1806,116 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with modified implicit task', () => {
+    // Check that the task that we create when there is no task to populate it from is serialised once its model or its
+    // simulation has been modified.
+
+    const sedml = roundTripSedml(4).replaceAll(
+      `  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+`,
+      ''
+    );
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const task = document.task(0);
+
+    task.simulation = null;
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedml.replaceAll(
+        '  <listOfDataGenerators>',
+        `  <listOfTasks>
+    <task id="task1" modelReference="model"/>
+  </listOfTasks>
+  <listOfDataGenerators>`
+      )
+    );
+
+    task.model = null;
+    task.simulation = document.simulation(0);
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedml.replaceAll(
+        '  <listOfDataGenerators>',
+        `  <listOfTasks>
+    <task id="task1" simulationReference="simulation"/>
+  </listOfTasks>
+  <listOfDataGenerators>`
+      )
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with task referencing removed objects', () => {
+    // Check that a task references a model or a simulation that is not in the document anymore using the id of the
+    // libSEDML object to which it was linked, if any, or using its own id, otherwise.
+
+    let sedml = roundTripSedml(4);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const task = document.task(0);
+    const model = new loc.SedModel(document, document.model(0).file);
+
+    document.addModel(model);
+
+    task.model = model;
+
+    assert.strictEqual(document.removeModel(model), true);
+    assert.strictEqual(document.removeSimulation(document.simulation(0)), true);
+
+    sedml = sedml.replaceAll(
+      `  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+`,
+      ''
+    );
+    sedml = sedml.replaceAll(
+      '<task id="task" modelReference="model" simulationReference="simulation"/>',
+      '<task id="task" modelReference="model1" simulationReference="simulation"/>'
+    );
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with several tasks', () => {
+    // Check that our task is linked to the task that references our model and simulation, even if it is not the first
+    // task, and that only that task is not serialised anymore once our task has been removed.
+
+    const TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n';
+    const OTHER_TASK = '    <task id="otherTask" modelReference="otherModel" simulationReference="simulation"/>\n';
+
+    const sedml = roundTripSedml(4).replaceAll(TASK, OTHER_TASK + TASK);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    assert.strictEqual(document.removeTask(document.task(0)), true);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml.replaceAll(TASK, ''));
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('OMEX file with SED-ML master file', () => {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     // OMEX file, which is here in a folder of its own.

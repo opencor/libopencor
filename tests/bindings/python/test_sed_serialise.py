@@ -1819,6 +1819,110 @@ def test_round_trip_with_implicit_task():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_modified_implicit_task():
+    # Check that the task that we create when there is no task to populate it from is serialised once its model or its
+    # simulation has been modified.
+
+    sedml = round_trip_sedml(4).replace(
+        """  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+""",
+        "",
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    task = document.task(0)
+
+    task.simulation = None
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(
+        "  <listOfDataGenerators>",
+        """  <listOfTasks>
+    <task id="task1" modelReference="model"/>
+  </listOfTasks>
+  <listOfDataGenerators>""",
+    )
+
+    task.model = None
+    task.simulation = document.simulation(0)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(
+        "  <listOfDataGenerators>",
+        """  <listOfTasks>
+    <task id="task1" simulationReference="simulation"/>
+  </listOfTasks>
+  <listOfDataGenerators>""",
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_task_referencing_removed_objects():
+    # Check that a task references a model or a simulation that is not in the document anymore using the id of the
+    # libSEDML object to which it was linked, if any, or using its own id, otherwise.
+
+    sedml = round_trip_sedml(4)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    task = document.task(0)
+    model = loc.SedModel(document, document.model(0).file)
+
+    document.add_model(model)
+
+    task.model = model
+
+    assert document.remove_model(model)
+    assert document.remove_simulation(document.simulation(0))
+
+    sedml = sedml.replace(
+        """  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+""",
+        "",
+    )
+    sedml = sedml.replace(
+        '<task id="task" modelReference="model" simulationReference="simulation"/>',
+        '<task id="task" modelReference="model1" simulationReference="simulation"/>',
+    )
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_several_tasks():
+    # Check that our task is linked to the task that references our model and simulation, even if it is not the first
+    # task, and that only that task is not serialised anymore once our task has been removed.
+
+    TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n'
+    OTHER_TASK = '    <task id="otherTask" modelReference="otherModel" simulationReference="simulation"/>\n'
+
+    sedml = round_trip_sedml(4).replace(TASK, OTHER_TASK + TASK)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    assert document.remove_task(document.task(0))
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(TASK, "")
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_omex_file_with_sedml_master_file():
     # Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     # OMEX file, which is here in a folder of its own.

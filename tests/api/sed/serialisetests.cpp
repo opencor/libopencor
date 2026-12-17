@@ -1624,6 +1624,103 @@ TEST(SerialiseSedTest, roundTripWithImplicitTask)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithModifiedImplicitTask)
+{
+    // Check that the task that we create when there is no task to populate it from is serialised once its model or its
+    // simulation has been modified.
+
+    auto sedml {replaceAll(roundTripSedml(4), R"(  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+)",
+                           "")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto task {std::dynamic_pointer_cast<libOpenCOR::SedTask>(document->task(0))};
+
+    task->setSimulation(nullptr);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedml, "  <listOfDataGenerators>", R"(  <listOfTasks>
+    <task id="task1" modelReference="model"/>
+  </listOfTasks>
+  <listOfDataGenerators>)"));
+
+    task->setModel(nullptr);
+    task->setSimulation(document->simulation(0));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedml, "  <listOfDataGenerators>", R"(  <listOfTasks>
+    <task id="task1" simulationReference="simulation"/>
+  </listOfTasks>
+  <listOfDataGenerators>)"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithTaskReferencingRemovedObjects)
+{
+    // Check that a task references a model or a simulation that is not in the document anymore using the id of the
+    // libSEDML object to which it was linked, if any, or using its own id, otherwise.
+
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto task {std::dynamic_pointer_cast<libOpenCOR::SedTask>(document->task(0))};
+    auto model {libOpenCOR::SedModel::create(document, document->model(0)->file())};
+
+    document->addModel(model);
+
+    task->setModel(model);
+
+    EXPECT_TRUE(document->removeModel(model));
+    EXPECT_TRUE(document->removeSimulation(document->simulation(0)));
+
+    sedml = replaceAll(sedml, R"(  <listOfSimulations>
+    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+  </listOfSimulations>
+)",
+                       {});
+    sedml = replaceAll(sedml, R"(<task id="task" modelReference="model" simulationReference="simulation"/>)",
+                       R"(<task id="task" modelReference="model1" simulationReference="simulation"/>)");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithSeveralTasks)
+{
+    // Check that our task is linked to the task that references our model and simulation, even if it is not the first
+    // task, and that only that task is not serialised anymore once our task has been removed.
+
+    static const std::string TASK {R"(    <task id="task" modelReference="model" simulationReference="simulation"/>
+)"};
+    static const std::string OTHER_TASK {R"(    <task id="otherTask" modelReference="otherModel" simulationReference="simulation"/>
+)"};
+
+    auto sedml {replaceAll(roundTripSedml(4), TASK, OTHER_TASK + TASK)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->removeTask(document->task(0)));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedml, TASK, {}));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, omexFileWithSedmlMasterFile)
 {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that

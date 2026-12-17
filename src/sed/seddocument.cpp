@@ -268,6 +268,19 @@ void renameSedmlIds(libsedml::SedDocument *pSedmlDocument,
     }
 }
 
+void removeSedmlObject(libsedml::SedListOf *pSedmlList, const libsedml::SedBase *pSedmlObject)
+{
+    // Remove the given libSEDML object from the given libSEDML list, if it is in it.
+
+    for (unsigned int i {0}; i < pSedmlList->size(); ++i) {
+        if (pSedmlList->get(i) == pSedmlObject) {
+            delete pSedmlList->remove(i);
+
+            break;
+        }
+    }
+}
+
 } // namespace
 
 std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) const
@@ -438,47 +451,24 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
 
     // Remove the libSEDML models, simulations, and tasks to which our removed models, simulations, and tasks are
     // linked.
-    // Note: a model or a simulation with which we were populated is always linked to a libSEDML object, unlike a task.
+    // Note: a model or a simulation with which we were populated is always linked to a libSEDML object, unlike a task,
+    //       in which case there is no libSEDML task to remove.
 
     for (const auto &model : mSedmlModels) {
         if (std::ranges::find(mModels, model) == mModels.end()) {
-            const auto *sedmlModel {linkedSedmlObject(model->pimpl())};
-
-            for (unsigned int i {0}; i < document->getNumModels(); ++i) {
-                if (document->getModel(i) == sedmlModel) {
-                    delete document->removeModel(i);
-
-                    break;
-                }
-            }
+            removeSedmlObject(document->getListOfModels(), linkedSedmlObject(model->pimpl()));
         }
     }
 
     for (const auto &simulation : mSedmlSimulations) {
         if (std::ranges::find(mSimulations, simulation) == mSimulations.end()) {
-            const auto *sedmlSimulation {linkedSedmlObject(simulation->pimpl())};
-
-            for (unsigned int i {0}; i < document->getNumSimulations(); ++i) {
-                if (document->getSimulation(i) == sedmlSimulation) {
-                    delete document->removeSimulation(i);
-
-                    break;
-                }
-            }
+            removeSedmlObject(document->getListOfSimulations(), linkedSedmlObject(simulation->pimpl()));
         }
     }
 
     for (const auto &task : mSedmlTasks) {
         if (std::ranges::find(mTasks, task) == mTasks.end()) {
-            const auto *sedmlTask {linkedSedmlObject(task->pimpl())};
-
-            for (unsigned int i {0}; i < document->getNumTasks(); ++i) {
-                if (document->getTask(i) == sedmlTask) {
-                    delete document->removeTask(i);
-
-                    break;
-                }
-            }
+            removeSedmlObject(document->getListOfTasks(), linkedSedmlObject(task->pimpl()));
         }
     }
 
