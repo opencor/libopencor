@@ -316,7 +316,7 @@ const FilePtr &File::Impl::childFile(const std::string &pFileName) const
     return NO_FILE_PTR;
 }
 
-FilePtr File::Impl::setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents)
+FilePtr File::Impl::setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents) const
 {
     if (mType == Type::OMEX_FILE) {
         return mOmexFile->setFileContents(pFileName, pContents);

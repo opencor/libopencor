@@ -158,6 +158,50 @@ TEST(ChildFileTest, omexContents)
     EXPECT_EQ(libOpenCOR::toString(omexFile->masterFile()->contents()), document->serialise());
 }
 
+TEST(ChildFileTest, updatedOmexFile)
+{
+    // Saving an OMEX file (e.g., after some of its simulation settings and the contents of its simulation.json file
+    // have been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.
+    // everything else (e.g., data generators, outputs, and annotations) must be kept as is.
+
+    static const auto OUTPUT_END_TIME {5.0};
+    static const auto MAXIMUM_STEP {0.01};
+    static const auto ORIGINAL_OUTPUT_END_TIME {3.0};
+    static const auto ORIGINAL_MAXIMUM_STEP {0.0};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/dataset_157.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto simulation {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulations()[0])};
+    auto cvode {std::dynamic_pointer_cast<libOpenCOR::SolverCvode>(simulation->odeSolver())};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    simulation->setOutputEndTime(OUTPUT_END_TIME);
+    cvode->setMaximumStep(MAXIMUM_STEP);
+    file->setChildFileContents("simulation.json", someContents);
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents(document));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"fabbri_et_al_based_composite_SAN_model.sedml", "fabbri_et_al_based_composite_SAN_model.cellml", "simulation.json"}));
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("fabbri_et_al_based_composite_SAN_model.sedml"));
+    EXPECT_EQ(omexFile->childFile("fabbri_et_al_based_composite_SAN_model.cellml")->contents(), file->childFile("fabbri_et_al_based_composite_SAN_model.cellml")->contents());
+    EXPECT_EQ(omexFile->childFile("simulation.json")->contents(), someContents);
+    EXPECT_EQ(libOpenCOR::toString(omexFile->masterFile()->contents()), document->serialise());
+
+    auto rebuiltDocument {libOpenCOR::SedDocument::create(omexFile)};
+    auto rebuiltSimulation {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(rebuiltDocument->simulations()[0])};
+    auto rebuiltCvode {std::dynamic_pointer_cast<libOpenCOR::SolverCvode>(rebuiltSimulation->odeSolver())};
+
+    EXPECT_EQ(rebuiltSimulation->outputEndTime(), OUTPUT_END_TIME);
+    EXPECT_EQ(rebuiltCvode->maximumStep(), MAXIMUM_STEP);
+
+    rebuiltSimulation->setOutputEndTime(ORIGINAL_OUTPUT_END_TIME);
+    rebuiltCvode->setMaximumStep(ORIGINAL_MAXIMUM_STEP);
+
+    EXPECT_EQ(rebuiltDocument->serialise(), libOpenCOR::SedDocument::create(file)->serialise());
+}
+
 TEST(ChildFileTest, dataset135)
 {
     doTestDataset("135", {"HumanSAN_Fabbri_Fantini_Wilders_Severi_2017.cellml"});

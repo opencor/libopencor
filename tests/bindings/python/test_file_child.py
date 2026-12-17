@@ -165,6 +165,58 @@ def test_omex_contents():
     assert utils.to_string(omex_file.master_file.contents) == document.serialise()
 
 
+def test_updated_omex_file():
+    # Saving an OMEX file (e.g., after some of its simulation settings and the contents of its simulation.json file have
+    # been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.
+    # everything else (e.g., data generators, outputs, and annotations) must be kept as is.
+
+    OUTPUT_END_TIME = 5.0
+    MAXIMUM_STEP = 0.01
+    ORIGINAL_OUTPUT_END_TIME = 3.0
+    ORIGINAL_MAXIMUM_STEP = 0.0
+
+    file = File(utils.resource_path("api/file/dataset_157.omex"))
+    document = SedDocument(file)
+    simulation = document.simulations[0]
+    cvode = simulation.ode_solver
+    some_contents = utils.text_to_list("Some contents.")
+
+    simulation.output_end_time = OUTPUT_END_TIME
+    cvode.maximum_step = MAXIMUM_STEP
+    file.set_child_file_contents("simulation.json", some_contents)
+
+    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents(document)
+
+    assert omex_file.child_file_names == [
+        "fabbri_et_al_based_composite_SAN_model.sedml",
+        "fabbri_et_al_based_composite_SAN_model.cellml",
+        "simulation.json",
+    ]
+    assert omex_file.master_file == omex_file.child_file(
+        "fabbri_et_al_based_composite_SAN_model.sedml"
+    )
+    assert (
+        omex_file.child_file("fabbri_et_al_based_composite_SAN_model.cellml").contents
+        == file.child_file("fabbri_et_al_based_composite_SAN_model.cellml").contents
+    )
+    assert omex_file.child_file("simulation.json").contents == some_contents
+    assert utils.to_string(omex_file.master_file.contents) == document.serialise()
+
+    rebuilt_document = SedDocument(omex_file)
+    rebuilt_simulation = rebuilt_document.simulations[0]
+    rebuilt_cvode = rebuilt_simulation.ode_solver
+
+    assert rebuilt_simulation.output_end_time == OUTPUT_END_TIME
+    assert rebuilt_cvode.maximum_step == MAXIMUM_STEP
+
+    rebuilt_simulation.output_end_time = ORIGINAL_OUTPUT_END_TIME
+    rebuilt_cvode.maximum_step = ORIGINAL_MAXIMUM_STEP
+
+    assert rebuilt_document.serialise() == SedDocument(file).serialise()
+
+
 def test_dataset_135():
     do_test_dataset(135, ["HumanSAN_Fabbri_Fantini_Wilders_Severi_2017.cellml"])
 

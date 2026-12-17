@@ -191,6 +191,65 @@ test.describe('File child tests', () => {
     assert.strictEqual(new TextDecoder().decode(omexFile.masterFile.contents()), document.serialise());
   });
 
+  test('Updated OMEX file', () => {
+    // Saving an OMEX file (e.g., after some of its simulation settings and the contents of its simulation.json file
+    // have been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.
+    // everything else (e.g., data generators, outputs, and annotations) must be kept as is.
+
+    const OUTPUT_END_TIME = 5.0;
+    const MAXIMUM_STEP = 0.01;
+    const ORIGINAL_OUTPUT_END_TIME = 3.0;
+    const ORIGINAL_MAXIMUM_STEP = 0.0;
+
+    const file = new loc.File(utils.resourcePath('api/file/dataset_157.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const simulation = document.simulations[0];
+    const cvode = simulation.odeSolver;
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    simulation.outputEndTime = OUTPUT_END_TIME;
+    cvode.maximumStep = MAXIMUM_STEP;
+    file.setChildFileContents('simulation.json', someContents);
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual(
+      [...omexFile.childFileNames],
+      [
+        'fabbri_et_al_based_composite_SAN_model.sedml',
+        'fabbri_et_al_based_composite_SAN_model.cellml',
+        'simulation.json'
+      ]
+    );
+    assert.strictEqual(
+      omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('fabbri_et_al_based_composite_SAN_model.sedml')),
+      true
+    );
+    assert.deepStrictEqual(
+      omexFile.childFileFromFileName('fabbri_et_al_based_composite_SAN_model.cellml').contents(),
+      file.childFileFromFileName('fabbri_et_al_based_composite_SAN_model.cellml').contents()
+    );
+    assert.deepStrictEqual(omexFile.childFileFromFileName('simulation.json').contents(), someContents);
+    assert.strictEqual(new TextDecoder().decode(omexFile.masterFile.contents()), document.serialise());
+
+    const rebuiltDocument = new loc.SedDocument(omexFile);
+    const rebuiltSimulation = rebuiltDocument.simulations[0];
+    const rebuiltCvode = rebuiltSimulation.odeSolver;
+
+    assert.strictEqual(rebuiltSimulation.outputEndTime, OUTPUT_END_TIME);
+    assert.strictEqual(rebuiltCvode.maximumStep, MAXIMUM_STEP);
+
+    rebuiltSimulation.outputEndTime = ORIGINAL_OUTPUT_END_TIME;
+    rebuiltCvode.maximumStep = ORIGINAL_MAXIMUM_STEP;
+
+    assert.strictEqual(rebuiltDocument.serialise(), new loc.SedDocument(file).serialise());
+  });
+
   test('Dataset 135', () => {
     doTestDataset(135, ['HumanSAN_Fabbri_Fantini_Wilders_Severi_2017.cellml']);
   });

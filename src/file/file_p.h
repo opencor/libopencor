@@ -76,7 +76,7 @@ public:
     const FilePtr &childFile(const std::string &pFileName) const;
 #endif
 
-    FilePtr setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents);
+    FilePtr setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents) const;
 
     UnsignedChars omexContents(const SedDocumentPtr &pDocument) const;
 };
