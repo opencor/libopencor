@@ -118,6 +118,79 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.masterFile, null);
   });
 
+  test('Set child file contents', () => {
+    // Setting the contents of a child file replaces the contents of an existing child file or adds a new child file,
+    // but only for an OMEX file and only if the child file is located within the OMEX file.
+
+    let file = new loc.File(utils.resourcePath('unknown_file.txt'));
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.setChildFileContents('file.txt', someContents), null);
+
+    file = new loc.File(utils.resourcePath('api/file/dataset_135.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.setChildFileContents('../file.txt', someContents), null);
+    assert.strictEqual(
+      file
+        .setChildFileContents('./simulation.json', someContents)
+        .isAliasOf(file.childFileFromFileName('simulation.json')),
+      true
+    );
+    assert.deepStrictEqual(file.childFileFromFileName('simulation.json').contents(), someContents);
+    assert.strictEqual(file.childFileCount, 2);
+
+    const childFile = file.setChildFileContents('file.txt', someContents);
+
+    assert.strictEqual(childFile.isAliasOf(file.childFileFromFileName('file.txt')), true);
+    assert.deepStrictEqual(childFile.contents(), someContents);
+    assert.strictEqual(file.childFileCount, 3);
+  });
+
+  test('OMEX contents', () => {
+    // The contents of an OMEX file are rebuilt using the current contents of its child files and, if given, the
+    // serialisation of a simulation experiment description that was created from it, which is written to its master
+    // file or, if its master file is a CellML file, to a new SED-ML file, which becomes its master file.
+
+    let file = new loc.File(utils.resourcePath('unknown_file.txt'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.omexContents().length, 0);
+
+    file = new loc.File(utils.resourcePath('api/sed/cellml_file_as_master_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const someContents = new TextEncoder().encode('Some contents.');
+    const otherFile = new loc.File(utils.resourcePath('cellml_2.omex'));
+
+    otherFile.setContents(utils.fileContents(otherFile.path));
+    file.setChildFileContents('file.txt', someContents);
+
+    assert.strictEqual(file.omexContents(new loc.SedDocument(otherFile)).length, 0);
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'file.txt']);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('file.txt').contents(), someContents);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.cellml')), true);
+
+    const document = new loc.SedDocument(file);
+
+    omexFile.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'file.txt', 'cellml_2.sedml']);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('file.txt').contents(), someContents);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.sedml')), true);
+    assert.strictEqual(new TextDecoder().decode(omexFile.masterFile.contents()), document.serialise());
+  });
+
   test('Dataset 135', () => {
     doTestDataset(135, ['HumanSAN_Fabbri_Fantini_Wilders_Severi_2017.cellml']);
   });
