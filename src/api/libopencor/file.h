@@ -271,6 +271,42 @@ public:
     const FilePtr &childFile(const std::string &pFileName) const noexcept;
 #endif
 
+    /**
+     * @brief Set the contents of the child file with the given file name.
+     *
+     * Set the contents of the child file with the given file name or, if there is no such child file, add a child file
+     * with the given file name and contents. The file name is a location within the OMEX file (e.g., "simulation.json"
+     * or "./my%20file.txt"), which cannot refer to a file outside of the OMEX file (e.g., "../file.txt"), to the OMEX
+     * file itself (e.g., "."), or to its manifest. This method is only relevant for OMEX files.
+     *
+     * @sa omexContents()
+     *
+     * @param pFileName The name of the child file.
+     * @param pContents The contents, as an @ref UnsignedChars.
+     *
+     * @return The child file, as a @ref FilePtr, if its contents could be set, @c nullptr otherwise.
+     */
+
+    FilePtr setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents);
+
+    /**
+     * @brief Return the OMEX contents.
+     *
+     * Return the contents of the OMEX file, rebuilt using the current contents of its child files. If a simulation
+     * experiment description is given, then it must have been created from the OMEX file and its serialisation is
+     * written to the master file or, if the master file is a CellML file, to a new SED-ML file (e.g., "model.sedml"
+     * for "model.cellml"), which becomes the master file. This method is only relevant for OMEX files.
+     *
+     * @sa setChildFileContents()
+     *
+     * @param pDocument The @ref SedDocument object, if any.
+     *
+     * @return The contents, as an @ref UnsignedChars, if the file is an OMEX file and the simulation experiment
+     * description, if any, was created from it, an empty @ref UnsignedChars otherwise.
+     */
+
+    UnsignedChars omexContents(const SedDocumentPtr &pDocument = {}) const;
+
 private:
     class Impl; /**< Forward declaration of the implementation class, @private. */
 

@@ -316,6 +316,24 @@ const FilePtr &File::Impl::childFile(const std::string &pFileName) const
     return NO_FILE_PTR;
 }
 
+FilePtr File::Impl::setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents)
+{
+    if (mType == Type::OMEX_FILE) {
+        return mOmexFile->setFileContents(pFileName, pContents);
+    }
+
+    return {};
+}
+
+UnsignedChars File::Impl::omexContents(const SedDocumentPtr &pDocument) const
+{
+    if (mType == Type::OMEX_FILE) {
+        return mOmexFile->contents(pDocument);
+    }
+
+    return {};
+}
+
 File::File(const std::string &pFileNameOrUrl, bool pRetrieveContents)
     : Logger(std::make_unique<Impl>(pFileNameOrUrl, pRetrieveContents))
 {
@@ -463,6 +481,16 @@ const FilePtr &File::childFile(const std::string &pFileName) const noexcept
 #else
     return pimpl()->childFile(pFileName);
 #endif
+}
+
+FilePtr File::setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents)
+{
+    return pimpl()->setChildFileContents(pFileName, pContents);
+}
+
+UnsignedChars File::omexContents(const SedDocumentPtr &pDocument) const
+{
+    return pimpl()->omexContents(pDocument);
 }
 
 } // namespace libOpenCOR

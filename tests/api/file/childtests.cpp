@@ -97,6 +97,67 @@ TEST(ChildFileTest, masterFile)
     EXPECT_EQ(file->masterFile(), nullptr);
 }
 
+TEST(ChildFileTest, setChildFileContents)
+{
+    // Setting the contents of a child file replaces the contents of an existing child file or adds a new child file,
+    // but only for an OMEX file and only if the child file is located within the OMEX file.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"))};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    EXPECT_EQ(file->setChildFileContents("file.txt", someContents), nullptr);
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/dataset_135.omex"));
+
+    EXPECT_EQ(file->setChildFileContents("../file.txt", someContents), nullptr);
+    EXPECT_EQ(file->setChildFileContents("./simulation.json", someContents), file->childFile("simulation.json"));
+    EXPECT_EQ(file->childFile("simulation.json")->contents(), someContents);
+    EXPECT_EQ(file->childFileCount(), 2);
+
+    auto childFile {file->setChildFileContents("file.txt", someContents)};
+
+    EXPECT_EQ(childFile, file->childFile("file.txt"));
+    EXPECT_EQ(childFile->contents(), someContents);
+    EXPECT_EQ(file->childFileCount(), 3);
+}
+
+TEST(ChildFileTest, omexContents)
+{
+    // The contents of an OMEX file are rebuilt using the current contents of its child files and, if given, the
+    // serialisation of a simulation experiment description that was created from it, which is written to its master
+    // file or, if its master file is a CellML file, to a new SED-ML file, which becomes its master file.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"))};
+
+    EXPECT_TRUE(file->omexContents().empty());
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/cellml_file_as_master_file.omex"));
+
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+    auto otherFile {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+
+    file->setChildFileContents("file.txt", someContents);
+
+    EXPECT_TRUE(file->omexContents(libOpenCOR::SedDocument::create(otherFile)).empty());
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "file.txt"}));
+    EXPECT_EQ(omexFile->childFile("file.txt")->contents(), someContents);
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("cellml_2.cellml"));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    omexFile->setContents(file->omexContents(document));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "file.txt", "cellml_2.sedml"}));
+    EXPECT_EQ(omexFile->childFile("file.txt")->contents(), someContents);
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("cellml_2.sedml"));
+    EXPECT_EQ(libOpenCOR::toString(omexFile->masterFile()->contents()), document->serialise());
+}
+
 TEST(ChildFileTest, dataset135)
 {
     doTestDataset("135", {"HumanSAN_Fabbri_Fantini_Wilders_Severi_2017.cellml"});

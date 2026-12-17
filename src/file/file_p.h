@@ -75,6 +75,10 @@ public:
 #else
     const FilePtr &childFile(const std::string &pFileName) const;
 #endif
+
+    FilePtr setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents);
+
+    UnsignedChars omexContents(const SedDocumentPtr &pDocument) const;
 };
 
 } // namespace libOpenCOR

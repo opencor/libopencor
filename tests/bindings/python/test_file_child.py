@@ -13,7 +13,7 @@
 # limitations under the License.
 
 
-from libopencor import File, FileManager, Issue
+from libopencor import File, FileManager, Issue, SedDocument
 import os
 import platform
 import pytest
@@ -98,6 +98,71 @@ def test_master_file():
     )
 
     assert file.master_file is None
+
+
+def test_set_child_file_contents():
+    # Setting the contents of a child file replaces the contents of an existing child file or adds a new child file,
+    # but only for an OMEX file and only if the child file is located within the OMEX file.
+
+    file = File(utils.resource_path("unknown_file.txt"))
+    some_contents = utils.text_to_list("Some contents.")
+
+    assert file.set_child_file_contents("file.txt", some_contents) is None
+
+    file = File(utils.resource_path("api/file/dataset_135.omex"))
+
+    assert file.set_child_file_contents("../file.txt", some_contents) is None
+    assert file.set_child_file_contents(
+        "./simulation.json", some_contents
+    ) == file.child_file("simulation.json")
+    assert file.child_file("simulation.json").contents == some_contents
+    assert file.child_file_count == 2
+
+    child_file = file.set_child_file_contents("file.txt", some_contents)
+
+    assert child_file == file.child_file("file.txt")
+    assert child_file.contents == some_contents
+    assert file.child_file_count == 3
+
+
+def test_omex_contents():
+    # The contents of an OMEX file are rebuilt using the current contents of its child files and, if given, the
+    # serialisation of a simulation experiment description that was created from it, which is written to its master
+    # file or, if its master file is a CellML file, to a new SED-ML file, which becomes its master file.
+
+    file = File(utils.resource_path("unknown_file.txt"))
+
+    assert file.omex_contents() == []
+
+    file = File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
+
+    some_contents = utils.text_to_list("Some contents.")
+    other_file = File(utils.resource_path("cellml_2.omex"))
+
+    file.set_child_file_contents("file.txt", some_contents)
+
+    assert file.omex_contents(SedDocument(other_file)) == []
+
+    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == ["cellml_2.cellml", "file.txt"]
+    assert omex_file.child_file("file.txt").contents == some_contents
+    assert omex_file.master_file == omex_file.child_file("cellml_2.cellml")
+
+    document = SedDocument(file)
+
+    omex_file.contents = file.omex_contents(document)
+
+    assert omex_file.child_file_names == [
+        "cellml_2.cellml",
+        "file.txt",
+        "cellml_2.sedml",
+    ]
+    assert omex_file.child_file("file.txt").contents == some_contents
+    assert omex_file.master_file == omex_file.child_file("cellml_2.sedml")
+    assert utils.to_string(omex_file.master_file.contents) == document.serialise()
 
 
 def test_dataset_135():
