@@ -101,8 +101,8 @@ def test_master_file():
 
 
 def test_set_child_file_contents():
-    # Setting the contents of a child file replaces the contents of an existing child file or adds a new child file,
-    # but only for an OMEX file and only if the child file is located within the OMEX file.
+    # Setting the contents of a child file replaces the contents of an existing child file or adds a new child file, but
+    # only for an OMEX file and only if the child file is located within the OMEX file.
 
     file = File(utils.resource_path("unknown_file.txt"))
     some_contents = utils.text_to_list("Some contents.")
@@ -127,8 +127,8 @@ def test_set_child_file_contents():
 
 def test_omex_contents():
     # The contents of an OMEX file are rebuilt using the current contents of its child files and, if given, the
-    # serialisation of a simulation experiment description that was created from it, which is written to its master
-    # file or, if its master file is a CellML file, to a new SED-ML file, which becomes its master file.
+    # serialisation of a simulation experiment description that was created from it, which is written to its master file
+    # or, if its master file is a CellML file, to a new SED-ML file, which becomes its master file.
 
     file = File(utils.resource_path("unknown_file.txt"))
 
@@ -182,8 +182,8 @@ def test_dataset_157():
 def test_remote_virtual_omex_files():
     # Two remote OMEX files that are not downloaded must not share their child files.
 
-    file_135 = File(utils.RemoteBasePath + "/api/file/dataset_135.omex", False)
-    file_157 = File(utils.RemoteBasePath + "/api/file/dataset_157.omex", False)
+    file_135 = File(utils.REMOTE_BASE_PATH + "/api/file/dataset_135.omex", False)
+    file_157 = File(utils.REMOTE_BASE_PATH + "/api/file/dataset_157.omex", False)
 
     file_135.contents = utils.binary_to_list(
         utils.binary_file_contents(utils.resource_path("api/file/dataset_135.omex"))
@@ -216,7 +216,7 @@ def test_remote_omex_file():
     # Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
     #       remote file is never downloaded.
 
-    file = File(utils.RemoteBasePath + "/api/file/dataset_135.omex")
+    file = File(utils.REMOTE_BASE_PATH + "/api/file/dataset_135.omex")
     simulation_file = file.child_file("simulation.json")
 
     assert file.type == File.Type.OmexFile
@@ -248,7 +248,7 @@ def test_omex_file_with_files_outside_of_it():
     # itself), in which case they must be ignored rather than replace the contents of another managed file (or result in
     # an infinite recursion).
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             Issue.Type.Warning,
             "OMEX file: the file '../sibling.cellml' is not located within the OMEX file. It has been ignored.",
@@ -273,7 +273,7 @@ def test_omex_file_with_files_outside_of_it():
     assert file.type == File.Type.OmexFile
     assert file.child_file_count == 1
     assert file.child_file("model.cellml") is not None
-    utils.assert_issues(file, expected_issues)
+    utils.assert_issues(file, EXPECTED_ISSUES)
     assert sibling.contents == some_contents
     assert FileManager.instance().file_count == 3
 
@@ -289,7 +289,7 @@ def test_omex_file_with_files_outside_of_it_through_symbolic_link():
     # still be ignored.
     # Note: a symbolic link usually requires some special privileges on Windows.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             Issue.Type.Warning,
             "OMEX file: the file '../sibling.cellml' is not located within the OMEX file. It has been ignored.",
@@ -332,7 +332,7 @@ def test_omex_file_with_files_outside_of_it_through_symbolic_link():
     assert file.type == File.Type.OmexFile
     assert file.child_file_count == 1
     assert file.child_file("model.cellml") is not None
-    utils.assert_issues(file, expected_issues)
+    utils.assert_issues(file, EXPECTED_ISSUES)
     assert FileManager.instance().file_count == 2
 
     shutil.rmtree(dir_path)
@@ -345,26 +345,27 @@ def test_omex_file_with_percent_encoded_locations():
     # using either its location or its file name.
     # Note: the ZIP entry for "./my%2520file.txt" is "my%20file.txt", so it must not be used for "./my%20file.txt".
 
-    locations_and_file_names = [
+    LOCATIONS_AND_FILE_NAMES = [
         ("./file.txt", "file.txt"),
         ("./my%20file.txt", "my file.txt"),
         ("./my%2520file.txt", "my%20file.txt"),
         ("./other%20file.txt", "other file.txt"),
     ]
+
     file = File(utils.resource_path("api/file/percent_encoded_locations.omex"))
 
     assert file.type == File.Type.OmexFile
     assert not file.has_issues
-    assert file.child_file_count == len(locations_and_file_names)
+    assert file.child_file_count == len(LOCATIONS_AND_FILE_NAMES)
 
-    for i, (location, file_name) in enumerate(locations_and_file_names):
+    for i, (location, file_name) in enumerate(LOCATIONS_AND_FILE_NAMES):
         child_file = file.child_file(location)
 
         assert child_file is not None
         assert file.child_file_names[i] == location
         assert file.child_file(i) == child_file
         assert file.child_file(file_name) == child_file
-        assert child_file.contents == utils.text_to_list(file_name)
+        assert utils.to_string(child_file.contents) == file_name
 
 
 def test_omex_file_with_non_utf8_locations():
@@ -374,17 +375,18 @@ def test_omex_file_with_non_utf8_locations():
     # contents of its ZIP entry and be retrievable using either its location or its file name.
     # Note: the contents of a ZIP entry is the location of its child file.
 
-    locations_and_file_names = [
+    LOCATIONS_AND_FILE_NAMES = [
         ("./%FF.txt", "\udcff.txt"),
         ("./%F0%9F%98%80.txt", "\U0001f600.txt"),
     ]
+
     file = File(utils.resource_path("api/file/non_utf8_locations.omex"))
 
     assert file.type == File.Type.OmexFile
     assert not file.has_issues
-    assert file.child_file_count == len(locations_and_file_names)
+    assert file.child_file_count == len(LOCATIONS_AND_FILE_NAMES)
 
-    for i, (location, file_name) in enumerate(locations_and_file_names):
+    for i, (location, file_name) in enumerate(LOCATIONS_AND_FILE_NAMES):
         child_file = file.child_file(location)
 
         assert child_file is not None
@@ -392,7 +394,7 @@ def test_omex_file_with_non_utf8_locations():
         assert file.child_file(i) == child_file
         assert file.child_file(file_name) == child_file
         assert child_file.file_name.endswith(file_name)
-        assert child_file.contents == utils.text_to_list(location)
+        assert utils.to_string(child_file.contents) == location
 
 
 def test_omex_file_with_duplicate_locations():
@@ -400,7 +402,7 @@ def test_omex_file_with_duplicate_locations():
     # "file.txt"), in which case only the first one is kept and the other ones are ignored. The ignored locations can,
     # however, still be used to retrieve the child file since they refer to the same file.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             Issue.Type.Warning,
             "OMEX file: the file 'file.txt' is the same as the file './file.txt'. It has been ignored.",
@@ -414,19 +416,20 @@ def test_omex_file_with_duplicate_locations():
             "OMEX file: the file './other%20file.txt' is the same as the file './other file.txt'. It has been ignored.",
         ],
     ]
-    locations_file_names_and_duplicate_locations = [
+    LOCATIONS_FILE_NAMES_AND_DUPLICATE_LOCATIONS = [
         ("./file.txt", "file.txt", "file.txt"),
         ("./my%20file.txt", "my file.txt", "./my file.txt"),
         ("./other file.txt", "other file.txt", "./other%20file.txt"),
     ]
+
     file = File(utils.resource_path("api/file/duplicate_locations.omex"))
 
     assert file.type == File.Type.OmexFile
-    utils.assert_issues(file, expected_issues)
-    assert file.child_file_count == len(locations_file_names_and_duplicate_locations)
+    utils.assert_issues(file, EXPECTED_ISSUES)
+    assert file.child_file_count == len(LOCATIONS_FILE_NAMES_AND_DUPLICATE_LOCATIONS)
 
     for i, (location, file_name, duplicate_location) in enumerate(
-        locations_file_names_and_duplicate_locations
+        LOCATIONS_FILE_NAMES_AND_DUPLICATE_LOCATIONS
     ):
         child_file = file.child_file(location)
 
@@ -435,7 +438,7 @@ def test_omex_file_with_duplicate_locations():
         assert file.child_file(i) == child_file
         assert file.child_file(file_name) == child_file
         assert file.child_file(duplicate_location) == child_file
-        assert child_file.contents == utils.text_to_list(file_name)
+        assert utils.to_string(child_file.contents) == file_name
 
     assert FileManager.instance().file_count == 4
 

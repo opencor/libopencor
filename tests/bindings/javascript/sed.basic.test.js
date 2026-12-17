@@ -61,15 +61,17 @@ test.describe('Sed basic tests', () => {
   });
 
   test('Unknown file', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
+    ];
+
     const file = new loc.File(utils.resourcePath('unknown_file.txt'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('CellML file', () => {
@@ -91,7 +93,9 @@ test.describe('Sed basic tests', () => {
 
     assert.strictEqual(document.hasIssues, true);
 
-    new loc.File(utils.resourcePath('cellml_2.cellml'));
+    const neededFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    neededFile.setContents(utils.fileContents(neededFile.path));
 
     document = new loc.SedDocument(file);
 
@@ -127,6 +131,8 @@ test.describe('Sed basic tests', () => {
     assert.strictEqual(document.models[0].file.path, utils.resourcePath('cellml_2.cellml'));
 
     const neededFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    neededFile.setContents(utils.fileContents(neededFile.path));
 
     document = new loc.SedDocument(file);
 
@@ -195,18 +201,20 @@ test.describe('Sed basic tests', () => {
     // its model is ignored rather than considered to be relative to the SED-ML file. No task is then created for the
     // simulation since it would have no model.
 
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the model 'urn:miriam:biomodels.db:BIOMD0000000012' has an unsupported scheme. It has been ignored."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/unsupported_scheme_cellml_file.sedml'));
 
     file.setContents(sedmlContents('urn:miriam:biomodels.db:BIOMD0000000012', true));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the model 'urn:miriam:biomodels.db:BIOMD0000000012' has an unsupported scheme. It has been ignored."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(document.models.length, 0);
     assert.strictEqual(document.simulations.length, 1);
     assert.strictEqual(document.tasks.length, 0);
@@ -217,15 +225,17 @@ test.describe('Sed basic tests', () => {
     // https://www.rfc-editor.org/rfc/rfc3986#section-5.2.2), but libSEDML considers it to be an error, so the file is
     // not considered to be a SED-ML file (and its model source never gets resolved).
 
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/empty_source_cellml_file.sedml'));
 
     file.setContents(sedmlContents(''));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(document.models.length, 0);
   });
 
@@ -272,6 +282,9 @@ test.describe('Sed basic tests', () => {
     file.setContents(sedmlContents('../../cellml_2.cellml?a=b#c'));
 
     const neededFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    neededFile.setContents(utils.fileContents(neededFile.path));
+
     const document = new loc.SedDocument(file);
 
     assert.strictEqual(document.hasIssues, false);
@@ -431,18 +444,20 @@ test.describe('Sed basic tests', () => {
     // A model source with a scheme other than "http", "https", or "file" is an absolute URI that we cannot retrieve, so
     // its model is ignored rather than considered to be relative to the remote SED-ML file.
 
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the model 'urn:miriam:biomodels.db:BIOMD0000000012' has an unsupported scheme. It has been ignored."
+      ]
+    ];
+
     const file = new loc.File('https://example.com/simulations/simulation.sedml');
 
     file.setContents(sedmlContents('urn:miriam:biomodels.db:BIOMD0000000012'));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the model 'urn:miriam:biomodels.db:BIOMD0000000012' has an unsupported scheme. It has been ignored."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(document.models.length, 0);
   });
 
@@ -451,15 +466,17 @@ test.describe('Sed basic tests', () => {
     // https://www.rfc-editor.org/rfc/rfc3986#section-5.2.2), but libSEDML considers it to be an error, so the file is
     // not considered to be a SED-ML file (and its model source never gets resolved).
 
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
+    ];
+
     const file = new loc.File('https://example.com/simulations/simulation.sedml');
 
     file.setContents(sedmlContents(''));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(document.models.length, 0);
   });
 
@@ -490,18 +507,20 @@ test.describe('Sed basic tests', () => {
   });
 
   test('OMEX file with no manifest file', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with no master file.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/no_manifest_file.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with no master file.'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with no master file and one CellML file', () => {
@@ -512,7 +531,7 @@ test.describe('Sed basic tests', () => {
     const document = new loc.SedDocument(file);
 
     assert.strictEqual(document.hasIssues, false);
-    assert.strictEqual(document.simulations.get(0).outputEndTime, 1000);
+    assert.strictEqual(document.simulations[0].outputEndTime, 1000);
 
     const instance = document.instantiate();
 
@@ -522,23 +541,32 @@ test.describe('Sed basic tests', () => {
   });
 
   test('OMEX file with no master file and one unknown CellML file', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_unknown_cellml_file.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with no master file and one unknown HTTPS CellML file', () => {
     // The format of an unknown file is used to determine its type, and a format may use the "https" scheme (e.g.,
     // "https://identifiers.org/combine.specifications/cellml.1.1").
+
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
+      ]
+    ];
 
     const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_unknown_https_cellml_file.omex'));
 
@@ -546,32 +574,36 @@ test.describe('Sed basic tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with no master file and several CellML files', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with no master file, no SED-ML file, and several CellML files.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_several_cellml_files.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with no master file, no SED-ML file, and several CellML files.'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with master file with duplicate location', () => {
     // The master attribute of an entry that is ignored because its location refers to the same file as another entry
     // still applies to that file.
+
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "OMEX file: the file 'cellml_2_b.cellml' is the same as the file './cellml_2_b.cellml'. It has been ignored."
+      ]
+    ];
 
     const file = new loc.File(utils.resourcePath('api/sed/master_file_with_duplicate_location.omex'));
 
@@ -579,12 +611,7 @@ test.describe('Sed basic tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, file, [
-      [
-        loc.Issue.Type.WARNING,
-        "OMEX file: the file 'cellml_2_b.cellml' is the same as the file './cellml_2_b.cellml'. It has been ignored."
-      ]
-    ]);
+    assertIssues(loc, file, EXPECTED_ISSUES);
     assert.strictEqual(document.hasIssues, false);
     assert.strictEqual(document.models.length, 1);
     assert.strictEqual(document.models[0].file.isAliasOf(file.childFileFromFileName('./cellml_2_b.cellml')), true);
@@ -598,7 +625,7 @@ test.describe('Sed basic tests', () => {
     const document = new loc.SedDocument(file);
 
     assert.strictEqual(document.hasIssues, false);
-    assert.strictEqual(document.simulations.get(0).outputEndTime, 50);
+    assert.strictEqual(document.simulations[0].outputEndTime, 50);
 
     const instance = document.instantiate();
 
@@ -608,18 +635,20 @@ test.describe('Sed basic tests', () => {
   });
 
   test('OMEX file with no master file and one unknown SED-ML file', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_unknown_sedml_file.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with no master file and one unknown versioned SED-ML file', () => {
@@ -627,51 +656,59 @@ test.describe('Sed basic tests', () => {
     // scheme (e.g., "https://identifiers.org/combine.specifications/sed-ml.level-1.version-3"). So, the unknown SED-ML
     // file is the master file, rather than the CellML file.
 
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_unknown_versioned_sedml_file.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with no master file and several SED-ML files', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_several_sedml_files.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files.'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with unknown direct CellML file', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/unknown_direct_cellml_file.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('OMEX file with unknown indirect CellML file', () => {
+    const EXPECTED_ISSUES = [[loc.Issue.Type.ERROR, "Task: task 'task1' requires a model of CellML type."]];
+
     const file = new loc.File(utils.resourcePath('api/sed/unknown_indirect_cellml_file.omex'));
 
     file.setContents(utils.fileContents(file.path));
@@ -684,33 +721,37 @@ test.describe('Sed basic tests', () => {
 
     instance.run();
 
-    assertIssues(loc, instance, [[loc.Issue.Type.ERROR, "Task: task 'task1' requires a model of CellML type."]]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('OMEX file with unknown SED-ML file', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/unknown_sedml_file.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.ERROR,
-        'A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).'
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('Irretrievable file', () => {
     // Note: the file is an unknown file rather than an irretrievable file since our JavaScript bindings never retrieve
     //       the contents of a file.
 
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
+    ];
+
     const file = new loc.File(utils.resourcePath('irretrievable_file.txt'));
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [loc.Issue.Type.ERROR, 'A simulation experiment description cannot be created using an unknown file.']
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 });

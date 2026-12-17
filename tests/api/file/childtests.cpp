@@ -112,13 +112,13 @@ TEST(ChildFileTest, setChildFileContents)
     EXPECT_EQ(file->setChildFileContents("../file.txt", someContents), nullptr);
     EXPECT_EQ(file->setChildFileContents("./simulation.json", someContents), file->childFile("simulation.json"));
     EXPECT_EQ(file->childFile("simulation.json")->contents(), someContents);
-    EXPECT_EQ(file->childFileCount(), 2);
+    EXPECT_EQ(file->childFileCount(), 2U);
 
     auto childFile {file->setChildFileContents("file.txt", someContents)};
 
     EXPECT_EQ(childFile, file->childFile("file.txt"));
     EXPECT_EQ(childFile->contents(), someContents);
-    EXPECT_EQ(file->childFileCount(), 3);
+    EXPECT_EQ(file->childFileCount(), 3U);
 }
 
 TEST(ChildFileTest, omexContents)

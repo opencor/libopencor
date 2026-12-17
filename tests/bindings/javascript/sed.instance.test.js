@@ -34,23 +34,25 @@ test.describe('Sed instance tests', () => {
   });
 
   test('No file', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'The simulation experiment description does not contain any tasks to run.']
+    ];
+
     const document = new loc.SedDocument();
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'The simulation experiment description does not contain any tasks to run.']
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
     assert.strictEqual(instance.progress, 0.0);
 
     // Make sure that the issues are still present after "running" the instance.
 
     assert.strictEqual(instance.run(), 0.0);
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'The simulation experiment description does not contain any tasks to run.']
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Empty model', () => {
+    const EXPECTED_ISSUES = [[loc.Issue.Type.ERROR, 'Task | Model: the CellML file is empty.']];
+
     const file = new loc.File(utils.resourcePath('api/sed/empty.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -58,7 +60,7 @@ test.describe('Sed instance tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [[loc.Issue.Type.ERROR, 'Task | Model: the CellML file is empty.']]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('CellML file with invalid imports', () => {
@@ -81,11 +83,14 @@ test.describe('Sed instance tests', () => {
     // Note #2: the imported files are only available in memory, so they must be available before the contents of the
     //          importing file are set.
 
-    const baseUrl = 'https://example.com/model_with_nested_imports/';
+    const ABS_TOL = 1e-5;
+    const BASE_URL = 'https://example.com/model_with_nested_imports/';
+    const FILE_NAMES = ['units.cellml', 'components/component.cellml', 'model.cellml'];
+
     const files = [];
 
-    for (const fileName of ['units.cellml', 'components/component.cellml', 'model.cellml']) {
-      const file = new loc.File(baseUrl + fileName);
+    for (const fileName of FILE_NAMES) {
+      const file = new loc.File(BASE_URL + fileName);
 
       file.setContents(utils.fileContents(utils.resourcePath(`support/cellml/model_with_nested_imports/${fileName}`)));
 
@@ -108,12 +113,14 @@ test.describe('Sed instance tests', () => {
     assert.ok(voi.length > 1);
 
     for (let i = 0; i < voi.length; ++i) {
-      assert.ok(Math.abs(state[i] - Math.exp(-voi[i])) < 1e-5);
+      assert.ok(Math.abs(state[i] - Math.exp(-voi[i])) < ABS_TOL);
     }
   });
 
   test('OMEX file with CellML file with imports', () => {
     // Note: the model is such that dx/dt = -x with x(0) = 1, i.e. x(t) = exp(-t).
+
+    const ABS_TOL = 1e-5;
 
     const file = new loc.File(utils.resourcePath('support/omex/model_with_nested_imports.omex'));
 
@@ -135,7 +142,7 @@ test.describe('Sed instance tests', () => {
     assert.ok(voi.length > 1);
 
     for (let i = 0; i < voi.length; ++i) {
-      assert.ok(Math.abs(state[i] - Math.exp(-voi[i])) < 1e-5);
+      assert.ok(Math.abs(state[i] - Math.exp(-voi[i])) < ABS_TOL);
     }
   });
 
@@ -182,6 +189,14 @@ test.describe('Sed instance tests', () => {
   });
 
   test('Invalid CellML file', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is invalid.'],
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Model | CellML | Analyser: equation 'x+y+z' in component 'my_component' is not an equality statement (i.e. LHS = RHS)."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('error.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -189,18 +204,20 @@ test.describe('Sed instance tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is invalid.'],
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Model | CellML | Analyser: equation 'x+y+z' in component 'my_component' is not an equality statement (i.e. LHS = RHS)."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('CellML file with units prefix out of range', () => {
     // Note: libCellML handles such a units prefix by catching the std::out_of_range exception thrown by std::stoi(), so
     //       this checks that exceptions can be caught everywhere in libOpenCOR, including in our third-party libraries.
+
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is invalid.'],
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Model | CellML | Analyser: prefix '92233720368547758077876856757465433' of a unit referencing 'second' in units 'my_units' is out of the integer range."
+      ]
+    ];
 
     const file = new loc.File(utils.resourcePath('api/sed/units_prefix_out_of_range.cellml'));
 
@@ -209,16 +226,18 @@ test.describe('Sed instance tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is invalid.'],
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Model | CellML | Analyser: prefix '92233720368547758077876856757465433' of a unit referencing 'second' in units 'my_units' is out of the integer range."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Overconstrained CellML file', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is overconstrained.'],
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Model | CellML | Analyser: variable 'x' in component 'my_component' is overconstrained."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/overconstrained.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -226,16 +245,18 @@ test.describe('Sed instance tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is overconstrained.'],
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Model | CellML | Analyser: variable 'x' in component 'my_component' is overconstrained."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Underconstrained CellML file', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is underconstrained.'],
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Model | CellML | Analyser: the type of variable 'x' in component 'my_component' is unknown."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/underconstrained.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -243,24 +264,11 @@ test.describe('Sed instance tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is underconstrained.'],
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Model | CellML | Analyser: the type of variable 'x' in component 'my_component' is unknown."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Unsuitably constrained CellML file', () => {
-    const file = new loc.File(utils.resourcePath('api/sed/unsuitably_constrained.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    const document = new loc.SedDocument(file);
-    const instance = document.instantiate();
-
-    assertIssues(loc, instance, [
+    const EXPECTED_ISSUES = [
       [loc.Issue.Type.ERROR, 'Task | Model: the CellML file is unsuitably constrained.'],
       [
         loc.Issue.Type.ERROR,
@@ -270,7 +278,16 @@ test.describe('Sed instance tests', () => {
         loc.Issue.Type.ERROR,
         "Task | Model | CellML | Analyser: the type of variable 'x' in component 'my_component' is unknown."
       ]
-    ]);
+    ];
+
+    const file = new loc.File(utils.resourcePath('api/sed/unsuitably_constrained.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const instance = document.instantiate();
+
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Algebraic model', () => {
@@ -352,7 +369,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -416,7 +433,7 @@ test.describe('Sed instance tests', () => {
     const instance = document.instantiate();
 
     assert.strictEqual(instance.progress, 0.0);
-    assert.strictEqual(instance.tasks.get(0).progress, 0.0);
+    assert.strictEqual(instance.tasks[0].progress, 0.0);
   });
 
   test('Progress of algebraic model', () => {
@@ -432,7 +449,7 @@ test.describe('Sed instance tests', () => {
     instance.run();
 
     assert.strictEqual(instance.progress, 1.0);
-    assert.strictEqual(instance.tasks.get(0).progress, 1.0);
+    assert.strictEqual(instance.tasks[0].progress, 1.0);
     assert.strictEqual(instance.hasIssues, false);
   });
 
@@ -449,7 +466,7 @@ test.describe('Sed instance tests', () => {
     instance.run();
 
     assert.strictEqual(instance.progress, 1.0);
-    assert.strictEqual(instance.tasks.get(0).progress, 1.0);
+    assert.strictEqual(instance.tasks[0].progress, 1.0);
     assert.strictEqual(instance.hasIssues, false);
   });
 
@@ -462,7 +479,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -502,7 +519,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -603,7 +620,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -629,7 +646,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -663,7 +680,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
     const instance = document.instantiate();
 
     // Run our instance so that we have some results.
@@ -718,13 +735,14 @@ test.describe('Sed instance tests', () => {
   test('Pause run and resume run', async () => {
     const SIMULATION_PROPERTY = 1000000;
     const WAIT_ITERATIONS = 60000;
+    const PAUSE_SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -743,7 +761,7 @@ test.describe('Sed instance tests', () => {
 
     instance.pauseRun();
 
-    await sleep(50);
+    await sleep(PAUSE_SLEEP);
 
     instance.resumeRun();
     instance.stopRun();
@@ -779,13 +797,14 @@ test.describe('Sed instance tests', () => {
   test('Pause run then stop run', async () => {
     const SIMULATION_PROPERTY = 1000000;
     const WAIT_ITERATIONS = 60000;
+    const PAUSE_SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -804,7 +823,7 @@ test.describe('Sed instance tests', () => {
 
     instance.pauseRun();
 
-    await sleep(50);
+    await sleep(PAUSE_SLEEP);
 
     instance.stopRun();
 
@@ -830,13 +849,13 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
 
     const instance = document.instantiate();
-    const instanceTask = instance.tasks.get(0);
+    const instanceTask = instance.tasks[0];
 
     assert.strictEqual(instance.startRun(), true);
 
@@ -862,13 +881,14 @@ test.describe('Sed instance tests', () => {
   test('Pause run and resume run with natural completion', async () => {
     const MODERATE_STEP_COUNT = 50000;
     const WAIT_ITERATIONS = 60000;
+    const PAUSE_SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = MODERATE_STEP_COUNT;
     simulation.outputEndTime = MODERATE_STEP_COUNT;
@@ -887,7 +907,7 @@ test.describe('Sed instance tests', () => {
 
     instance.pauseRun();
 
-    await sleep(50);
+    await sleep(PAUSE_SLEEP);
 
     instance.resumeRun();
 
@@ -905,7 +925,7 @@ test.describe('Sed instance tests', () => {
   });
 
   test('Delay', () => {
-    const DELAY = 5;
+    const DELAY = 5.0;
     const FRACTIONAL_DELAY = 0.0125;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
@@ -915,7 +935,7 @@ test.describe('Sed instance tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assert.strictEqual(instance.delay, 0);
+    assert.strictEqual(instance.delay, 0.0);
 
     instance.delay = DELAY;
 
@@ -925,24 +945,24 @@ test.describe('Sed instance tests', () => {
 
     assert.strictEqual(instance.delay, FRACTIONAL_DELAY);
 
-    instance.delay = 0;
+    instance.delay = 0.0;
 
-    assert.strictEqual(instance.delay, 0);
+    assert.strictEqual(instance.delay, 0.0);
 
     // A negative or NaN delay is treated as no delay while a huge delay is capped.
 
     instance.delay = -DELAY;
 
-    assert.strictEqual(instance.delay, 0);
+    assert.strictEqual(instance.delay, 0.0);
 
     instance.delay = Number.NaN;
 
-    assert.strictEqual(instance.delay, 0);
+    assert.strictEqual(instance.delay, 0.0);
 
     instance.delay = Number.POSITIVE_INFINITY;
 
-    assert.ok(instance.delay > 0);
-    assert.ok(Number.isFinite(instance.delay));
+    assert.ok(instance.delay > 0.0);
+    assert.ok(instance.delay < Number.POSITIVE_INFINITY);
   });
 
   test('Fractional delay slows down run', () => {
@@ -954,7 +974,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = STEP_COUNT;
     simulation.outputEndTime = STEP_COUNT;
@@ -964,7 +984,7 @@ test.describe('Sed instance tests', () => {
     instance.delay = DELAY;
 
     // Each output point, but our initial one, is made available at least DELAY milliseconds after the previous one (on
-    // average), so our run must take at least STEP_COUNT * DELAY milliseconds.
+    // average, see SedInstance::setDelay()), so our run must take at least STEP_COUNT * DELAY milliseconds.
 
     const runStart = performance.now();
 
@@ -986,7 +1006,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = STEP_COUNT;
     simulation.outputEndTime = STEP_COUNT;
@@ -1015,6 +1035,7 @@ test.describe('Sed instance tests', () => {
   test('Delay interrupted by stop run', async () => {
     const LONG_DELAY = 3600000;
     const WAIT_ITERATIONS = 60000;
+    const SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1029,7 +1050,7 @@ test.describe('Sed instance tests', () => {
 
     // Give our run time to compute its first output point and start waiting for our delay before stopping it.
 
-    await sleep(50);
+    await sleep(SLEEP);
 
     instance.stopRun();
 
@@ -1049,6 +1070,7 @@ test.describe('Sed instance tests', () => {
   test('Delay removed while running', async () => {
     const LONG_DELAY = 3600000;
     const WAIT_ITERATIONS = 60000;
+    const SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1063,7 +1085,7 @@ test.describe('Sed instance tests', () => {
 
     // Give our run time to compute its first output point and start waiting for our delay before removing it.
 
-    await sleep(50);
+    await sleep(SLEEP);
 
     assert.strictEqual(instance.progress, 0.0);
 
@@ -1086,13 +1108,14 @@ test.describe('Sed instance tests', () => {
     const SIMULATION_PROPERTY = 1000000;
     const LONG_DELAY = 3600000;
     const WAIT_ITERATIONS = 60000;
+    const SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -1114,7 +1137,7 @@ test.describe('Sed instance tests', () => {
 
     instance.pauseRun();
 
-    await sleep(50);
+    await sleep(SLEEP);
 
     const pausedProgress = instance.progress;
 
@@ -1133,7 +1156,7 @@ test.describe('Sed instance tests', () => {
 
     assert.ok(delayedProgress > pausedProgress);
 
-    await sleep(50);
+    await sleep(SLEEP);
 
     assert.strictEqual(instance.status, loc.SedInstance.Status.RUNNING);
     assert.strictEqual(instance.progress, delayedProgress);
@@ -1155,6 +1178,7 @@ test.describe('Sed instance tests', () => {
   test('Delay suspended by pause run', async () => {
     const DELAY = 600;
     const WAIT_ITERATIONS = 60000;
+    const SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1172,7 +1196,7 @@ test.describe('Sed instance tests', () => {
     // Pause our run while it waits for our delay and remain paused for longer than our delay, and check that our first
     // output point is not made available while we are paused.
 
-    await sleep(50);
+    await sleep(SLEEP);
 
     const pauseStart = performance.now();
 
@@ -1225,6 +1249,7 @@ test.describe('Sed instance tests', () => {
   test('Delay paused then stopped', async () => {
     const LONG_DELAY = 3600000;
     const WAIT_ITERATIONS = 60000;
+    const SLEEP = 50;
 
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1239,12 +1264,12 @@ test.describe('Sed instance tests', () => {
 
     // Pause our run while it waits for our delay, remove our delay (which must not resume our run), and then stop it.
 
-    await sleep(50);
+    await sleep(SLEEP);
 
     instance.pauseRun();
     instance.delay = 0;
 
-    await sleep(50);
+    await sleep(SLEEP);
 
     assert.strictEqual(instance.status, loc.SedInstance.Status.PAUSED);
     assert.strictEqual(instance.progress, 0.0);
@@ -1273,7 +1298,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -1319,7 +1344,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = NUMBER_OF_STEPS;
     simulation.outputEndTime = NUMBER_OF_STEPS;
@@ -1389,7 +1414,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
     const instance = document.instantiate();
 
     // Run our instance so that our results get allocated.
@@ -1444,20 +1469,22 @@ test.describe('Sed instance tests', () => {
     // Note: the simulation settings used by a run are those in effect when the run is started, even if they get changed
     //       while the run is in progress.
 
+    const FACTOR = 2;
+
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
     const instance = document.instantiate();
     const outputEndTime = simulation.outputEndTime;
     const numberOfSteps = simulation.numberOfSteps;
 
     assert.strictEqual(instance.startRun(), true);
 
-    simulation.outputEndTime = 2.0 * outputEndTime;
-    simulation.numberOfSteps = 2 * numberOfSteps;
+    simulation.outputEndTime = FACTOR * outputEndTime;
+    simulation.numberOfSteps = FACTOR * numberOfSteps;
 
     assert.ok(instance.waitForRun() > 0.0);
     assert.strictEqual(instance.hasIssues, false);
@@ -1473,8 +1500,8 @@ test.describe('Sed instance tests', () => {
     assert.ok(instance.run() > 0.0);
     assert.strictEqual(instance.hasIssues, false);
 
-    assert.strictEqual(instanceTask.voi.length, 2 * numberOfSteps + 1);
-    assert.strictEqual(instanceTask.voi[instanceTask.voi.length - 1], 2.0 * outputEndTime);
+    assert.strictEqual(instanceTask.voi.length, FACTOR * numberOfSteps + 1);
+    assert.strictEqual(instanceTask.voi[instanceTask.voi.length - 1], FACTOR * outputEndTime);
   });
 
   test('Model changes used when starting run', () => {
@@ -1568,19 +1595,19 @@ test.describe('Sed instance tests', () => {
     // Note: model changes that cannot be applied are reported and ignored, but they don't prevent an instance from
     //       being run, whether they are present when the instance is created or added afterwards.
 
-    const expectedInstantiationIssues = [
+    const EXPECTED_INSTANTIATION_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "Task instance | Change attribute: the variable 'unknown' in component 'main' could not be found and therefore could not be changed."
       ]
     ];
-    const expectedRunIssues = [
+    const EXPECTED_RUN_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "Task | Change attribute: the variable 'unknown' in component 'main' could not be found and therefore could not be changed."
       ]
     ];
-    const expectedOtherRunIssues = [
+    const EXPECTED_OTHER_RUN_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "Task | Change attribute: the computed constant 'cc' in component 'main' cannot be changed. Only state variables and constants can be changed."
@@ -1599,10 +1626,10 @@ test.describe('Sed instance tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, expectedInstantiationIssues);
+    assertIssues(loc, instance, EXPECTED_INSTANTIATION_ISSUES);
 
     assert.ok(instance.run() > 0.0);
-    assertIssues(loc, instance, expectedRunIssues);
+    assertIssues(loc, instance, EXPECTED_RUN_ISSUES);
 
     const instanceTask = instance.tasks[0];
 
@@ -1623,7 +1650,7 @@ test.describe('Sed instance tests', () => {
     model.addChange(new loc.SedChangeAttribute('main', 'cc', '9.0'));
 
     assert.ok(instance.run() > 0.0);
-    assertIssues(loc, instance, expectedOtherRunIssues);
+    assertIssues(loc, instance, EXPECTED_OTHER_RUN_ISSUES);
 
     assert.strictEqual(instanceTask.state(0)[0], 5.0);
 
@@ -1642,18 +1669,19 @@ test.describe('Sed instance tests', () => {
     //       run once it has been fixed (e.g., using some model changes), even if it was present when the instance was
     //       created.
 
-    const expectedInstantiationIssues = [
+    const EXPECTED_INSTANTIATION_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values).'
       ]
     ];
-    const expectedRunIssues = [
+    const EXPECTED_RUN_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values).'
       ]
     ];
+
     const file = new loc.File(utils.resourcePath('api/sed/kinsol_with_inf_and_or_nan_values.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -1662,10 +1690,10 @@ test.describe('Sed instance tests', () => {
     const model = document.model(0);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, expectedInstantiationIssues);
+    assertIssues(loc, instance, EXPECTED_INSTANTIATION_ISSUES);
 
     assert.strictEqual(instance.run(), 0.0);
-    assertIssues(loc, instance, expectedRunIssues);
+    assertIssues(loc, instance, EXPECTED_RUN_ISSUES);
 
     // Adding some model changes that fix our NLA system and running our instance again should not report any issues.
 
@@ -1685,7 +1713,7 @@ test.describe('Sed instance tests', () => {
     model.removeAllChanges();
 
     assert.strictEqual(instance.run(), 0.0);
-    assertIssues(loc, instance, expectedRunIssues);
+    assertIssues(loc, instance, EXPECTED_RUN_ISSUES);
   });
 
   test('Run while asynchronous run in progress', () => {
@@ -1699,7 +1727,7 @@ test.describe('Sed instance tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = MODERATE_STEP_COUNT;
     simulation.outputEndTime = MODERATE_STEP_COUNT;
@@ -1721,15 +1749,22 @@ test.describe('Sed instance tests', () => {
   });
 
   test('ODE model', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'Task | CVODE: at t = 0.00140013827899996, mxstep steps taken before reaching tout.']
+    ];
+
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
 
+    const NOK_MAXIMUM_NUMBER_OF_STEPS = 10;
+
     const document = new loc.SedDocument(file);
     const simulation = document.simulations[0];
+
     const cvode = simulation.odeSolver;
 
-    cvode.maximumNumberOfSteps = 10;
+    cvode.maximumNumberOfSteps = NOK_MAXIMUM_NUMBER_OF_STEPS;
 
     let instance = document.instantiate();
 
@@ -1737,11 +1772,11 @@ test.describe('Sed instance tests', () => {
 
     instance.run();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'Task | CVODE: at t = 0.00140013827899996, mxstep steps taken before reaching tout.']
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
 
-    cvode.maximumNumberOfSteps = 500;
+    const OK_MAXIMUM_NUMBER_OF_STEPS = 500;
+
+    cvode.maximumNumberOfSteps = OK_MAXIMUM_NUMBER_OF_STEPS;
 
     instance = document.instantiate();
 
@@ -1751,6 +1786,13 @@ test.describe('Sed instance tests', () => {
   });
 
   test('ODE model with no ODE solver', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an ODE solver but none is provided."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -1761,15 +1803,23 @@ test.describe('Sed instance tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an ODE solver but none is provided."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('ODE model with non-uniform time course simulation', () => {
+    const ONE_STEP_EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which (currently) requires a uniform time course simulation."
+      ]
+    ];
+    const STEADY_STATE_EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Simulation: simulation 'simulation2' is to be used with model 'model1' which (currently) requires a uniform time course simulation."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -1790,65 +1840,54 @@ test.describe('Sed instance tests', () => {
 
     let instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which (currently) requires a uniform time course simulation."
-      ]
-    ]);
+    assertIssues(loc, instance, ONE_STEP_EXPECTED_ISSUES);
 
     task.simulation = steadyState;
 
     instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Simulation: simulation 'simulation2' is to be used with model 'model1' which (currently) requires a uniform time course simulation."
-      ]
-    ]);
+    assertIssues(loc, instance, STEADY_STATE_EXPECTED_ISSUES);
   });
 
   test('ODE model with invalid number of steps', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
-
-    simulation.numberOfSteps = 0;
-
-    let instance = document.instantiate();
-
-    const zeroStepsExpectedIssues = [
+    const ZERO_STEPS_EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires a strictly positive number of steps but 0 is provided."
       ]
     ];
-
-    assertIssues(loc, instance, zeroStepsExpectedIssues);
-
-    simulation.numberOfSteps = -100;
-
-    instance = document.instantiate();
-
-    const negativeStepsExpectedIssues = [
+    const NEGATIVE_STEPS_EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires a strictly positive number of steps but -100 is provided."
       ]
     ];
 
-    assertIssues(loc, instance, negativeStepsExpectedIssues);
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const simulation = document.simulations[0];
+
+    simulation.numberOfSteps = 0;
+
+    let instance = document.instantiate();
+
+    assertIssues(loc, instance, ZERO_STEPS_EXPECTED_ISSUES);
+
+    simulation.numberOfSteps = -100;
+
+    instance = document.instantiate();
+
+    assertIssues(loc, instance, NEGATIVE_STEPS_EXPECTED_ISSUES);
 
     // Running the instance should not do anything, but it should still leave it idle.
 
     assert.strictEqual(instance.startRun(), true);
     assert.strictEqual(instance.waitForRun(), 0.0);
     assert.strictEqual(instance.status, loc.SedInstance.Status.IDLE);
-    assertIssues(loc, instance, negativeStepsExpectedIssues);
+    assertIssues(loc, instance, NEGATIVE_STEPS_EXPECTED_ISSUES);
 
     // Make sure that the number of steps is not reported as invalid anymore once it has been fixed.
 
@@ -1868,7 +1907,7 @@ test.describe('Sed instance tests', () => {
     simulation.numberOfSteps = 0;
 
     assert.strictEqual(instance.run(), 0.0);
-    assertIssues(loc, instance, zeroStepsExpectedIssues);
+    assertIssues(loc, instance, ZERO_STEPS_EXPECTED_ISSUES);
     assert.strictEqual(instanceTask.voi.length, 1001);
 
     simulation.numberOfSteps = -100;
@@ -1876,7 +1915,7 @@ test.describe('Sed instance tests', () => {
     assert.strictEqual(instance.startRun(), true);
     assert.strictEqual(instance.waitForRun(), 0.0);
     assert.strictEqual(instance.status, loc.SedInstance.Status.IDLE);
-    assertIssues(loc, instance, negativeStepsExpectedIssues);
+    assertIssues(loc, instance, NEGATIVE_STEPS_EXPECTED_ISSUES);
     assert.strictEqual(instanceTask.voi.length, 1001);
 
     // Make sure that the instance can be run again once the number of steps has been fixed.
@@ -1889,52 +1928,19 @@ test.describe('Sed instance tests', () => {
   });
 
   test('ODE model with invalid times', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
-
-    // Initial time after the output start time.
-
-    simulation.initialTime = 5.0;
-    simulation.outputStartTime = 0.0;
-    simulation.outputEndTime = 50.0;
-
-    let instance = document.instantiate();
-
-    assertIssues(loc, instance, [
+    const INITIAL_TIME_EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires finite times such that initialTime <= outputStartTime < outputEndTime but 5, 0, and 50 are provided."
       ]
-    ]);
-
-    // Output start time equal to the output end time.
-
-    simulation.initialTime = 0.0;
-    simulation.outputStartTime = 5.0;
-    simulation.outputEndTime = 5.0;
-
-    instance = document.instantiate();
-
-    const outputEndTimeExpectedIssues = [
+    ];
+    const OUTPUT_END_TIME_EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires finite times such that initialTime <= outputStartTime < outputEndTime but 0, 5, and 5 are provided."
       ]
     ];
-
-    assertIssues(loc, instance, outputEndTimeExpectedIssues);
-
-    // Both invalid times and an invalid number of steps.
-
-    simulation.numberOfSteps = 0;
-
-    instance = document.instantiate();
-
-    assertIssues(loc, instance, [
+    const TIMES_AND_STEPS_EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires finite times such that initialTime <= outputStartTime < outputEndTime but 0, 5, and 5 are provided."
@@ -1943,7 +1949,45 @@ test.describe('Sed instance tests', () => {
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires a strictly positive number of steps but 0 is provided."
       ]
-    ]);
+    ];
+
+    const FIVE = 5.0;
+    const FIFTY = 50.0;
+
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const simulation = document.simulations[0];
+
+    // Initial time after the output start time.
+
+    simulation.initialTime = FIVE;
+    simulation.outputStartTime = 0.0;
+    simulation.outputEndTime = FIFTY;
+
+    let instance = document.instantiate();
+
+    assertIssues(loc, instance, INITIAL_TIME_EXPECTED_ISSUES);
+
+    // Output start time equal to the output end time.
+
+    simulation.initialTime = 0.0;
+    simulation.outputStartTime = FIVE;
+    simulation.outputEndTime = FIVE;
+
+    instance = document.instantiate();
+
+    assertIssues(loc, instance, OUTPUT_END_TIME_EXPECTED_ISSUES);
+
+    // Both invalid times and an invalid number of steps.
+
+    simulation.numberOfSteps = 0;
+
+    instance = document.instantiate();
+
+    assertIssues(loc, instance, TIMES_AND_STEPS_EXPECTED_ISSUES);
 
     // Non-finite times.
 
@@ -1962,7 +2006,7 @@ test.describe('Sed instance tests', () => {
 
     simulation.initialTime = Number.NEGATIVE_INFINITY;
     simulation.outputStartTime = 0.0;
-    simulation.outputEndTime = 50.0;
+    simulation.outputEndTime = FIFTY;
 
     instance = document.instantiate();
 
@@ -1978,8 +2022,8 @@ test.describe('Sed instance tests', () => {
     // Valid times, but then made invalid after instantiation.
 
     simulation.outputStartTime = 0.0;
-    simulation.outputEndTime = 50.0;
-    simulation.numberOfSteps = 50;
+    simulation.outputEndTime = FIFTY;
+    simulation.numberOfSteps = FIFTY;
 
     instance = document.instantiate();
 
@@ -1988,17 +2032,17 @@ test.describe('Sed instance tests', () => {
     assert.strictEqual(instance.hasIssues, false);
     assert.strictEqual(instance.progress, 1.0);
 
-    simulation.outputStartTime = 5.0;
-    simulation.outputEndTime = 5.0;
+    simulation.outputStartTime = FIVE;
+    simulation.outputEndTime = FIVE;
 
     assert.strictEqual(instance.run(), 0.0);
-    assertIssues(loc, instance, outputEndTimeExpectedIssues);
+    assertIssues(loc, instance, OUTPUT_END_TIME_EXPECTED_ISSUES);
     assert.strictEqual(instance.progress, 0.0);
 
     // Valid times again.
 
     simulation.outputStartTime = 0.0;
-    simulation.outputEndTime = 50.0;
+    simulation.outputEndTime = FIFTY;
 
     assert.ok(instance.run() > 0.0);
     assert.strictEqual(instance.hasIssues, false);
@@ -2027,8 +2071,8 @@ test.describe('Sed instance tests', () => {
     instance.run();
 
     assert.strictEqual(instance.hasIssues, false);
-    assert.strictEqual(voi.byteOffset, instanceTask.voi.byteOffset);
-    assert.strictEqual(state.byteOffset, instanceTask.state(0).byteOffset);
+    assert.strictEqual(instanceTask.voi.byteOffset, voi.byteOffset);
+    assert.strictEqual(instanceTask.state(0).byteOffset, state.byteOffset);
     assert.strictEqual(voi[voi.length - 1], instanceTask.voi[voi.length - 1]);
     assert.strictEqual(state[state.length - 1], instanceTask.state(0)[state.length - 1]);
   });
@@ -2042,13 +2086,17 @@ test.describe('Sed instance tests', () => {
 
     file.setContents(utils.fileContents(file.path));
 
-    const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const INITIAL_TIME = -1.0;
+    const OUTPUT_END_TIME = 0.0;
+    const NUMBER_OF_STEPS = 49;
 
-    simulation.initialTime = -1.0;
-    simulation.outputStartTime = -1.0;
-    simulation.outputEndTime = 0.0;
-    simulation.numberOfSteps = 49;
+    const document = new loc.SedDocument(file);
+    const simulation = document.simulations[0];
+
+    simulation.initialTime = INITIAL_TIME;
+    simulation.outputStartTime = INITIAL_TIME;
+    simulation.outputEndTime = OUTPUT_END_TIME;
+    simulation.numberOfSteps = NUMBER_OF_STEPS;
 
     const instance = document.instantiate();
 
@@ -2061,12 +2109,19 @@ test.describe('Sed instance tests', () => {
 
     const voi = instance.tasks[0].voi;
 
-    assert.strictEqual(voi.length, 50);
-    assert.strictEqual(voi[0], -1.0);
-    assert.strictEqual(voi[voi.length - 1], 0.0);
+    assert.strictEqual(voi.length, NUMBER_OF_STEPS + 1);
+    assert.strictEqual(voi[0], INITIAL_TIME);
+    assert.strictEqual(voi[voi.length - 1], OUTPUT_END_TIME);
   });
 
   test('NLA model', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/nla.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -2080,12 +2135,7 @@ test.describe('Sed instance tests', () => {
 
     let instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
 
     kinsol.linearSolver = loc.SolverKinsol.LinearSolver.DENSE;
 
@@ -2095,6 +2145,13 @@ test.describe('Sed instance tests', () => {
   });
 
   test('NLA model with no NLA solver', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an NLA solver but none is provided."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/nla.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -2105,15 +2162,23 @@ test.describe('Sed instance tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an NLA solver but none is provided."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('DAE model', () => {
+    const EXPECTED_INSTANTIATION_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.'
+      ]
+    ];
+    const EXPECTED_RUN_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/dae.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -2127,21 +2192,11 @@ test.describe('Sed instance tests', () => {
 
     let instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_INSTANTIATION_ISSUES);
 
     instance.run();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_RUN_ISSUES);
 
     kinsol.linearSolver = loc.SolverKinsol.LinearSolver.DENSE;
 
@@ -2153,6 +2208,17 @@ test.describe('Sed instance tests', () => {
   });
 
   test('DAE model with no ODE or NLA solver', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an ODE solver but none is provided."
+      ],
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an NLA solver but none is provided."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/dae.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -2165,7 +2231,15 @@ test.describe('Sed instance tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('DAE model with non-uniform time course simulation', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which (currently) requires a uniform time course simulation."
+      ],
       [
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an ODE solver but none is provided."
@@ -2174,10 +2248,8 @@ test.describe('Sed instance tests', () => {
         loc.Issue.Type.ERROR,
         "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an NLA solver but none is provided."
       ]
-    ]);
-  });
+    ];
 
-  test('DAE model with non-uniform time course simulation', () => {
     const file = new loc.File(utils.resourcePath('api/sed/dae.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -2193,32 +2265,25 @@ test.describe('Sed instance tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which (currently) requires a uniform time course simulation."
-      ],
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an ODE solver but none is provided."
-      ],
-      [
-        loc.Issue.Type.ERROR,
-        "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an NLA solver but none is provided."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('DAE model with failing ODE solver', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'Task | CVODE: at t = 1.08537561647883e-09, mxstep steps taken before reaching tout.']
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/dae.cellml'));
 
     file.setContents(utils.fileContents(file.path));
+
+    const NOK_MAXIMUM_NUMBER_OF_STEPS = 1;
 
     const document = new loc.SedDocument(file);
     const simulation = document.simulations[0];
     const cvode = simulation.odeSolver;
 
-    cvode.maximumNumberOfSteps = 1;
+    cvode.maximumNumberOfSteps = NOK_MAXIMUM_NUMBER_OF_STEPS;
 
     const instance = document.instantiate();
 
@@ -2226,9 +2291,7 @@ test.describe('Sed instance tests', () => {
 
     instance.run();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'Task | CVODE: at t = 1.08537561647883e-09, mxstep steps taken before reaching tout.']
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('OMEX file', () => {
@@ -2396,24 +2459,30 @@ test.describe('Sed instance tests', () => {
     assert.strictEqual(instance.hasIssues, false);
     assert.strictEqual(instance.progress, 1.0);
 
+    const VOI_SIZE = 50001;
+    const VOI_START = 0.0;
+    const VOI_END = 50.0;
+
     const instanceTask = instance.tasks[0];
     const voi = instanceTask.voi;
 
-    assert.strictEqual(voi.length, 50001);
-    assert.strictEqual(voi[0], 0.0);
-    assert.strictEqual(voi[50000], 50.0);
+    assert.strictEqual(voi.length, VOI_SIZE);
+    assert.strictEqual(voi[0], VOI_START);
+    assert.strictEqual(voi[voi.length - 1], VOI_END);
+
+    const INITIAL_VALUE = 1.0;
 
     const x = instanceTask.state(0);
     const y = instanceTask.state(1);
     const z = instanceTask.state(2);
 
-    assert.strictEqual(x.length, 50001);
-    assert.strictEqual(y.length, 50001);
-    assert.strictEqual(z.length, 50001);
+    assert.strictEqual(x.length, VOI_SIZE);
+    assert.strictEqual(y.length, VOI_SIZE);
+    assert.strictEqual(z.length, VOI_SIZE);
 
-    assert.notStrictEqual(x[0], 1.0);
-    assert.notStrictEqual(y[0], 1.0);
-    assert.notStrictEqual(z[0], 1.0);
+    assert.notStrictEqual(x[0], INITIAL_VALUE);
+    assert.notStrictEqual(y[0], INITIAL_VALUE);
+    assert.notStrictEqual(z[0], INITIAL_VALUE);
   });
 
   test('Simulation with initial time failing', () => {

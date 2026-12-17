@@ -33,11 +33,12 @@ emscripten::val toUint8Array(const libOpenCOR::UnsignedChars &pContents)
     //       src/CMakeLists.txt). By performing the copy entirely within a single EM_ASM() block, HEAPU8 is fetched and
     //       used atomically.
 
+    // clang-format off
     return emscripten::val::take_ownership(static_cast<emscripten::EM_VAL>(EM_ASM_PTR({
         let jsArray = new Uint8Array(HEAPU8.subarray($0, $0 + $1));
 
         return Emval.toHandle(jsArray);
-    }, pContents.data(), size)));
+    }, pContents.data(), size))); // clang-format on
 }
 
 libOpenCOR::UnsignedChars fromUint8Array(const emscripten::val &pContents)
@@ -53,9 +54,10 @@ libOpenCOR::UnsignedChars fromUint8Array(const emscripten::val &pContents)
     libOpenCOR::UnsignedChars res(length);
 
     if (length > 0) {
+        // clang-format off
         EM_ASM({
             HEAPU8.set(Emval.toValue($0).subarray(0, $2), $1);
-        }, pContents.as_handle(), res.data(), length);
+        }, pContents.as_handle(), res.data(), length); // clang-format on
     }
 
     return res;

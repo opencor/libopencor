@@ -29,6 +29,13 @@ test.describe('Solver KINSOL tests', () => {
   });
 
   test('Maximum number of iterations value with invalid number', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the maximum number of iterations cannot be equal to 0. It must be greater than 0.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/nla1.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -41,15 +48,17 @@ test.describe('Solver KINSOL tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the maximum number of iterations cannot be equal to 0. It must be greater than 0.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Banded linear solver and upper half-bandwidth value with number too small', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 2.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/nla2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -63,15 +72,17 @@ test.describe('Solver KINSOL tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 2.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Banded linear solver and upper half-bandwidth value with number too big', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to 1. It must be between 0 and 0.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/nla1.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -85,15 +96,17 @@ test.describe('Solver KINSOL tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the upper half-bandwidth cannot be equal to 1. It must be between 0 and 0.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Banded linear solver and lower half-bandwidth value with number too small', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the lower half-bandwidth cannot be equal to -1. It must be between 0 and 2.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/nla2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -107,15 +120,17 @@ test.describe('Solver KINSOL tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the lower half-bandwidth cannot be equal to -1. It must be between 0 and 2.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Banded linear solver and lower half-bandwidth value with number too big', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the lower half-bandwidth cannot be equal to 1. It must be between 0 and 0.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/nla1.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -129,35 +144,32 @@ test.describe('Solver KINSOL tests', () => {
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the lower half-bandwidth cannot be equal to 1. It must be between 0 and 0.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
-  function assertNla1Solution(instanceTask) {
+  const ABS_TOL = 1e-5;
+
+  function expectNla1Solution(instanceTask) {
     assert.strictEqual(instanceTask.stateCount, 0);
     assert.strictEqual(instanceTask.rateCount, 0);
     assert.strictEqual(instanceTask.constantCount, 0);
     assert.strictEqual(instanceTask.computedConstantCount, 0);
     assert.strictEqual(instanceTask.algebraicVariableCount, 2);
 
-    assertValue(instanceTask.algebraicVariable(0)[0], 3.0, 5);
-    assertValue(instanceTask.algebraicVariable(1)[0], 7.0, 5);
+    assertValue(instanceTask.algebraicVariable(0)[0], 3.0, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(1)[0], 7.0, ABS_TOL);
   }
 
-  function assertNla2Solution(instanceTask) {
+  function expectNla2Solution(instanceTask) {
     assert.strictEqual(instanceTask.stateCount, 0);
     assert.strictEqual(instanceTask.rateCount, 0);
     assert.strictEqual(instanceTask.constantCount, 0);
     assert.strictEqual(instanceTask.computedConstantCount, 0);
     assert.strictEqual(instanceTask.algebraicVariableCount, 3);
 
-    assertValue(instanceTask.algebraicVariable(0)[0], 7.0, 5);
-    assertValue(instanceTask.algebraicVariable(1)[0], -5.0, 5);
-    assertValue(instanceTask.algebraicVariable(2)[0], 3.0, 5);
+    assertValue(instanceTask.algebraicVariable(0)[0], 7.0, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(1)[0], -5.0, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(2)[0], 3.0, ABS_TOL);
   }
 
   test('Solve', () => {
@@ -170,7 +182,7 @@ test.describe('Solver KINSOL tests', () => {
 
     instance.run();
 
-    assertNla1Solution(instance.tasks[0]);
+    expectNla1Solution(instance.tasks[0]);
   });
 
   test('Solve with banded linear solver', () => {
@@ -190,7 +202,7 @@ test.describe('Solver KINSOL tests', () => {
 
     instance.run();
 
-    assertNla2Solution(instance.tasks[0]);
+    expectNla2Solution(instance.tasks[0]);
   });
 
   test('Solve with GMRES linear solver', () => {
@@ -208,7 +220,7 @@ test.describe('Solver KINSOL tests', () => {
 
     instance.run();
 
-    assertNla1Solution(instance.tasks[0]);
+    expectNla1Solution(instance.tasks[0]);
   });
 
   test('Solve with BiCGStab linear solver', () => {
@@ -226,7 +238,7 @@ test.describe('Solver KINSOL tests', () => {
 
     instance.run();
 
-    assertNla2Solution(instance.tasks[0]);
+    expectNla2Solution(instance.tasks[0]);
   });
 
   test('Solve with TFQMR linear solver', () => {
@@ -244,7 +256,7 @@ test.describe('Solver KINSOL tests', () => {
 
     instance.run();
 
-    assertNla1Solution(instance.tasks[0]);
+    expectNla1Solution(instance.tasks[0]);
   });
 
   test('Solve with different system sizes', () => {
@@ -265,10 +277,10 @@ test.describe('Solver KINSOL tests', () => {
     assert.strictEqual(instanceTask.computedConstantCount, 0);
     assert.strictEqual(instanceTask.algebraicVariableCount, 5);
 
-    assertValue(instanceTask.algebraicVariable(0)[0], 1.0, 5);
-    assertValue(instanceTask.algebraicVariable(1)[0], 2.0, 5);
-    assertValue(instanceTask.algebraicVariable(2)[0], 7.0, 5);
-    assertValue(instanceTask.algebraicVariable(3)[0], -5.0, 5);
-    assertValue(instanceTask.algebraicVariable(4)[0], 3.0, 5);
+    assertValue(instanceTask.algebraicVariable(0)[0], 1.0, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(1)[0], 2.0, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(2)[0], 7.0, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(3)[0], -5.0, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(4)[0], 3.0, ABS_TOL);
   });
 });

@@ -322,14 +322,17 @@ double f12(double a, double b, double c) { return a+b+c; }
          }},
         {"f9", [](double a, double b, double c) {
              const volatile double x {a * b};
+
              return x + c;
          }},
         {"f10", [](double a, double b, double c) {
              const volatile double x {-(a * b)};
+
              return x + c;
          }},
         {"f11", [](double a, double b, double c) {
              const volatile double x {a * b};
+
              return -x + c;
          }},
         {"f12", [](double a, double b, double c) {

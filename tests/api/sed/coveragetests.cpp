@@ -23,13 +23,13 @@ limitations under the License.
 
 TEST(CoverageSedTest, initialise)
 {
-    static const std::string expectedSerialisation {R"(<?xml version="1.0" encoding="UTF-8"?>
+    static const std::string EXPECTED_SERIALISATION {R"(<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4"/>
 )"};
 
     auto document {libOpenCOR::SedDocument::create()};
 
-    EXPECT_EQ(document->serialise(), expectedSerialisation);
+    EXPECT_EQ(document->serialise(), EXPECTED_SERIALISATION);
 }
 
 TEST(CoverageSedTest, models)
@@ -514,11 +514,11 @@ TEST(CoverageSedTest, sedChangeAttribute)
 
 TEST(CoverageSedTest, sedOneStep)
 {
+    static const auto STEP {1.23};
+
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
     auto simulation {libOpenCOR::SedOneStep::create(document)};
-
-    static const auto STEP {1.23};
 
     EXPECT_EQ(simulation->step(), 1.0);
 
@@ -658,12 +658,15 @@ TEST(CoverageSedTest, sedDocument)
     // Note: the three following URLs use http rather than https to help with coverage testing.
 
     auto file {libOpenCOR::File::create("http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.cellml")};
+
     libOpenCOR::SedDocument::create(file);
 
     file = libOpenCOR::File::create("http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.sedml");
+
     libOpenCOR::SedDocument::create(file);
 
     file = libOpenCOR::File::create("http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.omex");
+
     libOpenCOR::SedDocument::create(file);
 }
 

@@ -29,6 +29,14 @@ test.describe('Solver Fourth-Order Runge-Kutta tests', () => {
   });
 
   test('Step value with invalid number', () => {
+    const STEP = 0.0;
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | Fourth-order Runge-Kutta: the step cannot be equal to 0. It must be greater than 0.'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -37,21 +45,32 @@ test.describe('Solver Fourth-Order Runge-Kutta tests', () => {
     const simulation = document.simulations[0];
     const solver = new loc.SolverFourthOrderRungeKutta();
 
-    solver.step = 0.0;
+    solver.step = STEP;
 
     simulation.odeSolver = solver;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | Fourth-order Runge-Kutta: the step cannot be equal to 0. It must be greater than 0.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Solve', () => {
+    const STEP = 0.0123;
+    const STATE_VALUES = [-63.821233, 0.134844, 0.984267, 0.741105];
+    const STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [49.702732, -0.127922, -0.051225, 0.098266];
+    const RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, -15.96247, -823.402257, 789.661995, 3.963806, 0.115402, 0.002879, 0.967141, 0.540698, 0.056292
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.00001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -60,31 +79,44 @@ test.describe('Solver Fourth-Order Runge-Kutta tests', () => {
     const simulation = document.simulations[0];
     const solver = new loc.SolverFourthOrderRungeKutta();
 
-    solver.step = 0.0123;
+    solver.step = STEP;
 
     simulation.odeSolver = solver;
 
     odeModel.run(
       document,
-      [-63.821233121797334, 0.13484386454832029, 0.9842671578347936, 0.7411048872918694],
-      [7, 7, 7, 7],
-      [49.702731788195074, -0.12792228908800213, -0.051224913686711004, 0.09826609124379636],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.9624699365392, -823.4022571720553, 789.6619953203995, 3.9638055464297928, 0.11540244924165802,
-        0.002878972863622386, 0.9671411492217459, 0.540698489075857, 0.05629176887371371
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with several steps per output point', () => {
     // Note: the output interval is 0.001, hence our step means that we have several steps per output point.
 
+    const STEP = 0.00023;
+    const STATE_VALUES = [-63.877006, 0.134985, 0.984324, 0.740991];
+    const STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [49.717088, -0.12809, -0.051025, 0.098505];
+    const RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, -15.979202, -823.500731, 789.762845, 3.969036, 0.115045, 0.002871, 0.967318, 0.541245, 0.056253
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.00001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -93,25 +125,22 @@ test.describe('Solver Fourth-Order Runge-Kutta tests', () => {
     const simulation = document.simulations[0];
     const solver = new loc.SolverFourthOrderRungeKutta();
 
-    solver.step = 0.00023;
+    solver.step = STEP;
 
     simulation.odeSolver = solver;
 
     odeModel.run(
       document,
-      [-63.877005962008575, 0.1349846360910032, 0.9843244598029772, 0.7409908167381015],
-      [7, 7, 7, 7],
-      [49.717088373085595, -0.12808963797656314, -0.051025251075106234, 0.0985047823162028],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0.0, -15.979201788602571, -823.5007314934002, 789.7628449089171, 3.9690357121931417, 0.11504542917451763,
-        0.002870955622750495, 0.9673179295109868, 0.5412448884626809, 0.056252538152474815
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 });

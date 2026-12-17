@@ -23,7 +23,7 @@ import { assertIssues } from './utils.js';
 
 const loc = await libOpenCOR();
 
-const expectedUnknownFileIssues = [
+const EXPECTED_UNKNOWN_FILE_ISSUES = [
   [loc.Issue.Type.ERROR, 'The file is not a CellML file, a SED-ML file, or an OMEX file.']
 ];
 
@@ -48,7 +48,7 @@ test.describe('File type tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('SBML file', () => {
@@ -57,7 +57,7 @@ test.describe('File type tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('Error SED-ML file', () => {
@@ -126,7 +126,7 @@ test.describe('File type tests', () => {
     file.setContents(utils.fileContents(filePath));
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('CellML virtual file', () => {

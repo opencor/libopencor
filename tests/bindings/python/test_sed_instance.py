@@ -21,7 +21,7 @@ from utils import assert_issues
 
 
 def test_no_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "The simulation experiment description does not contain any tasks to run.",
@@ -31,17 +31,17 @@ def test_no_file():
     document = loc.SedDocument()
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
     assert instance.progress == 0.0
 
     # Make sure that the issues are still present after "running" the instance.
 
     assert instance.run() == 0.0
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_empty_model():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Model: the CellML file is empty.",
@@ -52,11 +52,11 @@ def test_empty_model():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_cellml_file_with_invalid_imports():
-    importer_error_start = "Task | Model | CellML | Importer: "
+    IMPORTER_ERROR_START = "Task | Model | CellML | Importer: "
 
     file = loc.File(
         utils.resource_path("support/cellml/model_with_invalid_imports.cellml")
@@ -65,12 +65,16 @@ def test_cellml_file_with_invalid_imports():
     instance = document.instantiate()
 
     assert instance.issue_count == 1
-    assert instance.issues[0].type == loc.Issue.Type.Error
-    assert instance.issues[0].description.startswith(importer_error_start)
+    assert instance.issue(0).type == loc.Issue.Type.Error
+    assert instance.issue(0).description.startswith(IMPORTER_ERROR_START)
 
 
 def test_cellml_file_with_imports():
-    # Note: the model is such that dx/dt = -x with x(0) = 1, i.e. x(t) = exp(-t).
+    # Note #1: the model is such that dx/dt = -x with x(0) = 1, i.e. x(t) = exp(-t).
+    # Note #2: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so
+    #          an imported file is never retrieved.
+
+    ABS_TOL = 1e-5
 
     file = loc.File(
         utils.resource_path("support/cellml/model_with_nested_imports/model.cellml")
@@ -91,7 +95,7 @@ def test_cellml_file_with_imports():
     assert len(voi) > 1
 
     for i in range(len(voi)):
-        assert math.isclose(state[i], math.exp(-voi[i]), abs_tol=1e-5)
+        assert math.isclose(state[i], math.exp(-voi[i]), abs_tol=ABS_TOL)
 
 
 def test_cellml_file_with_in_memory_imports():
@@ -99,11 +103,14 @@ def test_cellml_file_with_in_memory_imports():
     # Note #2: the imported files are only available in memory, so they must be available before the contents of the
     #          importing file are set.
 
-    base_url = "https://example.com/model_with_nested_imports/"
+    ABS_TOL = 1e-5
+    BASE_URL = "https://example.com/model_with_nested_imports/"
+    FILE_NAMES = ["units.cellml", "components/component.cellml", "model.cellml"]
+
     files = []
 
-    for file_name in ["units.cellml", "components/component.cellml", "model.cellml"]:
-        file = loc.File(base_url + file_name, False)
+    for file_name in FILE_NAMES:
+        file = loc.File(BASE_URL + file_name, False)
 
         file.contents = utils.text_to_list(
             utils.text_file_contents(
@@ -131,11 +138,13 @@ def test_cellml_file_with_in_memory_imports():
     assert len(voi) > 1
 
     for i in range(len(voi)):
-        assert math.isclose(state[i], math.exp(-voi[i]), abs_tol=1e-5)
+        assert math.isclose(state[i], math.exp(-voi[i]), abs_tol=ABS_TOL)
 
 
 def test_omex_file_with_cellml_file_with_imports():
     # Note: the model is such that dx/dt = -x with x(0) = 1, i.e. x(t) = exp(-t).
+
+    ABS_TOL = 1e-5
 
     file = loc.File(utils.resource_path("support/omex/model_with_nested_imports.omex"))
     document = loc.SedDocument(file)
@@ -154,7 +163,7 @@ def test_omex_file_with_cellml_file_with_imports():
     assert len(voi) > 1
 
     for i in range(len(voi)):
-        assert math.isclose(state[i], math.exp(-voi[i]), abs_tol=1e-5)
+        assert math.isclose(state[i], math.exp(-voi[i]), abs_tol=ABS_TOL)
 
 
 def test_hh52_with_imports():
@@ -196,7 +205,7 @@ def test_hh52_with_imports():
 
 
 def test_invalid_cellml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Model: the CellML file is invalid.",
@@ -211,14 +220,14 @@ def test_invalid_cellml_file():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_cellml_file_with_units_prefix_out_of_range():
     # Note: libCellML handles such a units prefix by catching the std::out_of_range exception thrown by std::stoi(), so
     #       this checks that exceptions can be caught everywhere in libOpenCOR, including in our third-party libraries.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Model: the CellML file is invalid.",
@@ -233,11 +242,11 @@ def test_cellml_file_with_units_prefix_out_of_range():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_overconstrained_cellml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Model: the CellML file is overconstrained.",
@@ -252,11 +261,11 @@ def test_overconstrained_cellml_file():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_underconstrained_cellml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Model: the CellML file is underconstrained.",
@@ -271,11 +280,11 @@ def test_underconstrained_cellml_file():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_unsuitably_constrained_cellml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Model: the CellML file is unsuitably constrained.",
@@ -294,10 +303,10 @@ def test_unsuitably_constrained_cellml_file():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
-def run_algebraic_model():
+def test_algebraic_model():
     file = loc.File(utils.resource_path("api/sed/algebraic.cellml"))
     document = loc.SedDocument(file)
     instance = document.instantiate()
@@ -305,10 +314,6 @@ def run_algebraic_model():
     instance.run()
 
     assert not instance.has_issues
-
-
-def test_algebraic_model():
-    run_algebraic_model()
 
 
 def test_asynchronous_run_without_active_run():
@@ -622,8 +627,8 @@ def test_stop_run_before_output_start_time():
     assert instance.progress == 0.0
     assert not instance.has_issues
     assert (
-        voi.__array_interface__["data"][0]
-        == instance_task.voi.__array_interface__["data"][0]
+        instance_task.voi.__array_interface__["data"][0]
+        == voi.__array_interface__["data"][0]
     )
 
     def all_nan(values):
@@ -648,6 +653,7 @@ def test_stop_run_before_output_start_time():
 def test_pause_run_and_resume_run():
     SIMULATION_PROPERTY = 1000000
     WAIT_ITERATIONS = 60000
+    PAUSE_SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -668,7 +674,7 @@ def test_pause_run_and_resume_run():
 
     instance.pause_run()
 
-    time.sleep(0.05)
+    time.sleep(PAUSE_SLEEP)
 
     instance.resume_run()
     instance.stop_run()
@@ -699,6 +705,7 @@ def test_pause_run_and_resume_run_when_not_running():
 def test_pause_run_then_stop_run():
     SIMULATION_PROPERTY = 1000000
     WAIT_ITERATIONS = 60000
+    PAUSE_SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -719,7 +726,7 @@ def test_pause_run_then_stop_run():
 
     instance.pause_run()
 
-    time.sleep(0.05)
+    time.sleep(PAUSE_SLEEP)
 
     instance.stop_run()
 
@@ -741,6 +748,7 @@ def test_delete_paused_instance():
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
     simulation = document.simulations[0]
+
     simulation.number_of_steps = SIMULATION_PROPERTY
     simulation.output_end_time = float(SIMULATION_PROPERTY)
 
@@ -767,15 +775,16 @@ def test_delete_paused_instance():
 
 
 def test_pause_run_and_resume_run_with_natural_completion():
-    moderate_step_count = 50000
+    MODERATE_STEP_COUNT = 50000
     WAIT_ITERATIONS = 60000
+    PAUSE_SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
     simulation = document.simulations[0]
 
-    simulation.number_of_steps = moderate_step_count
-    simulation.output_end_time = float(moderate_step_count)
+    simulation.number_of_steps = MODERATE_STEP_COUNT
+    simulation.output_end_time = float(MODERATE_STEP_COUNT)
 
     instance = document.instantiate()
 
@@ -789,7 +798,7 @@ def test_pause_run_and_resume_run_with_natural_completion():
 
     instance.pause_run()
 
-    time.sleep(0.05)
+    time.sleep(PAUSE_SLEEP)
 
     instance.resume_run()
 
@@ -838,7 +847,8 @@ def test_delay():
 
     instance.delay = math.inf
 
-    assert 0.0 < instance.delay < math.inf
+    assert instance.delay > 0.0
+    assert instance.delay < math.inf
 
 
 def test_fractional_delay_slows_down_run():
@@ -857,7 +867,7 @@ def test_fractional_delay_slows_down_run():
     instance.delay = DELAY
 
     # Each output point, but our initial one, is made available at least DELAY milliseconds after the previous one (on
-    # average), so our run must take at least STEP_COUNT * DELAY milliseconds.
+    # average, see SedInstance::setDelay()), so our run must take at least STEP_COUNT * DELAY milliseconds.
 
     run_start = time.perf_counter()
 
@@ -877,6 +887,7 @@ def test_delay_slows_down_run():
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
     simulation = document.simulations[0]
+
     simulation.number_of_steps = STEP_COUNT
     simulation.output_end_time = float(STEP_COUNT)
 
@@ -904,6 +915,7 @@ def test_delay_slows_down_run():
 def test_delay_interrupted_by_stop_run():
     LONG_DELAY = 3600000
     WAIT_ITERATIONS = 60000
+    SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -915,7 +927,7 @@ def test_delay_interrupted_by_stop_run():
 
     # Give our run time to compute its first output point and start waiting for our delay before stopping it.
 
-    time.sleep(0.05)
+    time.sleep(SLEEP)
 
     instance.stop_run()
 
@@ -933,6 +945,7 @@ def test_delay_interrupted_by_stop_run():
 def test_delay_removed_while_running():
     LONG_DELAY = 3600000
     WAIT_ITERATIONS = 60000
+    SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -944,7 +957,7 @@ def test_delay_removed_while_running():
 
     # Give our run time to compute its first output point and start waiting for our delay before removing it.
 
-    time.sleep(0.05)
+    time.sleep(SLEEP)
 
     assert instance.progress == 0.0
 
@@ -965,6 +978,7 @@ def test_delay_set_while_running():
     SIMULATION_PROPERTY = 1000000
     LONG_DELAY = 3600000
     WAIT_ITERATIONS = 60000
+    SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -988,7 +1002,7 @@ def test_delay_set_while_running():
 
     instance.pause_run()
 
-    time.sleep(0.05)
+    time.sleep(SLEEP)
 
     paused_progress = instance.progress
 
@@ -1005,7 +1019,7 @@ def test_delay_set_while_running():
 
     assert delayed_progress > paused_progress
 
-    time.sleep(0.05)
+    time.sleep(SLEEP)
 
     assert instance.status == loc.SedInstance.Status.Running
     assert instance.progress == delayed_progress
@@ -1025,6 +1039,7 @@ def test_delay_set_while_running():
 def test_delay_suspended_by_pause_run():
     DELAY = 600
     WAIT_ITERATIONS = 60000
+    SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -1039,7 +1054,7 @@ def test_delay_suspended_by_pause_run():
     # Pause our run while it waits for our delay and remain paused for longer than our delay, and check that our first
     # output point is not made available while we are paused.
 
-    time.sleep(0.05)
+    time.sleep(SLEEP)
 
     pause_start = time.perf_counter()
 
@@ -1088,6 +1103,7 @@ def test_delay_suspended_by_pause_run():
 def test_delay_paused_then_stopped():
     LONG_DELAY = 3600000
     WAIT_ITERATIONS = 60000
+    SLEEP = 0.05
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -1099,12 +1115,12 @@ def test_delay_paused_then_stopped():
 
     # Pause our run while it waits for our delay, remove our delay (which must not resume our run), and then stop it.
 
-    time.sleep(0.05)
+    time.sleep(SLEEP)
 
     instance.pause_run()
     instance.delay = 0
 
-    time.sleep(0.05)
+    time.sleep(SLEEP)
 
     assert instance.status == loc.SedInstance.Status.Paused
     assert instance.progress == 0.0
@@ -1214,38 +1230,6 @@ def test_start_run_after_previous_run_completed():
     assert not instance.has_issues
 
 
-def run_ode_model():
-    expected_issues = [
-        [
-            loc.Issue.Type.Error,
-            "Task | CVODE: at t = 0.00140013827899996, mxstep steps taken before reaching tout.",
-        ],
-    ]
-
-    file = loc.File(utils.resource_path("cellml_2.cellml"))
-    document = loc.SedDocument(file)
-    simulation = document.simulations[0]
-    cvode = simulation.ode_solver
-
-    cvode.maximum_number_of_steps = 10
-
-    instance = document.instantiate()
-
-    assert not instance.has_issues
-
-    instance.run()
-
-    assert_issues(instance, expected_issues)
-
-    cvode.maximum_number_of_steps = 500
-
-    instance = document.instantiate()
-
-    instance.run()
-
-    assert not instance.has_issues
-
-
 def test_results_allocated_when_starting_run():
     # Note: the results of a task must be (re)allocated before start_run() returns, so that they can be safely retrieved
     #       while the task is being run (e.g., to plot them progressively).
@@ -1297,12 +1281,12 @@ def test_results_allocated_when_starting_run():
     assert not instance.has_issues
     assert instance.progress == 1.0
     assert (
-        voi.__array_interface__["data"][0]
-        == instance_task.voi.__array_interface__["data"][0]
+        instance_task.voi.__array_interface__["data"][0]
+        == voi.__array_interface__["data"][0]
     )
     assert (
-        state.__array_interface__["data"][0]
-        == instance_task.state(0).__array_interface__["data"][0]
+        instance_task.state(0).__array_interface__["data"][0]
+        == state.__array_interface__["data"][0]
     )
     assert voi[-1] == simulation.output_end_time
     assert not math.isnan(state[-1])
@@ -1311,6 +1295,8 @@ def test_results_allocated_when_starting_run():
 def test_simulation_settings_used_when_starting_run():
     # Note: the simulation settings used by a run are those in effect when the run is started, even if they get changed
     #       while the run is in progress.
+
+    FACTOR = 2
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -1321,8 +1307,8 @@ def test_simulation_settings_used_when_starting_run():
 
     assert instance.start_run() is True
 
-    simulation.output_end_time = 2.0 * output_end_time
-    simulation.number_of_steps = 2 * number_of_steps
+    simulation.output_end_time = FACTOR * output_end_time
+    simulation.number_of_steps = FACTOR * number_of_steps
 
     assert instance.wait_for_run() > 0.0
     assert not instance.has_issues
@@ -1338,8 +1324,8 @@ def test_simulation_settings_used_when_starting_run():
     assert instance.run() > 0.0
     assert not instance.has_issues
 
-    assert len(instance_task.voi) == 2 * number_of_steps + 1
-    assert instance_task.voi[-1] == 2.0 * output_end_time
+    assert len(instance_task.voi) == FACTOR * number_of_steps + 1
+    assert instance_task.voi[-1] == FACTOR * output_end_time
 
 
 def test_model_changes_used_when_starting_run():
@@ -1425,19 +1411,19 @@ def test_model_changes_that_cannot_be_applied():
     # Note: model changes that cannot be applied are reported and ignored, but they don't prevent an instance from being
     #       run, whether they are present when the instance is created or added afterwards.
 
-    expected_instantiation_issues = [
+    EXPECTED_INSTANTIATION_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "Task instance | Change attribute: the variable 'unknown' in component 'main' could not be found and therefore could not be changed.",
         ],
     ]
-    expected_run_issues = [
+    EXPECTED_RUN_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "Task | Change attribute: the variable 'unknown' in component 'main' could not be found and therefore could not be changed.",
         ],
     ]
-    expected_other_run_issues = [
+    EXPECTED_OTHER_RUN_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "Task | Change attribute: the computed constant 'cc' in component 'main' cannot be changed. Only state variables and constants can be changed.",
@@ -1455,10 +1441,10 @@ def test_model_changes_that_cannot_be_applied():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_instantiation_issues)
+    assert_issues(instance, EXPECTED_INSTANTIATION_ISSUES)
 
     assert instance.run() > 0.0
-    assert_issues(instance, expected_run_issues)
+    assert_issues(instance, EXPECTED_RUN_ISSUES)
 
     instance_task = instance.tasks[0]
 
@@ -1479,7 +1465,7 @@ def test_model_changes_that_cannot_be_applied():
     model.add_change(loc.SedChangeAttribute("main", "cc", "9.0"))
 
     assert instance.run() > 0.0
-    assert_issues(instance, expected_other_run_issues)
+    assert_issues(instance, EXPECTED_OTHER_RUN_ISSUES)
 
     assert instance_task.state(0)[0] == 5.0
 
@@ -1498,13 +1484,13 @@ def test_initialisation_fixed_by_model_changes():
     #       run once it has been fixed (e.g., using some model changes), even if it was present when the instance was
     #       created.
 
-    expected_instantiation_issues = [
+    EXPECTED_INSTANTIATION_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values).",
         ],
     ]
-    expected_run_issues = [
+    EXPECTED_RUN_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values).",
@@ -1518,10 +1504,10 @@ def test_initialisation_fixed_by_model_changes():
     model = document.model(0)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_instantiation_issues)
+    assert_issues(instance, EXPECTED_INSTANTIATION_ISSUES)
 
     assert instance.run() == 0.0
-    assert_issues(instance, expected_run_issues)
+    assert_issues(instance, EXPECTED_RUN_ISSUES)
 
     # Adding some model changes that fix our NLA system and running our instance again should not report any issues.
 
@@ -1541,7 +1527,7 @@ def test_initialisation_fixed_by_model_changes():
     model.remove_all_changes()
 
     assert instance.run() == 0.0
-    assert_issues(instance, expected_run_issues)
+    assert_issues(instance, EXPECTED_RUN_ISSUES)
 
 
 def test_run_while_asynchronous_run_in_progress():
@@ -1574,11 +1560,44 @@ def test_run_while_asynchronous_run_in_progress():
 
 
 def test_ode_model():
-    run_ode_model()
+    EXPECTED_ISSUES = [
+        [
+            loc.Issue.Type.Error,
+            "Task | CVODE: at t = 0.00140013827899996, mxstep steps taken before reaching tout.",
+        ],
+    ]
+
+    NOK_MAXIMUM_NUMBER_OF_STEPS = 10
+
+    file = loc.File(utils.resource_path("cellml_2.cellml"))
+    document = loc.SedDocument(file)
+    simulation = document.simulations[0]
+
+    cvode = simulation.ode_solver
+
+    cvode.maximum_number_of_steps = NOK_MAXIMUM_NUMBER_OF_STEPS
+
+    instance = document.instantiate()
+
+    assert not instance.has_issues
+
+    instance.run()
+
+    assert_issues(instance, EXPECTED_ISSUES)
+
+    OK_MAXIMUM_NUMBER_OF_STEPS = 500
+
+    cvode.maximum_number_of_steps = OK_MAXIMUM_NUMBER_OF_STEPS
+
+    instance = document.instantiate()
+
+    instance.run()
+
+    assert not instance.has_issues
 
 
 def test_ode_model_with_no_ode_solver():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an ODE solver but none is provided.",
@@ -1592,17 +1611,17 @@ def test_ode_model_with_no_ode_solver():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_ode_model_with_non_uniform_time_course_simulation():
-    one_step_expected_issues = [
+    ONE_STEP_EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which (currently) requires a uniform time course simulation.",
         ],
     ]
-    steady_state_expected_issues = [
+    STEADY_STATE_EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation2' is to be used with model 'model1' which (currently) requires a uniform time course simulation.",
@@ -1626,23 +1645,23 @@ def test_ode_model_with_non_uniform_time_course_simulation():
 
     instance = document.instantiate()
 
-    assert_issues(instance, one_step_expected_issues)
+    assert_issues(instance, ONE_STEP_EXPECTED_ISSUES)
 
     task.simulation = steady_state
 
     instance = document.instantiate()
 
-    assert_issues(instance, steady_state_expected_issues)
+    assert_issues(instance, STEADY_STATE_EXPECTED_ISSUES)
 
 
 def test_ode_model_with_invalid_number_of_steps():
-    zero_steps_expected_issues = [
+    ZERO_STEPS_EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires a strictly positive number of steps but 0 is provided.",
         ],
     ]
-    negative_steps_expected_issues = [
+    NEGATIVE_STEPS_EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires a strictly positive number of steps but -100 is provided.",
@@ -1657,20 +1676,20 @@ def test_ode_model_with_invalid_number_of_steps():
 
     instance = document.instantiate()
 
-    assert_issues(instance, zero_steps_expected_issues)
+    assert_issues(instance, ZERO_STEPS_EXPECTED_ISSUES)
 
     simulation.number_of_steps = -100
 
     instance = document.instantiate()
 
-    assert_issues(instance, negative_steps_expected_issues)
+    assert_issues(instance, NEGATIVE_STEPS_EXPECTED_ISSUES)
 
     # Running the instance should not do anything, but it should still leave it idle.
 
     assert instance.start_run() is True
     assert instance.wait_for_run() == 0.0
     assert instance.status == loc.SedInstance.Status.Idle
-    assert_issues(instance, negative_steps_expected_issues)
+    assert_issues(instance, NEGATIVE_STEPS_EXPECTED_ISSUES)
 
     # Make sure that the number of steps is not reported as invalid anymore once it has been fixed.
 
@@ -1690,7 +1709,7 @@ def test_ode_model_with_invalid_number_of_steps():
     simulation.number_of_steps = 0
 
     assert instance.run() == 0.0
-    assert_issues(instance, zero_steps_expected_issues)
+    assert_issues(instance, ZERO_STEPS_EXPECTED_ISSUES)
     assert len(instance_task.voi) == 1001
 
     simulation.number_of_steps = -100
@@ -1698,7 +1717,7 @@ def test_ode_model_with_invalid_number_of_steps():
     assert instance.start_run() is True
     assert instance.wait_for_run() == 0.0
     assert instance.status == loc.SedInstance.Status.Idle
-    assert_issues(instance, negative_steps_expected_issues)
+    assert_issues(instance, NEGATIVE_STEPS_EXPECTED_ISSUES)
     assert len(instance_task.voi) == 1001
 
     # Make sure that the instance can be run again once the number of steps has been fixed.
@@ -1711,19 +1730,19 @@ def test_ode_model_with_invalid_number_of_steps():
 
 
 def test_ode_model_with_invalid_times():
-    initial_time_expected_issues = [
+    INITIAL_TIME_EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires finite times such that initialTime <= outputStartTime < outputEndTime but 5, 0, and 50 are provided.",
         ],
     ]
-    output_end_time_expected_issues = [
+    OUTPUT_END_TIME_EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires finite times such that initialTime <= outputStartTime < outputEndTime but 0, 5, and 5 are provided.",
         ],
     ]
-    times_and_steps_expected_issues = [
+    TIMES_AND_STEPS_EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires finite times such that initialTime <= outputStartTime < outputEndTime but 0, 5, and 5 are provided.",
@@ -1734,29 +1753,32 @@ def test_ode_model_with_invalid_times():
         ],
     ]
 
+    FIVE = 5.0
+    FIFTY = 50.0
+
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
     simulation = document.simulations[0]
 
     # Initial time after the output start time.
 
-    simulation.initial_time = 5.0
+    simulation.initial_time = FIVE
     simulation.output_start_time = 0.0
-    simulation.output_end_time = 50.0
+    simulation.output_end_time = FIFTY
 
     instance = document.instantiate()
 
-    assert_issues(instance, initial_time_expected_issues)
+    assert_issues(instance, INITIAL_TIME_EXPECTED_ISSUES)
 
     # Output start time equal to the output end time.
 
     simulation.initial_time = 0.0
-    simulation.output_start_time = 5.0
-    simulation.output_end_time = 5.0
+    simulation.output_start_time = FIVE
+    simulation.output_end_time = FIVE
 
     instance = document.instantiate()
 
-    assert_issues(instance, output_end_time_expected_issues)
+    assert_issues(instance, OUTPUT_END_TIME_EXPECTED_ISSUES)
 
     # Both invalid times and an invalid number of steps.
 
@@ -1764,7 +1786,7 @@ def test_ode_model_with_invalid_times():
 
     instance = document.instantiate()
 
-    assert_issues(instance, times_and_steps_expected_issues)
+    assert_issues(instance, TIMES_AND_STEPS_EXPECTED_ISSUES)
 
     # Non-finite times.
 
@@ -1783,7 +1805,7 @@ def test_ode_model_with_invalid_times():
 
     simulation.initial_time = -math.inf
     simulation.output_start_time = 0.0
-    simulation.output_end_time = 50.0
+    simulation.output_end_time = FIFTY
 
     instance = document.instantiate()
 
@@ -1799,8 +1821,8 @@ def test_ode_model_with_invalid_times():
     # Valid times, but then made invalid after instantiation.
 
     simulation.output_start_time = 0.0
-    simulation.output_end_time = 50.0
-    simulation.number_of_steps = 50
+    simulation.output_end_time = FIFTY
+    simulation.number_of_steps = int(FIFTY)
 
     instance = document.instantiate()
 
@@ -1809,17 +1831,17 @@ def test_ode_model_with_invalid_times():
     assert not instance.has_issues
     assert instance.progress == 1.0
 
-    simulation.output_start_time = 5.0
-    simulation.output_end_time = 5.0
+    simulation.output_start_time = FIVE
+    simulation.output_end_time = FIVE
 
     assert instance.run() == 0.0
-    assert_issues(instance, output_end_time_expected_issues)
+    assert_issues(instance, OUTPUT_END_TIME_EXPECTED_ISSUES)
     assert instance.progress == 0.0
 
     # Valid times again.
 
     simulation.output_start_time = 0.0
-    simulation.output_end_time = 50.0
+    simulation.output_end_time = FIFTY
 
     assert instance.run() > 0.0
     assert not instance.has_issues
@@ -1846,12 +1868,12 @@ def test_ode_model_results_reused_when_run_again():
 
     assert not instance.has_issues
     assert (
-        voi.__array_interface__["data"][0]
-        == instance_task.voi.__array_interface__["data"][0]
+        instance_task.voi.__array_interface__["data"][0]
+        == voi.__array_interface__["data"][0]
     )
     assert (
-        state.__array_interface__["data"][0]
-        == instance_task.state(0).__array_interface__["data"][0]
+        instance_task.state(0).__array_interface__["data"][0]
+        == state.__array_interface__["data"][0]
     )
     assert voi[-1] == instance_task.voi[-1]
     assert state[-1] == instance_task.state(0)[-1]
@@ -1862,14 +1884,18 @@ def test_ode_model_with_rounding_error_on_output_end_time():
     #       computed as -1 + 49 * (1 / 49), which is not exactly 0 due to rounding errors. This used to result in an
     #       extra step being taken and its results being written past the end of our results arrays.
 
+    INITIAL_TIME = -1.0
+    OUTPUT_END_TIME = 0.0
+    NUMBER_OF_STEPS = 49
+
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
     simulation = document.simulations[0]
 
-    simulation.initial_time = -1.0
-    simulation.output_start_time = -1.0
-    simulation.output_end_time = 0.0
-    simulation.number_of_steps = 49
+    simulation.initial_time = INITIAL_TIME
+    simulation.output_start_time = INITIAL_TIME
+    simulation.output_end_time = OUTPUT_END_TIME
+    simulation.number_of_steps = NUMBER_OF_STEPS
 
     instance = document.instantiate()
 
@@ -1882,13 +1908,13 @@ def test_ode_model_with_rounding_error_on_output_end_time():
 
     voi = instance.tasks[0].voi
 
-    assert len(voi) == 50
-    assert voi[0] == -1.0
-    assert voi[-1] == 0.0
+    assert len(voi) == NUMBER_OF_STEPS + 1
+    assert voi[0] == INITIAL_TIME
+    assert voi[-1] == OUTPUT_END_TIME
 
 
 def test_nla_model():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.",
@@ -1905,7 +1931,7 @@ def test_nla_model():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
     kinsol.linear_solver = loc.SolverKinsol.LinearSolver.Dense
 
@@ -1915,7 +1941,7 @@ def test_nla_model():
 
 
 def test_nla_model_with_no_nla_solver():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an NLA solver but none is provided.",
@@ -1929,17 +1955,17 @@ def test_nla_model_with_no_nla_solver():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_dae_model():
-    expected_instantiation_issues = [
+    EXPECTED_INSTANTIATION_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.",
         ],
     ]
-    expected_run_issues = [
+    EXPECTED_RUN_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 0.",
@@ -1956,11 +1982,11 @@ def test_dae_model():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_instantiation_issues)
+    assert_issues(instance, EXPECTED_INSTANTIATION_ISSUES)
 
     instance.run()
 
-    assert_issues(instance, expected_run_issues)
+    assert_issues(instance, EXPECTED_RUN_ISSUES)
 
     kinsol.linear_solver = loc.SolverKinsol.LinearSolver.Dense
 
@@ -1972,7 +1998,7 @@ def test_dae_model():
 
 
 def test_dae_model_with_no_ode_or_nla_solver():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which requires an ODE solver but none is provided.",
@@ -1992,11 +2018,11 @@ def test_dae_model_with_no_ode_or_nla_solver():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_dae_model_with_non_uniform_time_course_simulation():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | Simulation: simulation 'simulation1' is to be used with model 'model1' which (currently) requires a uniform time course simulation.",
@@ -2023,23 +2049,25 @@ def test_dae_model_with_non_uniform_time_course_simulation():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_dae_model_with_failing_ode_solver():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | CVODE: at t = 1.08537561647883e-09, mxstep steps taken before reaching tout.",
         ],
     ]
 
+    NOK_MAXIMUM_NUMBER_OF_STEPS = 1
+
     file = loc.File(utils.resource_path("api/sed/dae.cellml"))
     document = loc.SedDocument(file)
     simulation = document.simulations[0]
     cvode = simulation.ode_solver
 
-    cvode.maximum_number_of_steps = 1
+    cvode.maximum_number_of_steps = NOK_MAXIMUM_NUMBER_OF_STEPS
 
     instance = document.instantiate()
 
@@ -2047,7 +2075,7 @@ def test_dae_model_with_failing_ode_solver():
 
     instance.run()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_omex_file():
@@ -2185,24 +2213,30 @@ def test_simulation_with_initial_time():
     assert not instance.has_issues
     assert instance.progress == 1.0
 
+    VOI_SIZE = 50001
+    VOI_START = 0.0
+    VOI_END = 50.0
+
     instance_task = instance.tasks[0]
     voi = instance_task.voi
 
-    assert len(voi) == 50001
-    assert voi[0] == 0.0
-    assert voi[50000] == 50.0
+    assert len(voi) == VOI_SIZE
+    assert voi[0] == VOI_START
+    assert voi[-1] == VOI_END
+
+    INITIAL_VALUE = 1.0
 
     x = instance_task.state(0)
     y = instance_task.state(1)
     z = instance_task.state(2)
 
-    assert len(x) == 50001
-    assert len(y) == 50001
-    assert len(z) == 50001
+    assert len(x) == VOI_SIZE
+    assert len(y) == VOI_SIZE
+    assert len(z) == VOI_SIZE
 
-    assert x[0] != 1.0
-    assert y[0] != 1.0
-    assert z[0] != 1.0
+    assert x[0] != INITIAL_VALUE
+    assert y[0] != INITIAL_VALUE
+    assert z[0] != INITIAL_VALUE
 
 
 def test_simulation_with_initial_time_failing():

@@ -22,11 +22,13 @@ import platform
 import pytest
 import re
 
-ResourceLocation = "@RESOURCE_LOCATION@"
+RESOURCE_LOCATION = "@RESOURCE_LOCATION@"
 
 
-RemoteBasePath = "https://raw.githubusercontent.com/opencor/libopencor/master/tests/res"
-RemoteFile = "https://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.cellml"
+REMOTE_BASE_PATH = (
+    "https://raw.githubusercontent.com/opencor/libopencor/master/tests/res"
+)
+REMOTE_FILE = "https://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.cellml"
 
 
 def normalise_description(description):
@@ -110,7 +112,7 @@ def assert_values(
 
 
 def resource_path(relative_path=""):
-    return os.path.realpath(ResourceLocation + "/" + relative_path)
+    return os.path.realpath(RESOURCE_LOCATION + "/" + relative_path)
 
 
 def forward_slash_path(path):

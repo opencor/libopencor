@@ -147,7 +147,9 @@ test.describe('Sed serialise tests', () => {
   }
 
   function roundTripSedmlWithAlgorithm(algorithm) {
-    return roundTripSedml(4).replace('      <algorithm kisaoID="KISAO:0000019"/>\n', algorithm);
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+
+    return roundTripSedml(4).replace(ALGORITHM, algorithm);
   }
 
   function nlaAlgorithm(maximumNumberOfIterations) {
@@ -163,9 +165,12 @@ test.describe('Sed serialise tests', () => {
   }
 
   function roundTripSedmlWithModel(source, listOfChanges) {
+    const SOURCE = 'source="cellml_2.cellml"';
+    const MODEL_END = '      </notes>\n    </model>';
+
     return roundTripSedml(4)
-      .replace('source="cellml_2.cellml"', `source="${source}"`)
-      .replace('      </notes>\n    </model>', '      </notes>\n' + listOfChanges + '    </model>');
+      .replace(SOURCE, `source="${source}"`)
+      .replace(MODEL_END, '      </notes>\n' + listOfChanges + '    </model>');
   }
 
   test('Local CellML file with base path', () => {
@@ -175,20 +180,18 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), cvodeExpectedSerialisation('cellml_2.cellml'));
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), cvodeExpectedSerialisation('cellml_2.cellml'));
   });
 
   test('Local CellML file without base path', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+    const filePath = utils.resourcePath('cellml_2.cellml');
+    const file = new loc.File(filePath);
 
-    file.setContents(utils.fileContents(file.path));
+    file.setContents(utils.fileContents(filePath));
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(
-      document.serialise(),
-      cvodeExpectedSerialisation(`file://${utils.resourcePath()}cellml_2.cellml`)
-    );
+    assert.strictEqual(document.serialise(), cvodeExpectedSerialisation(`file://${filePath}`));
   });
 
   test('Relative local CellML file with base path', () => {
@@ -199,7 +202,7 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
 
     assert.strictEqual(
-      document.serialise(`${utils.resourcePath()}/../..`),
+      document.serialise(`${utils.RESOURCE_LOCATION}/../..`),
       cvodeExpectedSerialisation('tests/res/cellml_2.cellml')
     );
   });
@@ -257,7 +260,7 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
     const encodedFileUrl = `file://${utils.resourcePath('my%2520model.cellml')}`;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), cvodeExpectedSerialisation('my%2520model.cellml'));
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), cvodeExpectedSerialisation('my%2520model.cellml'));
     assert.strictEqual(document.serialise(), cvodeExpectedSerialisation(encodedFileUrl));
 
     // Load the SED-ML file back using a relative model source, a "file" URL model source, and an absolute model source
@@ -294,7 +297,10 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
     const encodedFileUrl = `file://${utils.resourcePath('my%3Fmodel%231.cellml')}`;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), cvodeExpectedSerialisation('my%3Fmodel%231.cellml'));
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      cvodeExpectedSerialisation('my%3Fmodel%231.cellml')
+    );
     assert.strictEqual(document.serialise(), cvodeExpectedSerialisation(encodedFileUrl));
 
     // Load the SED-ML file back using a relative model source, a "file" URL model source, and an absolute model source
@@ -326,7 +332,7 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
     const fileUrl = `file://${utils.resourcePath('my:model.cellml')}`;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), cvodeExpectedSerialisation('./my:model.cellml'));
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), cvodeExpectedSerialisation('./my:model.cellml'));
     assert.strictEqual(document.serialise(), cvodeExpectedSerialisation(fileUrl));
 
     // Load the SED-ML file back using a relative model source and a "file" URL model source.
@@ -387,7 +393,7 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
     const encodedFileUrl = `file://${utils.resourcePath('%FF.cellml')}`;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), cvodeExpectedSerialisation('%FF.cellml'));
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), cvodeExpectedSerialisation('%FF.cellml'));
     assert.strictEqual(document.serialise(), cvodeExpectedSerialisation(encodedFileUrl));
 
     // Load the SED-ML file back using a relative model source, a "file" URL model source, and an absolute model source
@@ -431,7 +437,7 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
     const encodedFileUrl = `file://${utils.resourcePath('%01%EF%BF%BF.cellml')}`;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), cvodeExpectedSerialisation('%01%EF%BF%BF.cellml'));
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), cvodeExpectedSerialisation('%01%EF%BF%BF.cellml'));
     assert.strictEqual(document.serialise(), cvodeExpectedSerialisation(encodedFileUrl));
 
     // Load the SED-ML file back using a relative model source, a "file" URL model source, and an absolute model source
@@ -458,7 +464,7 @@ test.describe('Sed serialise tests', () => {
     nullFile.setContents(cellmlContents);
 
     assert.strictEqual(
-      new loc.SedDocument(nullFile).serialise(utils.resourcePath()),
+      new loc.SedDocument(nullFile).serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('model%00.cellml')
     );
   });
@@ -564,7 +570,7 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('DAE model', () => {
-    const expectedSerialisation = `<?xml version="1.0" encoding="UTF-8"?>
+    const EXPECTED_SERIALISATION = `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="api/sed/dae.cellml"/>
@@ -608,7 +614,7 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), expectedSerialisation);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), EXPECTED_SERIALISATION);
   });
 
   test('NLA model', () => {
@@ -618,11 +624,11 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), kinsolExpectedSerialisation());
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), kinsolExpectedSerialisation());
   });
 
   test('Algebraic model', () => {
-    const expectedSerialisation = `<?xml version="1.0" encoding="UTF-8"?>
+    const EXPECTED_SERIALISATION = `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="api/sed/algebraic.cellml"/>
@@ -642,14 +648,16 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), expectedSerialisation);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), EXPECTED_SERIALISATION);
   });
 
   function sedChangeExpectedSerialisation(component, variable, newValue) {
+    const source = `file://${utils.resourcePath('file.txt')}`;
+
     return `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
-    <model id="model1" language="urn:sedml:language:cellml" source="file://${utils.resourcePath('file.txt')}">
+    <model id="model1" language="urn:sedml:language:cellml" source="${source}">
       <listOfChanges>
         <changeAttribute target="/cellml:model/cellml:component[@name='${component}']/cellml:variable[@name='${variable}']" newValue="${newValue}"/>
       </listOfChanges>
@@ -698,7 +706,7 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('Fixed-step ODE solver', () => {
-    const expectedSerialisation = `<?xml version="1.0" encoding="UTF-8"?>
+    const EXPECTED_SERIALISATION = `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
@@ -727,10 +735,10 @@ test.describe('Sed serialise tests', () => {
 
     simulation.odeSolver = new loc.SolverForwardEuler();
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), expectedSerialisation);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), EXPECTED_SERIALISATION);
   });
 
-  test('CVODE solver with the Adams-Moulton integration method', () => {
+  test('CVODE solver with Adams-Moulton integration method', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -742,14 +750,14 @@ test.describe('Sed serialise tests', () => {
     solver.integrationMethod = loc.SolverCvode.IntegrationMethod.ADAMS_MOULTON;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000475': 'Adams-Moulton'
       })
     );
   });
 
-  test('CVODE solver with a functional iteration type', () => {
+  test('CVODE solver with functional iteration type', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -761,14 +769,14 @@ test.describe('Sed serialise tests', () => {
     solver.iterationType = loc.SolverCvode.IterationType.FUNCTIONAL;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000476': 'Functional'
       })
     );
   });
 
-  test('CVODE solver with a banded linear solver', () => {
+  test('CVODE solver with banded linear solver', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -780,14 +788,14 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverCvode.LinearSolver.BANDED;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000477': 'Banded'
       })
     );
   });
 
-  test('CVODE solver with a diagonal linear solver', () => {
+  test('CVODE solver with diagonal linear solver', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -799,14 +807,14 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverCvode.LinearSolver.DIAGONAL;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000477': 'Diagonal'
       })
     );
   });
 
-  test('CVODE solver with a GMRES linear solver', () => {
+  test('CVODE solver with GMRES linear solver', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -818,14 +826,14 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverCvode.LinearSolver.GMRES;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000477': 'GMRES'
       })
     );
   });
 
-  test('CVODE solver with a BiCGStab linear solver', () => {
+  test('CVODE solver with BiCGStab linear solver', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -837,14 +845,14 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverCvode.LinearSolver.BICGSTAB;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000477': 'BiCGStab'
       })
     );
   });
 
-  test('CVODE solver with a TFQMR linear solver', () => {
+  test('CVODE solver with TFQMR linear solver', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -856,7 +864,7 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverCvode.LinearSolver.TFQMR;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000477': 'TFQMR'
       })
@@ -875,7 +883,7 @@ test.describe('Sed serialise tests', () => {
     solver.preconditioner = loc.SolverCvode.Preconditioner.NO;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', { 'KISAO:0000478': 'No' })
     );
   });
@@ -892,14 +900,14 @@ test.describe('Sed serialise tests', () => {
     solver.interpolateSolution = false;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       cvodeExpectedSerialisation('cellml_2.cellml', {
         'KISAO:0000481': 'false'
       })
     );
   });
 
-  test('KINSOL solver with a banded linear solver', () => {
+  test('KINSOL solver with banded linear solver', () => {
     const file = new loc.File(utils.resourcePath('api/sed/nla.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -911,12 +919,12 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverKinsol.LinearSolver.BANDED;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       kinsolExpectedSerialisation({ 'KISAO:0000477': 'Banded' })
     );
   });
 
-  test('KINSOL solver with a GMRES linear solver', () => {
+  test('KINSOL solver with GMRES linear solver', () => {
     const file = new loc.File(utils.resourcePath('api/sed/nla.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -928,12 +936,12 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverKinsol.LinearSolver.GMRES;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       kinsolExpectedSerialisation({ 'KISAO:0000477': 'GMRES' })
     );
   });
 
-  test('KINSOL solver with a BiCGStab linear solver', () => {
+  test('KINSOL solver with BiCGStab linear solver', () => {
     const file = new loc.File(utils.resourcePath('api/sed/nla.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -945,12 +953,12 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverKinsol.LinearSolver.BICGSTAB;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       kinsolExpectedSerialisation({ 'KISAO:0000477': 'BiCGStab' })
     );
   });
 
-  test('KINSOL solver with a TFQMR linear solver', () => {
+  test('KINSOL solver with TFQMR linear solver', () => {
     const file = new loc.File(utils.resourcePath('api/sed/nla.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -962,13 +970,13 @@ test.describe('Sed serialise tests', () => {
     solver.linearSolver = loc.SolverKinsol.LinearSolver.TFQMR;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       kinsolExpectedSerialisation({ 'KISAO:0000477': 'TFQMR' })
     );
   });
 
   test('One-step simulation', () => {
-    const expectedSerialisation = `<?xml version="1.0" encoding="UTF-8"?>
+    const EXPECTED_SERIALISATION = `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
@@ -994,36 +1002,32 @@ test.describe('Sed serialise tests', () => {
 
     document.addSimulation(simulation);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), expectedSerialisation);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), EXPECTED_SERIALISATION);
   });
 
   test('SED-ML file', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the model 'cellml_2.cellml' could not be found in the file manager. It has been automatically added to it."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('cellml_2.sedml'));
 
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the model 'cellml_2.cellml' could not be found in the file manager. It has been automatically added to it."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       utils.textFileContents(utils.resourcePath('api/sed/serialise/cellml_2.sedml'))
     );
   });
 
-  test('SedSimulation', () => {
-    const file = new loc.File(utils.resourcePath('api/sed/simulations.sedml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    const document = new loc.SedDocument(file);
-
-    assertIssues(loc, document, [
+  test('SED simulation', () => {
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "SED-ML file: the solver 'KISAO:1234567' is not recognised. The CVODE solver will be used instead."
@@ -1184,9 +1188,17 @@ test.describe('Sed serialise tests', () => {
         loc.Issue.Type.WARNING,
         "SED-ML file | KINSOL: the linear solver ('KISAO:0000477') cannot be equal to 'Unknown'. It must be equal to 'Dense', 'Banded', 'GMRES', 'BiCGStab', or 'TFQMR'. A Dense linear solver will be used instead."
       ]
-    ]);
+    ];
+
+    const file = new loc.File(utils.resourcePath('api/sed/simulations.sedml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       utils.textFileContents(utils.resourcePath('api/sed/serialise/simulations.sedml'))
     );
   });
@@ -1200,7 +1212,7 @@ test.describe('Sed serialise tests', () => {
 
       const document = new loc.SedDocument(file);
 
-      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
       loc.FileManager.instance().unmanage(file);
     }
@@ -1214,7 +1226,7 @@ test.describe('Sed serialise tests', () => {
       file.setContents(new TextEncoder().encode(sedml));
 
       const document = new loc.SedDocument(file);
-      const uniformTimeCourse = document.simulations[0];
+      const uniformTimeCourse = document.simulation(0);
 
       uniformTimeCourse.initialTime = 1.0;
       uniformTimeCourse.outputStartTime = 2.0;
@@ -1228,27 +1240,36 @@ test.describe('Sed serialise tests', () => {
         `initialTime="1" outputStartTime="2" outputEndTime="3.45" ${numberOfSteps}="123"`
       );
 
-      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
       loc.FileManager.instance().unmanage(file);
     }
   });
 
   test('Round trip with unset uniform time course attribute', () => {
-    let sedml = roundTripSedml(4).replace('initialTime="0" ', '');
+    const INITIAL_TIME = 'initialTime="0" ';
+
+    let sedml = roundTripSedml(4);
+
+    sedml = sedml.replace(INITIAL_TIME, '');
+
     const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
     file.setContents(new TextEncoder().encode(sedml));
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-    document.simulations[0].outputStartTime = Number.NaN;
+    const uniformTimeCourse = document.simulation(0);
 
-    sedml = sedml.replace('outputStartTime="0"', 'outputStartTime="NaN"');
+    uniformTimeCourse.outputStartTime = Number.NaN;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    const OUTPUT_START_TIME = 'outputStartTime="0"';
+
+    sedml = sedml.replace(OUTPUT_START_TIME, 'outputStartTime="NaN"');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1257,26 +1278,34 @@ test.describe('Sed serialise tests', () => {
     // Note: a one-step simulation is only available from SED-ML L1V2.
 
     for (let version = 2; version <= 4; ++version) {
+      const UNIFORM_TIME_COURSE_END = '</uniformTimeCourse>';
+
+      let sedml = roundTripSedml(version);
       const numberOfSteps = version < 4 ? 'numberOfPoints' : 'numberOfSteps';
-      let sedml = roundTripSedml(version)
-        .replace(
-          `<uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" ${numberOfSteps}="50000">`,
-          '<oneStep id="simulation" step="1">'
-        )
-        .replace('</uniformTimeCourse>', '</oneStep>');
+
+      sedml = sedml.replace(
+        `<uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" ${numberOfSteps}="50000">`,
+        '<oneStep id="simulation" step="1">'
+      );
+      sedml = sedml.replace(UNIFORM_TIME_COURSE_END, '</oneStep>');
+
       const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
       file.setContents(new TextEncoder().encode(sedml));
 
       const document = new loc.SedDocument(file);
 
-      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-      document.simulations[0].step = 3.45;
+      const oneStep = document.simulation(0);
 
-      sedml = sedml.replace('step="1"', 'step="3.45"');
+      oneStep.step = 3.45;
 
-      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+      const STEP = 'step="1"';
+
+      sedml = sedml.replace(STEP, 'step="3.45"');
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
       loc.FileManager.instance().unmanage(file);
     }
@@ -1297,15 +1326,15 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-    const cvode = document.simulations[0].odeSolver;
+    const cvode = document.simulation(0).odeSolver;
 
     cvode.maximumNumberOfSteps = 123;
     cvode.maximumStep = 0.1;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
           <algorithmParameter kisaoID="KISAO:0000209" value="-1e-03"/>
@@ -1321,19 +1350,20 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('Round trip with replaced algorithm', () => {
+    const sedml = roundTripSedml(4);
     const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
-    file.setContents(new TextEncoder().encode(roundTripSedml(4)));
+    file.setContents(new TextEncoder().encode(sedml));
 
     const document = new loc.SedDocument(file);
     const forwardEuler = new loc.SolverForwardEuler();
 
     forwardEuler.step = 0.01;
 
-    document.simulations[0].odeSolver = forwardEuler;
+    document.simulation(0).odeSolver = forwardEuler;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000030">
         <listOfAlgorithmParameters>
           <algorithmParameter kisaoID="KISAO:0000483" value="0.01"/>
@@ -1349,14 +1379,17 @@ test.describe('Sed serialise tests', () => {
     // Check that a simulation without an algorithm is serialised as is and that removing the solver of a simulation
     // removes its algorithm.
 
-    const sedml = roundTripSedmlWithAlgorithm('').replace('">\n    </uniformTimeCourse>', '"/>');
+    const UNIFORM_TIME_COURSE_END = '">\n    </uniformTimeCourse>';
+
+    const sedml = roundTripSedmlWithAlgorithm('').replace(UNIFORM_TIME_COURSE_END, '"/>');
+
     let file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
     file.setContents(new TextEncoder().encode(sedml));
 
     let document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
 
@@ -1366,36 +1399,38 @@ test.describe('Sed serialise tests', () => {
 
     document = new loc.SedDocument(file);
 
-    document.simulations[0].odeSolver = null;
+    document.simulation(0).odeSolver = null;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
   });
 
-  test('Round trip with nlaAlgorithm', () => {
-    const algorithm = '      <algorithm kisaoID="KISAO:0000019"/>\n';
-    const sedml = roundTripSedmlWithAlgorithm(algorithm + nlaAlgorithm(123));
+  test('Round trip with NLA algorithm', () => {
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+
+    const sedml = roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(123));
     const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
     file.setContents(new TextEncoder().encode(sedml));
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-    const simulation = document.simulations[0];
+    const simulation = document.simulation(0);
+    const kinsol = simulation.nlaSolver;
 
-    simulation.nlaSolver.maximumNumberOfIterations = 369;
+    kinsol.maximumNumberOfIterations = 369;
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
-      roundTripSedmlWithAlgorithm(algorithm + nlaAlgorithm(369))
+      document.serialise(utils.RESOURCE_LOCATION),
+      roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(369))
     );
 
     simulation.nlaSolver = null;
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), roundTripSedml(4));
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), roundTripSedml(4));
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1405,15 +1440,16 @@ test.describe('Sed serialise tests', () => {
     // nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
     // it becomes empty.
 
-    const algorithm = '      <algorithm kisaoID="KISAO:0000019"/>\n';
-    const legacyNlaSolver = `        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const LEGACY_NLA_SOLVER = `        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
           <solverProperty id="MaximumNumberOfIterations" value="123"/>
         </nlaSolver>
 `;
+    const OTHER_ANNOTATION = '        <test xmlns="https://opencor.ws/test">Some annotation.</test>\n';
 
-    for (const otherAnnotation of ['', '        <test xmlns="https://opencor.ws/test">Some annotation.</test>\n']) {
+    for (const otherAnnotation of ['', OTHER_ANNOTATION]) {
       const sedml = roundTripSedmlWithAlgorithm(
-        '      <annotation>\n' + legacyNlaSolver + otherAnnotation + '      </annotation>\n' + algorithm
+        '      <annotation>\n' + LEGACY_NLA_SOLVER + otherAnnotation + '      </annotation>\n' + ALGORITHM
       );
       const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
@@ -1421,16 +1457,19 @@ test.describe('Sed serialise tests', () => {
 
       const document = new loc.SedDocument(file);
 
-      assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-      document.simulations[0].nlaSolver.maximumNumberOfIterations = 369;
+      const kinsol = document.simulation(0).nlaSolver;
 
-      const annotation =
-        otherAnnotation === '' ? '' : '      <annotation>\n' + otherAnnotation + '      </annotation>\n';
+      kinsol.maximumNumberOfIterations = 369;
 
       assert.strictEqual(
-        document.serialise(utils.resourcePath()),
-        roundTripSedmlWithAlgorithm(annotation + algorithm + nlaAlgorithm(369))
+        document.serialise(utils.RESOURCE_LOCATION),
+        roundTripSedmlWithAlgorithm(
+          (otherAnnotation === '' ? '' : '      <annotation>\n' + otherAnnotation + '      </annotation>\n') +
+            ALGORITHM +
+            nlaAlgorithm(369)
+        )
       );
 
       loc.FileManager.instance().unmanage(file);
@@ -1453,19 +1492,19 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-    const model = document.models[0];
-    const change = model.changes[0];
+    const model = document.model(0);
+    const change = model.change(0);
 
     change.variableName = 'w';
     change.newValue = '3';
 
-    model.removeChange(model.changes[1]);
+    model.removeChange(model.change(1));
     model.addChange(new loc.SedChangeAttribute('main', 'z', '4'));
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
+      document.serialise(utils.RESOURCE_LOCATION),
       roundTripSedmlWithModel(
         'cellml_2.cellml',
         `      <listOfChanges>
@@ -1491,7 +1530,7 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
     assert.strictEqual(
       document.serialise(utils.resourcePath('api')),
       roundTripSedmlWithModel('../cellml_2.cellml', '')
@@ -1509,24 +1548,23 @@ test.describe('Sed serialise tests', () => {
     file.setContents(new TextEncoder().encode(sedml));
 
     const document = new loc.SedDocument(file);
-    const model = document.models[0];
-    const simulation = document.simulations[0];
+    const model = document.model(0);
+    const simulation = document.simulation(0);
 
     model.id = 'temporary';
     simulation.id = 'model';
     model.id = 'simulation';
-    document.tasks[0].id = 'myTask';
+    document.task(0).id = 'myTask';
 
-    sedml = sedml
-      .replaceAll('model id="model"', 'model id="simulation"')
-      .replaceAll('uniformTimeCourse id="simulation"', 'uniformTimeCourse id="model"')
-      .replaceAll(
-        'task id="task" modelReference="model" simulationReference="simulation"',
-        'task id="myTask" modelReference="simulation" simulationReference="model"'
-      )
-      .replaceAll('taskReference="task"', 'taskReference="myTask"');
+    sedml = sedml.replaceAll('model id="model"', 'model id="simulation"');
+    sedml = sedml.replaceAll('uniformTimeCourse id="simulation"', 'uniformTimeCourse id="model"');
+    sedml = sedml.replaceAll(
+      'task id="task" modelReference="model" simulationReference="simulation"',
+      'task id="myTask" modelReference="simulation" simulationReference="model"'
+    );
+    sedml = sedml.replaceAll('taskReference="task"', 'taskReference="myTask"');
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1541,11 +1579,11 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-    document.models[0].id = 'myModel';
+    document.model(0).id = 'myModel';
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml.replaceAll('"my model"', '"myModel"'));
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml.replaceAll('"my model"', '"myModel"'));
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1559,7 +1597,7 @@ test.describe('Sed serialise tests', () => {
     file.setContents(new TextEncoder().encode(sedml));
 
     const document = new loc.SedDocument(file);
-    const model = new loc.SedModel(document, document.models[0].file);
+    const model = new loc.SedModel(document, document.model(0).file);
     const uniformTimeCourse = new loc.SedUniformTimeCourse(document);
 
     model.addChange(new loc.SedChangeAttribute('main', 'x', '1'));
@@ -1573,20 +1611,19 @@ test.describe('Sed serialise tests', () => {
     document.addSimulation(new loc.SedAnalysis(document));
     document.addTask(new loc.SedTask(document, model, uniformTimeCourse));
 
-    sedml = sedml
-      .replace(
-        '    </model>\n  </listOfModels>',
-        `    </model>
+    sedml = sedml.replaceAll(
+      '    </model>\n  </listOfModels>',
+      `    </model>
     <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml">
       <listOfChanges>
         <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
       </listOfChanges>
     </model>
   </listOfModels>`
-      )
-      .replace(
-        '    </uniformTimeCourse>\n  </listOfSimulations>',
-        `    </uniformTimeCourse>
+    );
+    sedml = sedml.replaceAll(
+      '    </uniformTimeCourse>\n  </listOfSimulations>',
+      `    </uniformTimeCourse>
     <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="1000" numberOfSteps="1000">
       <algorithm kisaoID="KISAO:0000030">
         <listOfAlgorithmParameters>
@@ -1598,15 +1635,15 @@ test.describe('Sed serialise tests', () => {
     <steadyState id="simulation3"/>
     <analysis id="simulation4"/>
   </listOfSimulations>`
-      )
-      .replace(
-        'simulationReference="simulation"/>\n  </listOfTasks>',
-        `simulationReference="simulation"/>
+    );
+    sedml = sedml.replaceAll(
+      'simulationReference="simulation"/>\n  </listOfTasks>',
+      `simulationReference="simulation"/>
     <task id="task2" modelReference="model1" simulationReference="simulation1"/>
   </listOfTasks>`
-      );
+    );
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1615,21 +1652,19 @@ test.describe('Sed serialise tests', () => {
     // Check that removed models, simulations, and tasks are not serialised anymore, but that the libSEDML objects that
     // reference them are kept as is.
 
-    const sedml = roundTripSedml(4);
+    let sedml = roundTripSedml(4);
     const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
     file.setContents(new TextEncoder().encode(sedml));
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.removeTask(document.tasks[0]), true);
-    assert.strictEqual(document.removeSimulation(document.simulations[0]), true);
-    assert.strictEqual(document.removeModel(document.models[0]), true);
+    assert.strictEqual(document.removeTask(document.task(0)), true);
+    assert.strictEqual(document.removeSimulation(document.simulation(0)), true);
+    assert.strictEqual(document.removeModel(document.model(0)), true);
 
-    assert.strictEqual(
-      document.serialise(utils.resourcePath()),
-      sedml.replace(
-        `  <listOfModels>
+    sedml = sedml.replaceAll(
+      `  <listOfModels>
     <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
       <notes>
         <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
@@ -1645,9 +1680,10 @@ test.describe('Sed serialise tests', () => {
     <task id="task" modelReference="model" simulationReference="simulation"/>
   </listOfTasks>
 `,
-        ''
-      )
+      ''
     );
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1655,32 +1691,32 @@ test.describe('Sed serialise tests', () => {
   test('Round trip with modified task', () => {
     // Check that the model and simulation references of a modified task are serialised.
 
-    const sedml = roundTripSedml(4);
+    let sedml = roundTripSedml(4);
     const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
 
     file.setContents(new TextEncoder().encode(sedml));
 
     const document = new loc.SedDocument(file);
-    const task = document.tasks[0];
-    const model = new loc.SedModel(document, document.models[0].file);
+    const task = document.task(0);
+    const model = new loc.SedModel(document, document.model(0).file);
 
     document.addModel(model);
 
     task.model = model;
     task.simulation = null;
 
-    assert.strictEqual(
-      document.serialise(utils.resourcePath()),
-      sedml
-        .replace(
-          '    </model>\n  </listOfModels>',
-          '    </model>\n    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n  </listOfModels>'
-        )
-        .replace(
-          '<task id="task" modelReference="model" simulationReference="simulation"/>',
-          '<task id="task" modelReference="model1"/>'
-        )
+    sedml = sedml.replaceAll(
+      '    </model>\n  </listOfModels>',
+      `    </model>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+  </listOfModels>`
     );
+    sedml = sedml.replaceAll(
+      '<task id="task" modelReference="model" simulationReference="simulation"/>',
+      '<task id="task" modelReference="model1"/>'
+    );
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1689,7 +1725,7 @@ test.describe('Sed serialise tests', () => {
     // Check that the task that we create when there is no task to populate it from is only serialised once it has been
     // modified and not anymore once it has been removed.
 
-    const sedml = roundTripSedml(4).replace(
+    const sedml = roundTripSedml(4).replaceAll(
       `  <listOfTasks>
     <task id="task" modelReference="model" simulationReference="simulation"/>
   </listOfTasks>
@@ -1702,15 +1738,15 @@ test.describe('Sed serialise tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-    const task = document.tasks[0];
+    const task = document.task(0);
 
     task.id = 'myTask';
 
     assert.strictEqual(
-      document.serialise(utils.resourcePath()),
-      sedml.replace(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedml.replaceAll(
         '  <listOfDataGenerators>',
         `  <listOfTasks>
     <task id="myTask" modelReference="model" simulationReference="simulation"/>
@@ -1721,7 +1757,7 @@ test.describe('Sed serialise tests', () => {
 
     assert.strictEqual(document.removeTask(task), true);
 
-    assert.strictEqual(document.serialise(utils.resourcePath()), sedml);
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
     loc.FileManager.instance().unmanage(file);
   });
@@ -1730,7 +1766,7 @@ test.describe('Sed serialise tests', () => {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     // OMEX file, which is here in a folder of its own.
 
-    const expectedSedml = `<?xml version="1.0" encoding="UTF-8"?>
+    const SEDML = `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model" language="urn:sedml:language:cellml" source="../models/model.cellml"/>
@@ -1745,6 +1781,7 @@ test.describe('Sed serialise tests', () => {
   </listOfTasks>
 </sedML>
 `;
+
     const file = new loc.File(utils.resourcePath('api/sed/serialise/master_file_in_folder.omex'));
 
     file.setContents(utils.fileContents(file.path));
@@ -1752,11 +1789,11 @@ test.describe('Sed serialise tests', () => {
     const document = new loc.SedDocument(file);
 
     assert.strictEqual(document.hasIssues, false);
-    assert.strictEqual(document.serialise(), expectedSedml);
+    assert.strictEqual(document.serialise(), SEDML);
 
     assert.strictEqual(document.addModel(new loc.SedModel(document, file.childFile(1))), true);
 
-    const sedml = expectedSedml.replace(
+    const sedml = SEDML.replaceAll(
       'source="../models/model.cellml"/>',
       `source="../models/model.cellml"/>
     <model id="model1" language="urn:sedml:language:cellml" source="../models/model.cellml"/>`

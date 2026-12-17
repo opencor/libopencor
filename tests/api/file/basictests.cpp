@@ -248,9 +248,10 @@ TEST(BasicFileTest, localFilesWithPercentSigns)
 {
     // A local file name is never decoded since a percent sign is a valid character in a file name.
 
+    static const std::string NOT_A_MODEL {"not a model"};
+
     auto dir {std::filesystem::temp_directory_path() / "libopencor_local_files_with_percent_signs"};
     auto cellmlContents {libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml"))};
-    static const std::string NOT_A_MODEL {"not a model"};
 
     std::filesystem::create_directories(dir);
     std::ofstream(dir / "a%20model.cellml", std::ios::binary) << cellmlContents;

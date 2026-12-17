@@ -31,14 +31,16 @@ TEST(VersionTest, libOpenCOR)
 
     std::ifstream versionFile("../../VERSION.txt");
     std::string versionString;
+
     std::getline(versionFile, versionString);
 
     versionFile.close();
 
-    const std::regex versionRegex(R"((\d+)\.(\d{8})\.(\d+))");
+    static const std::regex VERSION_REGEX(R"((\d+)\.(\d{8})\.(\d+))");
+
     std::smatch match;
 
-    ASSERT_TRUE(std::regex_match(versionString, match, versionRegex));
+    ASSERT_TRUE(std::regex_match(versionString, match, VERSION_REGEX));
 
     const auto majorVersion {static_cast<uint64_t>(std::stoi(match[1]))};
     const auto year {static_cast<uint64_t>(std::stoi(match[2].str().substr(0, 4)))};

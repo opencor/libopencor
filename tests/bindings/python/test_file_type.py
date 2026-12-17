@@ -17,13 +17,13 @@ import libopencor as loc
 import utils
 from utils import assert_issues
 
-expected_unknown_file_issues = [
+EXPECTED_UNKNOWN_FILE_ISSUES = [
     [
         loc.Issue.Type.Error,
         "The file is not a CellML file, a SED-ML file, or an OMEX file.",
     ],
 ]
-expected_irretrievable_file_issues = [
+EXPECTED_IRRETRIEVABLE_FILE_ISSUES = [
     [loc.Issue.Type.Error, "The file does not exist."],
 ]
 
@@ -32,21 +32,21 @@ def test_irretrievable_file():
     file = loc.File(utils.resource_path("irretrievable_file.txt"))
 
     assert file.type == loc.File.Type.IrretrievableFile
-    assert_issues(file, expected_irretrievable_file_issues)
+    assert_issues(file, EXPECTED_IRRETRIEVABLE_FILE_ISSUES)
 
 
 def test_unknown_file():
     file = loc.File(utils.resource_path("unknown_file.txt"))
 
     assert file.type == loc.File.Type.UnknownFile
-    assert_issues(file, expected_unknown_file_issues)
+    assert_issues(file, EXPECTED_UNKNOWN_FILE_ISSUES)
 
 
 def test_sbml_file():
     file = loc.File(utils.resource_path("sbml.sbml"))
 
     assert file.type == loc.File.Type.UnknownFile
-    assert_issues(file, expected_unknown_file_issues)
+    assert_issues(file, EXPECTED_UNKNOWN_FILE_ISSUES)
 
 
 def test_error_sedml_file():
@@ -101,7 +101,7 @@ def test_unknown_virtual_file():
     file.contents = utils.text_to_list(utils.text_file_contents(file_path))
 
     assert file.type == loc.File.Type.UnknownFile
-    assert_issues(file, expected_unknown_file_issues)
+    assert_issues(file, EXPECTED_UNKNOWN_FILE_ISSUES)
 
 
 def test_cellml_virtual_file():

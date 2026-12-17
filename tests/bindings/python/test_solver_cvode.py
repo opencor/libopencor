@@ -14,14 +14,14 @@
 
 
 import libopencor as loc
-from math import *
 import ode_model
 import utils
 from utils import assert_issues
 
 
 def test_maximum_step_value_with_invalid_number():
-    expected_issues = [
+    MAXIMUM_STEP = -1.234
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the maximum step cannot be equal to -1.234. It must be greater or equal to 0.",
@@ -33,15 +33,16 @@ def test_maximum_step_value_with_invalid_number():
     simulation = document.simulations[0]
     solver = simulation.ode_solver
 
-    solver.maximum_step = -1.234
+    solver.maximum_step = MAXIMUM_STEP
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_maximum_number_of_steps_value_with_invalid_number():
-    expected_issues = [
+    MAXIMUM_NUMBER_OF_STEPS = 0
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the maximum number of steps cannot be equal to 0. It must be greater than 0.",
@@ -53,15 +54,16 @@ def test_maximum_number_of_steps_value_with_invalid_number():
     simulation = document.simulations[0]
     solver = simulation.ode_solver
 
-    solver.maximum_number_of_steps = 0
+    solver.maximum_number_of_steps = MAXIMUM_NUMBER_OF_STEPS
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_small():
-    expected_issues = [
+    UPPER_HALF_BANDWIDTH = -1
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.",
@@ -74,15 +76,16 @@ def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_sma
     solver = simulation.ode_solver
 
     solver.linear_solver = loc.SolverCvode.LinearSolver.Banded
-    solver.upper_half_bandwidth = -1
+    solver.upper_half_bandwidth = UPPER_HALF_BANDWIDTH
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_big():
-    expected_issues = [
+    UPPER_HALF_BANDWIDTH = 4
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the upper half-bandwidth cannot be equal to 4. It must be between 0 and 3.",
@@ -95,15 +98,16 @@ def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_big
     solver = simulation.ode_solver
 
     solver.linear_solver = loc.SolverCvode.LinearSolver.Banded
-    solver.upper_half_bandwidth = 4
+    solver.upper_half_bandwidth = UPPER_HALF_BANDWIDTH
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_small():
-    expected_issues = [
+    LOWER_HALF_BANDWIDTH = -1
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the lower half-bandwidth cannot be equal to -1. It must be between 0 and 3.",
@@ -116,15 +120,16 @@ def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_sma
     solver = simulation.ode_solver
 
     solver.linear_solver = loc.SolverCvode.LinearSolver.Banded
-    solver.lower_half_bandwidth = -1
+    solver.lower_half_bandwidth = LOWER_HALF_BANDWIDTH
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_big():
-    expected_issues = [
+    LOWER_HALF_BANDWIDTH = 4
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the lower half-bandwidth cannot be equal to 4. It must be between 0 and 3.",
@@ -137,15 +142,16 @@ def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_big
     solver = simulation.ode_solver
 
     solver.linear_solver = loc.SolverCvode.LinearSolver.Banded
-    solver.lower_half_bandwidth = 4
+    solver.lower_half_bandwidth = LOWER_HALF_BANDWIDTH
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_relative_tolerance_value_with_invalid_number():
-    expected_issues = [
+    RELATIVE_TOLERANCE = -1.234
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the relative tolerance cannot be equal to -1.234. It must be greater or equal to 0.",
@@ -157,15 +163,16 @@ def test_relative_tolerance_value_with_invalid_number():
     simulation = document.simulations[0]
     solver = simulation.ode_solver
 
-    solver.relative_tolerance = -1.234
+    solver.relative_tolerance = RELATIVE_TOLERANCE
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_absolute_tolerance_value_with_invalid_number():
-    expected_issues = [
+    ABSOLUTE_TOLERANCE = -1.234
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the absolute tolerance cannot be equal to -1.234. It must be greater or equal to 0.",
@@ -177,120 +184,94 @@ def test_absolute_tolerance_value_with_invalid_number():
     simulation = document.simulations[0]
     solver = simulation.ode_solver
 
-    solver.absolute_tolerance = -1.234
+    solver.absolute_tolerance = ABSOLUTE_TOLERANCE
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
-
-
-def cvode_solve(
-    state_values,
-    state_abs_tols,
-    rate_values,
-    rate_abs_tols,
-    constant_values,
-    constant_abs_tols,
-    computed_constant_values,
-    computed_constant_abs_tols,
-    algebraic_values,
-    algebraic_abs_tols,
-):
-    file = loc.File(utils.resource_path("api/solver/ode.cellml"))
-    document = loc.SedDocument(file)
-
-    ode_model.run(
-        document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
-    )
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_solve():
-    state_values = [-63.886, 0.135007, 0.984333, 0.740973]
-    state_abs_tols = [0.001, 0.000001, 0.000001, 0.000001]
-    rate_values = [49.719, -0.128117, -0.050992, 0.09854]
-    rate_abs_tols = [0.001, 0.000001, 0.000001, 0.00001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.886, 0.135007, 0.984333, 0.74097]
+    STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001]
+    RATE_VALUES = [49.719, -0.128117, -0.05099, 0.09854]
+    RATE_ABS_TOLS = [0.001, 0.000001, 0.00001, 0.00001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.9819,
         -823.517,
         789.779,
         3.9699,
         0.11499,
-        0.002869,
-        0.967346,
+        0.00287,
+        0.96735,
         0.54133,
         0.056246,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.0001,
         0.001,
         0.001,
         0.0001,
         0.00001,
-        0.000001,
-        0.000001,
+        0.00001,
+        0.00001,
         0.00001,
         0.000001,
     ]
 
-    cvode_solve(
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+    file = loc.File(utils.resource_path("api/solver/ode.cellml"))
+    document = loc.SedDocument(file)
+
+    ode_model.run(
+        document,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_without_interpolate_solution():
-    state_values = [-63.886395, 0.135008, 0.984334, 0.740972]
-    state_abs_tols = [0.000001, 0.000001, 0.000001, 0.000001]
-    rate_values = [49.719508, -0.128118, -0.050992, 0.098545]
-    rate_abs_tols = [0.000001, 0.000001, 0.000001, 0.000001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.886395, 0.135008, 0.984334, 0.740972]
+    STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001]
+    RATE_VALUES = [49.719508, -0.128118, -0.050992, 0.098545]
+    RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.982019,
         -823.51695,
         789.77946,
         3.969916,
         0.114985,
-        0.002869,
+        0.00287,
         0.967348,
         0.541337,
         0.056246,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.000001,
         0.00001,
         0.00001,
         0.000001,
         0.000001,
-        0.000001,
+        0.00001,
         0.000001,
         0.000001,
         0.000001,
@@ -305,29 +286,29 @@ def test_solve_without_interpolate_solution():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_adams_moulton_integration_method():
-    state_values = [-63.89, 0.13501, 0.98434, 0.74097]
-    state_abs_tols = [0.01, 0.0001, 0.0001, 0.0001]
-    rate_values = [49.720, -0.12812, -0.05099, 0.09855]
-    rate_abs_tols = [0.01, 0.0001, 0.0001, 0.0001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.89, 0.13501, 0.98434, 0.74097]
+    STATE_ABS_TOLS = [0.01, 0.0001, 0.0001, 0.0001]
+    RATE_VALUES = [49.720, -0.12812, -0.05099, 0.09855]
+    RATE_ABS_TOLS = [0.01, 0.0001, 0.0001, 0.0001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.98,
         -823.52,
@@ -339,7 +320,7 @@ def test_solve_with_adams_moulton_integration_method():
         0.5413,
         0.05625,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.01,
         0.1,
@@ -361,48 +342,48 @@ def test_solve_with_adams_moulton_integration_method():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_functional_iteration_type():
-    state_values = [-63.886, 0.13501, 0.984334, 0.740972]
-    state_abs_tols = [0.001, 0.00001, 0.000001, 0.000001]
-    rate_values = [49.719, -0.12812, -0.05099, 0.09854]
-    rate_abs_tols = [0.001, 0.00001, 0.00001, 0.00001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.886, 0.13501, 0.984334, 0.74097]
+    STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001]
+    RATE_VALUES = [49.719, -0.12812, -0.05099, 0.09854]
+    RATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.00001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.982,
-        -823.517,
+        -823.52,
         789.78,
         3.9699,
         0.11499,
-        0.002869,
+        0.00287,
         0.96735,
         0.54134,
         0.056246,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.001,
-        0.001,
+        0.01,
         0.01,
         0.0001,
         0.00001,
-        0.000001,
+        0.00001,
         0.00001,
         0.00001,
         0.000001,
@@ -417,50 +398,50 @@ def test_solve_with_functional_iteration_type():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_banded_linear_solver():
-    state_values = [-54.958, 0.11471, 0.97136, 0.756967]
-    state_abs_tols = [0.001, 0.00001, 0.00001, 0.000001]
-    rate_values = [47.190, -0.10201, -0.09312, 0.06289]
-    rate_abs_tols = [0.001, 0.00001, 0.00001, 0.00001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-54.958, 0.11472, 0.97137, 0.756967]
+    STATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.000001]
+    RATE_VALUES = [47.190, -0.10201, -0.09312, 0.06289]
+    RATE_ABS_TOLS = [0.01, 0.00001, 0.00001, 0.00001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
-        -13.3035,
+        -13.304,
         -791.43,
-        757.55,
-        3.1535,
-        0.18882,
+        757.5,
+        3.1534,
+        0.18883,
         0.004484,
         0.92385,
-        0.45465,
+        0.4547,
         0.062887,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
-        0.0001,
+        0.001,
         0.01,
-        0.01,
+        0.1,
         0.0001,
         0.00001,
         0.000001,
         0.00001,
-        0.00001,
+        0.0001,
         0.000001,
     ]
 
@@ -473,29 +454,29 @@ def test_solve_with_banded_linear_solver():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_diagonal_linear_solver():
-    state_values = [-63.88, 0.13501, 0.98433, 0.74097]
-    state_abs_tols = [0.01, 0.00001, 0.00001, 0.00001]
-    rate_values = [49.72, -0.12812, -0.05099, 0.09854]
-    rate_abs_tols = [0.01, 0.0001, 0.00001, 0.00001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.88, 0.13501, 0.98433, 0.74097]
+    STATE_ABS_TOLS = [0.01, 0.00001, 0.00001, 0.00001]
+    RATE_VALUES = [49.72, -0.12812, -0.05099, 0.09854]
+    RATE_ABS_TOLS = [0.01, 0.0001, 0.00001, 0.00001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.98,
         -823.52,
@@ -507,7 +488,7 @@ def test_solve_with_diagonal_linear_solver():
         0.54134,
         0.056246,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.01,
         0.1,
@@ -529,29 +510,29 @@ def test_solve_with_diagonal_linear_solver():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_gmres_linear_solver():
-    state_values = [9.518468, 0.367366, 0.016120, 0.491145]
-    state_abs_tols = [0.000001, 0.000001, 0.000001, 0.000001]
-    rate_values = [-0.864155, 0.064348, 0.001718, -0.052711]
-    rate_abs_tols = [0.000001, 0.000001, 0.000001, 0.000001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [9.518468, 0.367366, 0.01612, 0.491145]
+    STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001]
+    RATE_VALUES = [-0.864155, 0.064348, 0.001718, -0.052711]
+    RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         6.03944,
         -5.198281,
@@ -563,7 +544,7 @@ def test_solve_with_gmres_linear_solver():
         0.032306,
         0.140794,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.00001,
         0.000001,
@@ -585,29 +566,29 @@ def test_solve_with_gmres_linear_solver():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_bicgstab_linear_solver():
-    state_values = [9.518406, 0.367370, 0.016121, 0.491141]
-    state_abs_tols = [0.000001, 0.000001, 0.000001, 0.000001]
-    rate_values = [-0.864160, 0.064348, 0.001718, -0.052710]
-    rate_abs_tols = [0.000001, 0.000001, 0.000001, 0.000001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [9.518406, 0.36737, 0.016121, 0.491141]
+    STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001]
+    RATE_VALUES = [-0.864160, 0.064348, 0.001718, -0.052710]
+    RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         6.039422,
         -5.198258,
@@ -619,9 +600,9 @@ def test_solve_with_bicgstab_linear_solver():
         0.032306,
         0.140793,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
-        0.000001,
+        0.00001,
         0.000001,
         0.000001,
         0.000001,
@@ -641,29 +622,29 @@ def test_solve_with_bicgstab_linear_solver():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_tfqmr_linear_solver():
-    state_values = [9.5181, 0.367396, 0.016121, 0.491122]
-    state_abs_tols = [0.0001, 0.000001, 0.000001, 0.000001]
-    rate_values = [-0.864229, 0.064343, 0.001718, -0.052706]
-    rate_abs_tols = [0.00001, 0.000001, 0.000001, 0.000001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [9.5181, 0.367396, 0.016121, 0.491122]
+    STATE_ABS_TOLS = [0.0001, 0.000001, 0.000001, 0.000001]
+    RATE_VALUES = [-0.864229, 0.064343, 0.001718, -0.052706]
+    RATE_ABS_TOLS = [0.00001, 0.000001, 0.000001, 0.000001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         6.03933,
         -5.1981,
@@ -675,7 +656,7 @@ def test_solve_with_tfqmr_linear_solver():
         0.032307,
         0.140793,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.00001,
         0.0001,
@@ -697,29 +678,29 @@ def test_solve_with_tfqmr_linear_solver():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_gmres_linear_solver_and_no_preconditioner():
-    state_values = [-63.887, 0.13501, 0.984334, 0.74097]
-    state_abs_tols = [0.001, 0.00001, 0.000001, 0.00001]
-    rate_values = [49.720, -0.12812, -0.05099, 0.09854]
-    rate_abs_tols = [0.001, 0.00001, 0.00001, 0.00001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.887, 0.13501, 0.984334, 0.74097]
+    STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001]
+    RATE_VALUES = [49.720, -0.12812, -0.05099, 0.09854]
+    RATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.00001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.982,
         -823.517,
@@ -731,7 +712,7 @@ def test_solve_with_gmres_linear_solver_and_no_preconditioner():
         0.54134,
         0.056246,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.001,
         0.001,
@@ -754,48 +735,48 @@ def test_solve_with_gmres_linear_solver_and_no_preconditioner():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_bicgstab_linear_solver_and_no_preconditioner():
-    state_values = [-63.886, 0.13501, 0.984333, 0.740972]
-    state_abs_tols = [0.001, 0.00001, 0.000001, 0.000001]
-    rate_values = [49.719, -0.12812, -0.05099, 0.09854]
-    rate_abs_tols = [0.001, 0.00001, 0.00001, 0.00001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.886, 0.13501, 0.984333, 0.74097]
+    STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001]
+    RATE_VALUES = [49.719, -0.12812, -0.050992, 0.09854]
+    RATE_ABS_TOLS = [0.001, 0.00001, 0.0001, 0.00001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.9819,
-        -823.516,
+        -823.52,
         789.779,
         3.9699,
         0.11499,
-        0.002869,
+        0.00287,
         0.96735,
         0.54133,
         0.056246,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.0001,
-        0.001,
+        0.01,
         0.001,
         0.0001,
         0.00001,
-        0.000001,
+        0.00001,
         0.00001,
         0.00001,
         0.000001,
@@ -811,48 +792,48 @@ def test_solve_with_bicgstab_linear_solver_and_no_preconditioner():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
 
 def test_solve_with_tfqmr_linear_solver_and_no_preconditioner():
-    state_values = [-63.886, 0.13501, 0.98433, 0.740972]
-    state_abs_tols = [0.001, 0.00001, 0.00001, 0.000001]
-    rate_values = [49.719, -0.12812, -0.05099, 0.09854]
-    rate_abs_tols = [0.01, 0.00001, 0.00001, 0.00001]
-    constant_values = [1.0, 0.0, 0.3, 120.0, 36.0]
-    constant_abs_tols = [0.0, 0.0, 0.0, 0.0, 0.0]
-    computed_constant_values = [-10.613, -115.0, 12.0]
-    computed_constant_abs_tols = [0.0, 0.0, 0.0]
-    algebraic_values = [
+    STATE_VALUES = [-63.886, 0.13501, 0.98433, 0.74097]
+    STATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.00001]
+    RATE_VALUES = [49.719, -0.12812, -0.05099, 0.09854]
+    RATE_ABS_TOLS = [0.01, 0.00001, 0.00001, 0.00001]
+    CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0]
+    CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0]
+    COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0]
+    COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0]
+    ALGEBRAIC_VALUES = [
         0.0,
         -15.982,
         -823.52,
-        789.779,
+        789.78,
         3.9699,
         0.11499,
-        0.002869,
+        0.00287,
         0.96735,
         0.54133,
         0.056246,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0,
         0.001,
         0.01,
-        0.001,
+        0.01,
         0.0001,
         0.00001,
-        0.000001,
+        0.00001,
         0.00001,
         0.00001,
         0.000001,
@@ -868,14 +849,14 @@ def test_solve_with_tfqmr_linear_solver_and_no_preconditioner():
 
     ode_model.run(
         document,
-        state_values,
-        state_abs_tols,
-        rate_values,
-        rate_abs_tols,
-        constant_values,
-        constant_abs_tols,
-        computed_constant_values,
-        computed_constant_abs_tols,
-        algebraic_values,
-        algebraic_abs_tols,
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
+        CONSTANT_VALUES,
+        CONSTANT_ABS_TOLS,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )

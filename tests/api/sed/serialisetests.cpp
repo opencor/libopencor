@@ -567,7 +567,7 @@ TEST(SerialiseSedTest, relativeRemoteCellmlFileWithBasePath)
 
 TEST(SerialiseSedTest, daeModel)
 {
-    static const std::string expectedSerialisation {R"(<?xml version="1.0" encoding="UTF-8"?>
+    static const std::string EXPECTED_SERIALISATION {R"(<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="api/sed/dae.cellml"/>
@@ -608,7 +608,7 @@ TEST(SerialiseSedTest, daeModel)
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
 
-    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), expectedSerialisation);
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), EXPECTED_SERIALISATION);
 }
 
 TEST(SerialiseSedTest, nlaModel)
@@ -621,7 +621,7 @@ TEST(SerialiseSedTest, nlaModel)
 
 TEST(SerialiseSedTest, algebraicModel)
 {
-    static const std::string expectedSerialisation {R"(<?xml version="1.0" encoding="UTF-8"?>
+    static const std::string EXPECTED_SERIALISATION {R"(<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="api/sed/algebraic.cellml"/>
@@ -638,7 +638,7 @@ TEST(SerialiseSedTest, algebraicModel)
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/algebraic.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
 
-    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), expectedSerialisation);
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), EXPECTED_SERIALISATION);
 }
 
 namespace {
@@ -704,7 +704,7 @@ TEST(SerialiseSedTest, modelWithChanges)
 
 TEST(SerialiseSedTest, fixedStepOdeSolver)
 {
-    static const std::string expectedSerialisation {R"(<?xml version="1.0" encoding="UTF-8"?>
+    static const std::string EXPECTED_SERIALISATION {R"(<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
@@ -730,7 +730,7 @@ TEST(SerialiseSedTest, fixedStepOdeSolver)
 
     simulation->setOdeSolver(libOpenCOR::SolverForwardEuler::create());
 
-    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), expectedSerialisation);
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), EXPECTED_SERIALISATION);
 }
 
 TEST(SerialiseSedTest, cvodeSolverWithAdamsMoultonIntegrationMethod)
@@ -891,7 +891,7 @@ TEST(SerialiseSedTest, kinsolSolverWithTfqmrLinearSolver)
 
 TEST(SerialiseSedTest, oneStepSimulation)
 {
-    static const std::string expectedSerialisation {R"(<?xml version="1.0" encoding="UTF-8"?>
+    static const std::string EXPECTED_SERIALISATION {R"(<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
   <listOfModels>
     <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
@@ -914,7 +914,7 @@ TEST(SerialiseSedTest, oneStepSimulation)
 
     document->addSimulation(simulation);
 
-    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), expectedSerialisation);
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), EXPECTED_SERIALISATION);
 }
 
 TEST(SerialiseSedTest, sedmlFile)
@@ -1027,10 +1027,11 @@ TEST(SerialiseSedTest, roundTripWithModifiedUniformTimeCourse)
 
 TEST(SerialiseSedTest, roundTripWithUnsetUniformTimeCourseAttribute)
 {
-    auto sedml {roundTripSedml(4)};
-    const std::string initialTime {R"(initialTime="0" )"};
+    static const std::string INITIAL_TIME {R"(initialTime="0" )"};
 
-    sedml.erase(sedml.find(initialTime), initialTime.size());
+    auto sedml {roundTripSedml(4)};
+
+    sedml.erase(sedml.find(INITIAL_TIME), INITIAL_TIME.size());
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
 
@@ -1044,9 +1045,9 @@ TEST(SerialiseSedTest, roundTripWithUnsetUniformTimeCourseAttribute)
 
     uniformTimeCourse->setOutputStartTime(std::numeric_limits<double>::quiet_NaN());
 
-    const std::string outputStartTime {R"(outputStartTime="0")"};
+    static const std::string OUTPUT_START_TIME {R"(outputStartTime="0")"};
 
-    sedml.replace(sedml.find(outputStartTime), outputStartTime.size(), R"(outputStartTime="NaN")");
+    sedml.replace(sedml.find(OUTPUT_START_TIME), OUTPUT_START_TIME.size(), R"(outputStartTime="NaN")");
 
     EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
 
@@ -1058,13 +1059,14 @@ TEST(SerialiseSedTest, roundTripWithModifiedOneStep)
     // Note: a one-step simulation is only available from SED-ML L1V2.
 
     for (int version {2}; version <= 4; ++version) {
+        static const std::string UNIFORM_TIME_COURSE_END {"</uniformTimeCourse>"};
+
         auto sedml {roundTripSedml(version)};
         const std::string numberOfSteps {(version < 4) ? "numberOfPoints" : "numberOfSteps"};
         const auto uniformTimeCourse {R"(<uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" )" + numberOfSteps + R"(="50000">)"};
-        const std::string uniformTimeCourseEnd {"</uniformTimeCourse>"};
 
         sedml.replace(sedml.find(uniformTimeCourse), uniformTimeCourse.size(), R"(<oneStep id="simulation" step="1">)");
-        sedml.replace(sedml.find(uniformTimeCourseEnd), uniformTimeCourseEnd.size(), "</oneStep>");
+        sedml.replace(sedml.find(UNIFORM_TIME_COURSE_END), UNIFORM_TIME_COURSE_END.size(), "</oneStep>");
 
         auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
 
@@ -1078,9 +1080,9 @@ TEST(SerialiseSedTest, roundTripWithModifiedOneStep)
 
         oneStep->setStep(3.45);
 
-        const std::string step {R"(step="1")"};
+        static const std::string STEP {R"(step="1")"};
 
-        sedml.replace(sedml.find(step), step.size(), R"(step="3.45")");
+        sedml.replace(sedml.find(STEP), STEP.size(), R"(step="3.45")");
 
         EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
 

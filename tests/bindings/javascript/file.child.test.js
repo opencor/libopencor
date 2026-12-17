@@ -54,9 +54,9 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.childFile(++index), null);
     assert.strictEqual(file.childFileFromFileName(utils.resourcePath('unknown_file.txt')), null);
 
-    assert.deepStrictEqual(
-      simulationFile.contents(),
-      utils.fileContents(utils.resourcePath(`api/file/dataset_${number}.json`))
+    assert.strictEqual(
+      new TextDecoder().decode(simulationFile.contents()),
+      utils.textFileContents(utils.resourcePath(`api/file/dataset_${number}.json`))
     );
   }
 
@@ -220,13 +220,13 @@ test.describe('File child tests', () => {
     assert.notStrictEqual(simulationFile135, null);
     assert.notStrictEqual(simulationFile157, null);
     assert.strictEqual(simulationFile135.isAliasOf(simulationFile157), false);
-    assert.deepStrictEqual(
-      simulationFile135.contents(),
-      utils.fileContents(utils.resourcePath('api/file/dataset_135.json'))
+    assert.strictEqual(
+      new TextDecoder().decode(simulationFile135.contents()),
+      utils.textFileContents(utils.resourcePath('api/file/dataset_135.json'))
     );
-    assert.deepStrictEqual(
-      simulationFile157.contents(),
-      utils.fileContents(utils.resourcePath('api/file/dataset_157.json'))
+    assert.strictEqual(
+      new TextDecoder().decode(simulationFile157.contents()),
+      utils.textFileContents(utils.resourcePath('api/file/dataset_157.json'))
     );
   });
 
@@ -252,7 +252,7 @@ test.describe('File child tests', () => {
     // itself), in which case they must be ignored rather than replace the contents of another managed file (or result
     // in an infinite recursion).
 
-    const expectedIssues = [
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "OMEX file: the file '../sibling.cellml' is not located within the OMEX file. It has been ignored."
@@ -266,6 +266,7 @@ test.describe('File child tests', () => {
         "OMEX file: the file '../entries_outside_of_archive.omex' is not located within the OMEX file. It has been ignored."
       ]
     ];
+
     const sibling = new loc.File(utils.resourcePath('api/file/sibling.cellml'));
     const someContents = new TextEncoder().encode('Some contents.');
 
@@ -278,7 +279,7 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
     assert.strictEqual(file.childFileCount, 1);
     assert.notStrictEqual(file.childFileFromFileName('model.cellml'), null);
-    utils.assertIssues(loc, file, expectedIssues);
+    utils.assertIssues(loc, file, EXPECTED_ISSUES);
     assert.deepStrictEqual(sibling.contents(), someContents);
     assert.strictEqual(loc.FileManager.instance().fileCount, 3);
   });
@@ -291,7 +292,7 @@ test.describe('File child tests', () => {
     // Note: our JavaScript bindings use a virtual file system, so a symbolic link is never followed (i.e. the ".."
     //       components are normalised lexically), but the result must be the same.
 
-    const expectedIssues = [
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "OMEX file: the file '../sibling.cellml' is not located within the OMEX file. It has been ignored."
@@ -305,6 +306,7 @@ test.describe('File child tests', () => {
         "OMEX file: the file '../entries_outside_of_archive.omex' is not located within the OMEX file. It has been ignored."
       ]
     ];
+
     const dir = path.join(os.tmpdir(), 'libopencor_omex_file_with_files_outside_of_it_through_symbolic_link');
 
     fs.rmSync(dir, { recursive: true, force: true });
@@ -329,7 +331,7 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
     assert.strictEqual(file.childFileCount, 1);
     assert.notStrictEqual(file.childFileFromFileName('model.cellml'), null);
-    utils.assertIssues(loc, file, expectedIssues);
+    utils.assertIssues(loc, file, EXPECTED_ISSUES);
     assert.strictEqual(loc.FileManager.instance().fileCount, 2);
 
     fs.rmSync(dir, { recursive: true, force: true });
@@ -342,28 +344,29 @@ test.describe('File child tests', () => {
     // using either its location or its file name.
     // Note: the ZIP entry for "./my%2520file.txt" is "my%20file.txt", so it must not be used for "./my%20file.txt".
 
-    const locationsAndFileNames = [
+    const LOCATIONS_AND_FILE_NAMES = [
       ['./file.txt', 'file.txt'],
       ['./my%20file.txt', 'my file.txt'],
       ['./my%2520file.txt', 'my%20file.txt'],
       ['./other%20file.txt', 'other file.txt']
     ];
+
     const file = new loc.File(utils.resourcePath('api/file/percent_encoded_locations.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
     assert.strictEqual(file.hasIssues, false);
-    assert.strictEqual(file.childFileCount, locationsAndFileNames.length);
+    assert.strictEqual(file.childFileCount, LOCATIONS_AND_FILE_NAMES.length);
 
-    for (const [i, [location, fileName]] of locationsAndFileNames.entries()) {
+    for (const [i, [location, fileName]] of LOCATIONS_AND_FILE_NAMES.entries()) {
       const childFile = file.childFileFromFileName(location);
 
       assert.notStrictEqual(childFile, null);
       assert.strictEqual(file.childFileNames.get(i), location);
       assert.strictEqual(file.childFile(i).isAliasOf(childFile), true);
       assert.strictEqual(file.childFileFromFileName(fileName).isAliasOf(childFile), true);
-      assert.deepStrictEqual(childFile.contents(), new TextEncoder().encode(fileName));
+      assert.strictEqual(new TextDecoder().decode(childFile.contents()), fileName);
     }
   });
 
@@ -374,19 +377,20 @@ test.describe('File child tests', () => {
     // contents of its ZIP entry and be retrievable using either its location or its file name.
     // Note: the contents of a ZIP entry is the location of its child file.
 
-    const locationsAndFileNames = [
+    const LOCATIONS_AND_FILE_NAMES = [
       ['./%FF.txt', '\udcff.txt'],
       ['./%F0%9F%98%80.txt', '\u{1f600}.txt']
     ];
+
     const file = new loc.File(utils.resourcePath('api/file/non_utf8_locations.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
     assert.strictEqual(file.hasIssues, false);
-    assert.strictEqual(file.childFileCount, locationsAndFileNames.length);
+    assert.strictEqual(file.childFileCount, LOCATIONS_AND_FILE_NAMES.length);
 
-    for (const [i, [location, fileName]] of locationsAndFileNames.entries()) {
+    for (const [i, [location, fileName]] of LOCATIONS_AND_FILE_NAMES.entries()) {
       const childFile = file.childFileFromFileName(location);
 
       assert.notStrictEqual(childFile, null);
@@ -394,7 +398,7 @@ test.describe('File child tests', () => {
       assert.strictEqual(file.childFile(i).isAliasOf(childFile), true);
       assert.strictEqual(file.childFileFromFileName(fileName).isAliasOf(childFile), true);
       assert.strictEqual(childFile.fileName.endsWith(fileName), true);
-      assert.deepStrictEqual(childFile.contents(), new TextEncoder().encode(location));
+      assert.strictEqual(new TextDecoder().decode(childFile.contents()), location);
     }
   });
 
@@ -403,7 +407,7 @@ test.describe('File child tests', () => {
     // "file.txt"), in which case only the first one is kept and the other ones are ignored. The ignored locations can,
     // however, still be used to retrieve the child file since they refer to the same file.
 
-    const expectedIssues = [
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "OMEX file: the file 'file.txt' is the same as the file './file.txt'. It has been ignored."
@@ -417,20 +421,21 @@ test.describe('File child tests', () => {
         "OMEX file: the file './other%20file.txt' is the same as the file './other file.txt'. It has been ignored."
       ]
     ];
-    const locationsFileNamesAndDuplicateLocations = [
+    const LOCATIONS_FILE_NAMES_AND_DUPLICATE_LOCATIONS = [
       ['./file.txt', 'file.txt', 'file.txt'],
       ['./my%20file.txt', 'my file.txt', './my file.txt'],
       ['./other file.txt', 'other file.txt', './other%20file.txt']
     ];
+
     const file = new loc.File(utils.resourcePath('api/file/duplicate_locations.omex'));
 
     file.setContents(utils.fileContents(file.path));
 
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
-    utils.assertIssues(loc, file, expectedIssues);
-    assert.strictEqual(file.childFileCount, locationsFileNamesAndDuplicateLocations.length);
+    utils.assertIssues(loc, file, EXPECTED_ISSUES);
+    assert.strictEqual(file.childFileCount, LOCATIONS_FILE_NAMES_AND_DUPLICATE_LOCATIONS.length);
 
-    for (const [i, [location, fileName, duplicateLocation]] of locationsFileNamesAndDuplicateLocations.entries()) {
+    for (const [i, [location, fileName, duplicateLocation]] of LOCATIONS_FILE_NAMES_AND_DUPLICATE_LOCATIONS.entries()) {
       const childFile = file.childFileFromFileName(location);
 
       assert.notStrictEqual(childFile, null);
@@ -438,7 +443,7 @@ test.describe('File child tests', () => {
       assert.strictEqual(file.childFile(i).isAliasOf(childFile), true);
       assert.strictEqual(file.childFileFromFileName(fileName).isAliasOf(childFile), true);
       assert.strictEqual(file.childFileFromFileName(duplicateLocation).isAliasOf(childFile), true);
-      assert.deepStrictEqual(childFile.contents(), new TextEncoder().encode(fileName));
+      assert.strictEqual(new TextDecoder().decode(childFile.contents()), fileName);
     }
 
     assert.strictEqual(loc.FileManager.instance().fileCount, 4);
@@ -455,7 +460,7 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.hasIssues, false);
     assert.strictEqual(file.childFileCount, 1);
     assert.strictEqual(file.childFileNames.get(0), './file.txt');
-    assert.deepStrictEqual(file.childFile(0).contents(), new TextEncoder().encode('file.txt'));
+    assert.strictEqual(new TextDecoder().decode(file.childFile(0).contents()), 'file.txt');
     assert.strictEqual(file.childFileFromFileName('./'), null);
     assert.strictEqual(file.childFileFromFileName('/'), null);
     assert.strictEqual(loc.FileManager.instance().fileCount, 2);

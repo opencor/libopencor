@@ -23,11 +23,11 @@ import threading
 import utils
 from utils import assert_issues
 
-expected_no_issues = []
-expected_non_existing_file_issues = [
+EXPECTED_NO_ISSUES = []
+EXPECTED_NON_EXISTING_FILE_ISSUES = [
     [loc.Issue.Type.Error, "The file does not exist."],
 ]
-expected_unknown_file_issues = [
+EXPECTED_UNKNOWN_FILE_ISSUES = [
     [
         loc.Issue.Type.Error,
         "The file is not a CellML file, a SED-ML file, or an OMEX file.",
@@ -44,7 +44,7 @@ def test_local_file():
     assert file.url == ""
     assert file.path == file_path
     assert file.contents == []
-    assert_issues(file, expected_non_existing_file_issues)
+    assert_issues(file, EXPECTED_NON_EXISTING_FILE_ISSUES)
 
 
 def test_existing_relative_local_file():
@@ -62,7 +62,7 @@ def test_existing_relative_local_file():
     assert file.file_name == "cellml_2.cellml"
     assert file.path == "cellml_2.cellml"
     assert file.contents != []
-    assert_issues(file, expected_no_issues)
+    assert_issues(file, EXPECTED_NO_ISSUES)
 
 
 def test_non_existing_relative_local_file():
@@ -86,7 +86,7 @@ def test_non_existing_relative_local_file():
         assert file.path == "dir/file.txt"
 
     assert file.contents == []
-    assert_issues(file, expected_non_existing_file_issues)
+    assert_issues(file, EXPECTED_NON_EXISTING_FILE_ISSUES)
 
 
 def test_non_existing_relative_local_file_with_leading_parent_directories():
@@ -107,7 +107,7 @@ def test_non_existing_relative_local_file_with_leading_parent_directories():
         assert file.path == "../models/lorenz.cellml"
 
     assert file.contents == []
-    assert_issues(file, expected_non_existing_file_issues)
+    assert_issues(file, EXPECTED_NON_EXISTING_FILE_ISSUES)
 
 
 def test_too_long_local_file_name():
@@ -119,7 +119,7 @@ def test_too_long_local_file_name():
 
     assert file.type == loc.File.Type.IrretrievableFile
     assert file.contents == []
-    assert_issues(file, expected_non_existing_file_issues)
+    assert_issues(file, EXPECTED_NON_EXISTING_FILE_ISSUES)
 
 
 def test_local_file_with_null_character():
@@ -135,7 +135,7 @@ def test_local_file_with_null_character():
     assert file.url == ""
     assert file.path == file_name
     assert file.contents == []
-    assert_issues(file, expected_non_existing_file_issues)
+    assert_issues(file, EXPECTED_NON_EXISTING_FILE_ISSUES)
     assert loc.File(file_path) != file
 
 
@@ -152,7 +152,7 @@ def test_local_file_with_non_utf8_character():
     assert file.url == ""
     assert file.path == file_name
     assert file.contents == []
-    assert_issues(file, expected_non_existing_file_issues)
+    assert_issues(file, EXPECTED_NON_EXISTING_FILE_ISSUES)
 
     if platform.system() == "Windows":
         assert (
@@ -172,7 +172,7 @@ def test_local_file_with_non_utf8_character():
     assert emoji_file.type == loc.File.Type.IrretrievableFile
     assert emoji_file.file_name.endswith("\U0001f600.cellml")
     assert emoji_file.file_name == emoji_file_name
-    assert_issues(emoji_file, expected_non_existing_file_issues)
+    assert_issues(emoji_file, EXPECTED_NON_EXISTING_FILE_ISSUES)
 
     if platform.system() == "Windows":
         assert (
@@ -196,7 +196,7 @@ def test_local_directory():
 
     assert file.type == loc.File.Type.UnknownFile
     assert file.contents == []
-    assert_issues(file, expected_no_issues)
+    assert_issues(file, EXPECTED_NO_ISSUES)
 
 
 def test_url_based_local_file():
@@ -212,7 +212,7 @@ def test_url_based_local_file():
     assert file.url == ""
     assert file.path == file_path
     assert file.contents == []
-    assert_issues(file, expected_non_existing_file_issues)
+    assert_issues(file, EXPECTED_NON_EXISTING_FILE_ISSUES)
 
     # A scheme is case-insensitive.
 
@@ -242,14 +242,12 @@ def test_url_based_local_file():
 def test_local_files_with_percent_signs():
     # A local file name is never decoded since a percent sign is a valid character in a file name.
 
+    NOT_A_MODEL = b"not a model"
+
     dir_path = os.path.join(
         tempfile.gettempdir(), "libopencor_local_files_with_percent_signs"
     )
-
-    with open(utils.resource_path("cellml_2.cellml"), "rb") as f:
-        cellml_contents = f.read()
-
-    not_a_model = b"not a model"
+    cellml_contents = utils.binary_file_contents(utils.resource_path("cellml_2.cellml"))
 
     os.makedirs(dir_path, exist_ok=True)
 
@@ -260,7 +258,7 @@ def test_local_files_with_percent_signs():
         f.write(cellml_contents)
 
     with open(os.path.join(dir_path, "b c.cellml"), "wb") as f:
-        f.write(not_a_model)
+        f.write(NOT_A_MODEL)
 
     canonical_dir_path = os.path.realpath(dir_path)
     a = loc.File(os.path.join(dir_path, "a%20model.cellml"))
@@ -269,21 +267,25 @@ def test_local_files_with_percent_signs():
 
     assert a.type == loc.File.Type.CellmlFile
     assert a.file_name == os.path.join(canonical_dir_path, "a%20model.cellml")
-    assert_issues(a, expected_no_issues)
+    assert_issues(a, EXPECTED_NO_ISSUES)
     assert b.type == loc.File.Type.CellmlFile
     assert b.file_name == os.path.join(canonical_dir_path, "b%20c.cellml")
     assert b.contents == utils.binary_to_list(cellml_contents)
-    assert_issues(b, expected_no_issues)
+    assert_issues(b, EXPECTED_NO_ISSUES)
     assert bc != b
     assert bc.file_name == os.path.join(canonical_dir_path, "b c.cellml")
-    assert bc.contents == utils.binary_to_list(not_a_model)
+    assert bc.contents == utils.binary_to_list(NOT_A_MODEL)
 
     # The path of a "file" URL is, however, decoded.
 
     if platform.system() == "Windows":
-        dir_url = "file:///" + utils.forward_slash_path(canonical_dir_path)
+        FILE_SCHEME = "file:///"
+
+        dir_url = FILE_SCHEME + utils.forward_slash_path(canonical_dir_path)
     else:
-        dir_url = "file://" + canonical_dir_path
+        FILE_SCHEME = "file://"
+
+        dir_url = FILE_SCHEME + canonical_dir_path
 
     assert loc.File(dir_url + "/b%2520c.cellml") == b
     assert loc.File(dir_url + "/b%20c.cellml") == bc
@@ -306,14 +308,16 @@ def test_remote_files_with_percent_encoded_characters():
     )
     assert loc.FileManager.instance().file("https://example.com/my file.cellml") == file
 
-    for encoded_url, other_url in [
+    URLS = [
         ("https://example.com/a%2Fb.cellml", "https://example.com/a/b.cellml"),
         ("https://example.com/x/..%2Fy.cellml", "https://example.com/y.cellml"),
         ("https://example.com/a%3Fb.cellml", "https://example.com/a?b.cellml"),
         ("https://example.com/a%23b.cellml", "https://example.com/a#b.cellml"),
         ("https://example.com/a%2520b.cellml", "https://example.com/a%20b.cellml"),
         ("https://example.com/a%5Cb.cellml", "https://example.com/a/b.cellml"),
-    ]:
+    ]
+
+    for encoded_url, other_url in URLS:
         encoded_file = loc.File(encoded_url, False)
         other_file = loc.File(other_url, False)
 
@@ -360,12 +364,12 @@ def test_remote_files_with_percent_encoded_characters():
 
 
 def test_remote_file():
-    file = loc.File(utils.RemoteFile)
+    file = loc.File(utils.REMOTE_FILE)
 
     assert file.type == loc.File.Type.CellmlFile
     assert file.file_name != ""
-    assert file.url == utils.RemoteFile
-    assert file.path == utils.RemoteFile
+    assert file.url == utils.REMOTE_FILE
+    assert file.path == utils.REMOTE_FILE
     assert file.contents != []
 
 
@@ -374,7 +378,7 @@ def test_remote_file_local_copy():
     # Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
     #       remote file is never downloaded.
 
-    file = loc.File(utils.RemoteFile)
+    file = loc.File(utils.REMOTE_FILE)
     file_name = file.file_name
 
     assert os.path.exists(file_name)
@@ -390,8 +394,7 @@ def test_local_file_matching_local_copy_of_remote_file():
     # Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
     #       remote file is never downloaded.
 
-    file_manager = loc.FileManager.instance()
-    remote_file = loc.File(utils.RemoteFile)
+    remote_file = loc.File(utils.REMOTE_FILE)
     file_name = remote_file.file_name
     local_file = loc.File(file_name)
 
@@ -399,12 +402,12 @@ def test_local_file_matching_local_copy_of_remote_file():
     assert local_file.file_name == os.path.realpath(file_name)
     assert local_file.url == ""
     assert local_file.contents == remote_file.contents
-    assert file_manager.file_count == 2
+    assert loc.FileManager.instance().file_count == 2
 
     del local_file
 
     assert os.path.exists(file_name)
-    assert file_manager.file(file_name) is None
+    assert loc.FileManager.instance().file(file_name) is None
 
 
 def test_encoded_remote_file():
@@ -538,7 +541,7 @@ def test_concurrent_file_downloads():
     files = [None] * THREAD_COUNT
 
     def download_file(index):
-        files[index] = loc.File(utils.RemoteFile + "?thread=" + str(index))
+        files[index] = loc.File(utils.REMOTE_FILE + "?thread=" + str(index))
 
     threads = [
         threading.Thread(target=download_file, args=(i,)) for i in range(THREAD_COUNT)
@@ -576,15 +579,15 @@ def test_local_virtual_file():
     assert file.url == ""
     assert file.path == file_path
     assert file.contents == []
-    assert_issues(file, expected_no_issues)
+    assert_issues(file, EXPECTED_NO_ISSUES)
 
-    some_unknown_contents_list = utils.text_to_list(utils.text_file_contents(file_path))
+    some_unknown_contents = utils.text_to_list(utils.text_file_contents(file_path))
 
-    file.contents = some_unknown_contents_list
+    file.contents = some_unknown_contents
 
     assert file.type == loc.File.Type.UnknownFile
-    assert file.contents == some_unknown_contents_list
-    assert_issues(file, expected_unknown_file_issues)
+    assert file.contents == some_unknown_contents
+    assert_issues(file, EXPECTED_UNKNOWN_FILE_ISSUES)
 
 
 def test_remote_virtual_file():
@@ -604,33 +607,31 @@ def test_remote_virtual_file():
         == "https://raw.githubusercontent.com/opencor/libopencor/master/tests/res/unknown_file.txt"
     )
     assert file.contents == []
-    assert_issues(file, expected_no_issues)
+    assert_issues(file, EXPECTED_NO_ISSUES)
 
-    some_unknown_contents_list = utils.text_to_list(
-        utils.text_file_contents(utils.resource_path("unknown_file.txt"))
-    )
+    file_path = utils.resource_path("unknown_file.txt")
+    some_unknown_contents = utils.text_to_list(utils.text_file_contents(file_path))
 
-    file.contents = some_unknown_contents_list
+    file.contents = some_unknown_contents
 
     assert file.type == loc.File.Type.UnknownFile
-    assert file.contents == some_unknown_contents_list
-    assert_issues(file, expected_unknown_file_issues)
+    assert file.contents == some_unknown_contents
+    assert_issues(file, EXPECTED_UNKNOWN_FILE_ISSUES)
 
 
 def test_remote_virtual_file_matching_local_file():
     # A remote file that has no local copy has an empty file name, so it must never be confused with a local file that
     # has an empty file name.
 
-    file_manager = loc.FileManager.instance()
-    remote_file = loc.File(utils.RemoteFile, False)
+    remote_file = loc.File(utils.REMOTE_FILE, False)
     local_file = loc.File("", False)
 
     assert local_file != remote_file
     assert remote_file.file_name == ""
     assert local_file.file_name == ""
     assert local_file.url == ""
-    assert file_manager.file("") == local_file
-    assert file_manager.file(utils.RemoteFile) == remote_file
+    assert loc.FileManager.instance().file("") == local_file
+    assert loc.FileManager.instance().file(utils.REMOTE_FILE) == remote_file
 
 
 def test_file_manager():
@@ -659,13 +660,13 @@ def test_file_manager():
     assert len(file_manager) == 1
     assert list(file_manager) == [local_file]
 
-    remote_file = loc.File(utils.RemoteFile)
+    remote_file = loc.File(utils.REMOTE_FILE)
 
     assert file_manager.has_files
     assert file_manager.file_count == 2
     assert len(file_manager.files) == 2
     assert file_manager.file(1) == remote_file
-    assert file_manager.file(utils.RemoteFile) == remote_file
+    assert file_manager.file(utils.REMOTE_FILE) == remote_file
 
     same_file_manager.unmanage(local_file)
 
@@ -690,5 +691,5 @@ def test_file_manager():
     assert len(file_manager.files) == 0
     assert file_manager.file(0) is None
     assert file_manager.file(1) is None
-    assert file_manager.file(utils.RemoteFile) is None
+    assert file_manager.file(utils.REMOTE_FILE) is None
     assert file_manager.file(utils.resource_path("unknown_file.txt")) is None

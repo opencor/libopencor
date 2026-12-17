@@ -26,29 +26,36 @@ const loc = await libOpenCOR();
 
 test.describe('Version tests', () => {
   test('libOpenCOR', () => {
-    const versionStr = fs
+    const TEN_BILLION = 10000000000n;
+    const TEN_THOUSAND = 10000n;
+    const HUNDRED = 100n;
+    const TEN = 10n;
+
+    const versionString = fs
       .readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../VERSION.txt'), 'utf8')
-      .trim();
-    const [majorVersionStr, dateStr, patchVersionStr] = versionStr.split('.');
-    const majorVersion = Number(majorVersionStr);
-    const date = Number(dateStr);
-    const patchVersion = Number(patchVersionStr);
+      .split(/\r?\n/)[0];
 
-    let version = BigInt(0);
-    let number = BigInt(10000000000 * majorVersion + 100 * date + patchVersion);
-    let i = BigInt(0);
+    const VERSION_REGEX = /^(\d+)\.(\d{8})\.(\d+)$/;
 
-    const ten = BigInt(10);
-    const four = BigInt(4);
+    const match = versionString.match(VERSION_REGEX);
 
-    while (number !== 0n) {
-      version |= (number % ten) << i;
-      number /= ten;
-      i += four;
+    assert.ok(match);
+
+    const majorVersion = BigInt(match[1]);
+    const year = BigInt(match[2].substring(0, 4));
+    const month = BigInt(match[2].substring(4, 6));
+    const day = BigInt(match[2].substring(6, 8));
+    const patchVersion = BigInt(match[3]);
+    let version = 0n;
+    let number = TEN_BILLION * majorVersion + HUNDRED * (TEN_THOUSAND * year + HUNDRED * month + day) + patchVersion;
+
+    for (let i = 0n; number !== 0n; i += 4n) {
+      version |= (number % TEN) << i;
+      number /= TEN;
     }
 
     assert.strictEqual(loc.version(), version);
-    assert.strictEqual(loc.versionString(), versionStr);
+    assert.strictEqual(loc.versionString(), versionString);
 
     // The version is a big integer and the version string is a string.
     // Note: this has no C++ equivalent since C++ is statically typed.

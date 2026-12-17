@@ -19,7 +19,8 @@ import utils
 
 
 def test_parallel_independent_instances():
-    # Note: this has no JavaScript equivalent since JavaScript code cannot call libOpenCOR from several threads at once.
+    # Note: in JavaScript, we run our instances using startRun() and waitForRun() rather than from several threads since
+    #       JavaScript code cannot call libOpenCOR from several threads at once.
 
     INSTANCE_COUNT = 3
     SIMULATION_PROPERTY = 10000
@@ -66,7 +67,8 @@ def test_parallel_independent_instances():
 
 
 def test_parallel_shared_document():
-    # Note: this has no JavaScript equivalent since JavaScript code cannot call libOpenCOR from several threads at once.
+    # Note: in JavaScript, we run our instances using startRun() and waitForRun() rather than from several threads since
+    #       JavaScript code cannot call libOpenCOR from several threads at once.
 
     SIMULATION_PROPERTY = 10000
 
@@ -81,30 +83,30 @@ def test_parallel_shared_document():
     instance2 = document.instantiate()
     instance3 = document.instantiate()
 
-    done_flags = [False, False, False]
-    mutex = threading.Lock()
+    instance1_done = threading.Event()
+    instance2_done = threading.Event()
+    instance3_done = threading.Event()
 
-    def run_instance(instance, index):
+    def run_instance(instance, instance_done):
         instance.run()
 
-        with mutex:
-            done_flags[index] = True
+        instance_done.set()
 
-    threads = [
-        threading.Thread(target=run_instance, args=(instance1, 0)),
-        threading.Thread(target=run_instance, args=(instance2, 1)),
-        threading.Thread(target=run_instance, args=(instance3, 2)),
-    ]
+    thread1 = threading.Thread(target=run_instance, args=(instance1, instance1_done))
+    thread2 = threading.Thread(target=run_instance, args=(instance2, instance2_done))
+    thread3 = threading.Thread(target=run_instance, args=(instance3, instance3_done))
 
-    for thread in threads:
-        thread.start()
+    thread1.start()
+    thread2.start()
+    thread3.start()
 
-    for thread in threads:
-        thread.join()
+    thread1.join()
+    thread2.join()
+    thread3.join()
 
-    assert done_flags[0]
-    assert done_flags[1]
-    assert done_flags[2]
+    assert instance1_done.is_set()
+    assert instance2_done.is_set()
+    assert instance3_done.is_set()
 
     assert instance1.progress == 1.0
     assert instance2.progress == 1.0

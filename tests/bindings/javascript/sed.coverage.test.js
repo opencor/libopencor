@@ -73,12 +73,13 @@ test.describe('Sed coverage tests', () => {
   }
 
   test('Initialise', () => {
-    const expectedSerialisation = `<?xml version="1.0" encoding="UTF-8"?>
+    const EXPECTED_SERIALISATION = `<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4"/>
 `;
+
     const document = new loc.SedDocument();
 
-    assert.strictEqual(document.serialise(), expectedSerialisation);
+    assert.strictEqual(document.serialise(), EXPECTED_SERIALISATION);
   });
 
   test('Models', () => {
@@ -165,13 +166,7 @@ test.describe('Sed coverage tests', () => {
       )
     );
 
-    file = new loc.File(utils.resourcePath('api/sed/invalid_sed_changes.omex'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    document = new loc.SedDocument(file);
-
-    assertIssues(loc, document, [
+    const EXPECTED_ISSUES_1 = [
       [
         loc.Issue.Type.ERROR,
         "SED-ML file: the component and variable names could not be retrieved for the change of type 'changeAttribute' and of target 'invalidTarget'."
@@ -200,7 +195,15 @@ test.describe('Sed coverage tests', () => {
         loc.Issue.Type.ERROR,
         "SED-ML file: the component and variable names could not be retrieved for the change of type 'changeAttribute' and of target '/cellml:model/cellml:component[@name='componentName']/cellml:variable[@name='variableName']Invalid'."
       ]
-    ]);
+    ];
+
+    file = new loc.File(utils.resourcePath('api/sed/invalid_sed_changes.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    document = new loc.SedDocument(file);
+
+    assertIssues(loc, document, EXPECTED_ISSUES_1);
     assert.strictEqual(
       document.serialise(),
       sedChangesExpectedSerialisation(
@@ -216,13 +219,7 @@ test.describe('Sed coverage tests', () => {
       )
     );
 
-    file = new loc.File(utils.resourcePath('api/sed/unsupported_sed_changes.omex'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    document = new loc.SedDocument(file);
-
-    assertIssues(loc, document, [
+    const EXPECTED_ISSUES_2 = [
       [
         loc.Issue.Type.WARNING,
         "SED-ML file: only changes of type 'changeAttribute' are currently supported. The change of type 'addXML' has been ignored."
@@ -239,7 +236,15 @@ test.describe('Sed coverage tests', () => {
         loc.Issue.Type.WARNING,
         "SED-ML file: only changes of type 'changeAttribute' are currently supported. The change of type 'computeChange' has been ignored."
       ]
-    ]);
+    ];
+
+    file = new loc.File(utils.resourcePath('api/sed/unsupported_sed_changes.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    document = new loc.SedDocument(file);
+
+    assertIssues(loc, document, EXPECTED_ISSUES_2);
     assert.strictEqual(
       document.serialise(),
       sedChangesExpectedSerialisation(
@@ -261,37 +266,37 @@ test.describe('Sed coverage tests', () => {
     assert.strictEqual(document.simulations.length, 0);
     assert.strictEqual(document.addSimulation(null), false);
 
-    const uniform_time_course = new loc.SedUniformTimeCourse(document);
-    const one_step = new loc.SedOneStep(document);
-    const steady_state = new loc.SedSteadyState(document);
+    const uniformTimeCourse = new loc.SedUniformTimeCourse(document);
+    const oneStep = new loc.SedOneStep(document);
+    const steadyState = new loc.SedSteadyState(document);
     const analysis = new loc.SedAnalysis(document);
 
-    assert.strictEqual(document.addSimulation(uniform_time_course), true);
-    assert.strictEqual(document.addSimulation(one_step), true);
-    assert.strictEqual(document.addSimulation(steady_state), true);
+    assert.strictEqual(document.addSimulation(uniformTimeCourse), true);
+    assert.strictEqual(document.addSimulation(oneStep), true);
+    assert.strictEqual(document.addSimulation(steadyState), true);
     assert.strictEqual(document.addSimulation(analysis), true);
 
     assert.strictEqual(document.hasSimulations, true);
     assert.strictEqual(document.simulationCount, 4);
     assert.strictEqual(document.simulations.length, 4);
-    assert.deepStrictEqual(document.simulations[0], uniform_time_course);
-    assert.deepStrictEqual(document.simulations[1], one_step);
-    assert.deepStrictEqual(document.simulations[2], steady_state);
+    assert.deepStrictEqual(document.simulations[0], uniformTimeCourse);
+    assert.deepStrictEqual(document.simulations[1], oneStep);
+    assert.deepStrictEqual(document.simulations[2], steadyState);
     assert.deepStrictEqual(document.simulations[3], analysis);
-    assert.deepStrictEqual(document.simulation(0), uniform_time_course);
-    assert.deepStrictEqual(document.simulation(1), one_step);
-    assert.deepStrictEqual(document.simulation(2), steady_state);
+    assert.deepStrictEqual(document.simulation(0), uniformTimeCourse);
+    assert.deepStrictEqual(document.simulation(1), oneStep);
+    assert.deepStrictEqual(document.simulation(2), steadyState);
     assert.deepStrictEqual(document.simulation(3), analysis);
     assert.deepStrictEqual(document.simulation(4), null);
 
-    assert.strictEqual(document.addSimulation(uniform_time_course), false);
-    assert.strictEqual(document.removeSimulation(uniform_time_course), true);
+    assert.strictEqual(document.addSimulation(uniformTimeCourse), false);
+    assert.strictEqual(document.removeSimulation(uniformTimeCourse), true);
 
-    assert.strictEqual(document.addSimulation(one_step), false);
-    assert.strictEqual(document.removeSimulation(one_step), true);
+    assert.strictEqual(document.addSimulation(oneStep), false);
+    assert.strictEqual(document.removeSimulation(oneStep), true);
 
-    assert.strictEqual(document.addSimulation(steady_state), false);
-    assert.strictEqual(document.removeSimulation(steady_state), true);
+    assert.strictEqual(document.addSimulation(steadyState), false);
+    assert.strictEqual(document.removeSimulation(steadyState), true);
 
     assert.strictEqual(document.addSimulation(analysis), false);
     assert.strictEqual(document.removeSimulation(analysis), true);
@@ -303,7 +308,7 @@ test.describe('Sed coverage tests', () => {
     assert.strictEqual(document.removeSimulation(null), false);
     assert.strictEqual(document.removeAllSimulations(), false);
 
-    assert.strictEqual(document.addSimulation(uniform_time_course), true);
+    assert.strictEqual(document.addSimulation(uniformTimeCourse), true);
     assert.strictEqual(document.removeAllSimulations(), true);
   });
 
@@ -342,12 +347,14 @@ test.describe('Sed coverage tests', () => {
 
     assert.strictEqual(document.serialise(), sedTaskExpectedSerialisation(false));
 
-    const instance = document.instantiate();
-
-    assertIssues(loc, instance, [
+    const EXPECTED_ISSUES = [
       [loc.Issue.Type.ERROR, "Task: task 'task1' requires a model."],
       [loc.Issue.Type.ERROR, "Task: task 'task1' requires a simulation."]
-    ]);
+    ];
+
+    const instance = document.instantiate();
+
+    assertIssues(loc, instance, EXPECTED_ISSUES);
 
     assert.strictEqual(document.addTask(task), false);
     assert.strictEqual(document.removeTask(task), true);
@@ -622,17 +629,24 @@ test.describe('Sed coverage tests', () => {
 
     file.setContents(utils.fileContents(file.path));
 
+    const STEP = 1.23;
+
     const document = new loc.SedDocument(file);
     const simulation = new loc.SedOneStep(document);
 
     assert.strictEqual(simulation.step, 1.0);
 
-    simulation.step = 1.23;
+    simulation.step = STEP;
 
-    assert.strictEqual(simulation.step, 1.23);
+    assert.strictEqual(simulation.step, STEP);
   });
 
   test('SedUniformTimeCourse', () => {
+    const INITIAL_TIME = 1.23;
+    const OUTPUT_START_TIME = 4.56;
+    const OUTPUT_END_TIME = 7.89;
+    const NUMBER_OF_STEPS = 10;
+
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -645,18 +659,32 @@ test.describe('Sed coverage tests', () => {
     assert.strictEqual(simulation.outputEndTime, 1000.0);
     assert.strictEqual(simulation.numberOfSteps, 1000);
 
-    simulation.initialTime = 1.23;
-    simulation.outputStartTime = 4.56;
-    simulation.outputEndTime = 7.89;
-    simulation.numberOfSteps = 10;
+    simulation.initialTime = INITIAL_TIME;
+    simulation.outputStartTime = OUTPUT_START_TIME;
+    simulation.outputEndTime = OUTPUT_END_TIME;
+    simulation.numberOfSteps = NUMBER_OF_STEPS;
 
-    assert.strictEqual(simulation.initialTime, 1.23);
-    assert.strictEqual(simulation.outputStartTime, 4.56);
-    assert.strictEqual(simulation.outputEndTime, 7.89);
-    assert.strictEqual(simulation.numberOfSteps, 10);
+    assert.strictEqual(simulation.initialTime, INITIAL_TIME);
+    assert.strictEqual(simulation.outputStartTime, OUTPUT_START_TIME);
+    assert.strictEqual(simulation.outputEndTime, OUTPUT_END_TIME);
+    assert.strictEqual(simulation.numberOfSteps, NUMBER_OF_STEPS);
   });
 
   test('SedInstanceAndSedInstanceTaskDifferentialModel', () => {
+    const EXPECTED_INSTANTIATION_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.'
+      ]
+    ];
+    const EXPECTED_RUN_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.'
+      ]
+    ];
+    const UPPER_HALF_BANDWIDTH = -1;
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -665,17 +693,12 @@ test.describe('Sed coverage tests', () => {
     const solver = document.simulations[0].odeSolver;
 
     solver.linearSolver = loc.SolverCvode.LinearSolver.BANDED;
-    solver.upperHalfBandwidth = -1;
+    solver.upperHalfBandwidth = UPPER_HALF_BANDWIDTH;
 
     const instance = document.instantiate();
     const instanceTask = instance.tasks[0];
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_INSTANTIATION_ISSUES);
 
     assert.strictEqual(instance.hasTasks, true);
     assert.strictEqual(instance.taskCount, 1);
@@ -728,12 +751,7 @@ test.describe('Sed coverage tests', () => {
 
     instance.run();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_RUN_ISSUES);
   });
 
   test('SedInstanceAndSedInstanceTaskNonDifferentialModel', () => {
@@ -834,66 +852,61 @@ test.describe('Sed coverage tests', () => {
 
     instance.run();
 
-    assertValues(
-      instanceTask,
-      0,
-      [],
-      [],
-      [],
-      [],
-      [],
-      [],
-      [
-        243.0,
-        3.0,
-        7.0,
-        20.085536923187668,
-        1.0986122886681098,
-        0.47712125471966244,
-        4.0,
-        3.0,
-        3.0,
-        5.0,
-        3.0,
-        0.1411200080598672,
-        -0.9899924966004454,
-        -0.1425465430742778,
-        -1.0101086659079939,
-        7.086167395737187,
-        -7.015252551434534,
-        10.017874927409903,
-        10.067661995777765,
-        0.9950547536867305,
-        0.0993279274194332,
-        0.09982156966882273,
-        1.0049698233136892,
-        0.3046926540153975,
-        1.2661036727794992,
-        1.2490457723982544,
-        1.2309594173407747,
-        0.3398369094541219,
-        0.3217505543966422,
-        1.8184464592320668,
-        1.762747174039086,
-        0.30951960420311175,
-        1.8738202425274144,
-        0.32745015023725843,
-        0.34657359027997264,
-        Infinity,
-        NaN
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
-      [],
-      []
-    );
+    const COMPUTED_CONSTANT_VALUES = [
+      243.0,
+      3.0,
+      7.0,
+      20.085536923187668,
+      1.0986122886681098,
+      0.47712125471966244,
+      4.0,
+      3.0,
+      3.0,
+      5.0,
+      3.0,
+      0.1411200080598672,
+      -0.9899924966004454,
+      -0.1425465430742778,
+      -1.0101086659079939,
+      7.086167395737187,
+      -7.015252551434534,
+      10.017874927409903,
+      10.067661995777765,
+      0.9950547536867305,
+      0.0993279274194332,
+      0.09982156966882273,
+      1.0049698233136892,
+      0.3046926540153975,
+      1.2661036727794992,
+      1.2490457723982544,
+      1.2309594173407747,
+      0.3398369094541219,
+      0.3217505543966422,
+      1.8184464592320668,
+      1.762747174039086,
+      0.30951960420311175,
+      1.8738202425274144,
+      0.32745015023725843,
+      0.34657359027997264,
+      Infinity,
+      NaN
+    ];
+    const COMPUTED_CONSTANT_ABS_TOLS = [
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001,
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001,
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001,
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001
+    ];
+
+    assertValues(instanceTask, 0, [], [], [], [], [], [], COMPUTED_CONSTANT_VALUES, COMPUTED_CONSTANT_ABS_TOLS, [], []);
   });
 
   test('Math with VOI', () => {
     // Note: unlike in the math test, our mathematical functions are evaluated at run time rather than possibly at
     //       compile time. Also, LLVM may optimise 2^t to exp2(t), in which case exp2() must be available to our model.
 
-    const outputEndTime = 10.0;
-    const numberOfSteps = 10;
+    const OUTPUT_END_TIME = 10.0;
+    const NUMBER_OF_STEPS = 10;
 
     const file = new loc.File(utils.resourcePath('api/sed/math_with_voi.cellml'));
 
@@ -902,8 +915,8 @@ test.describe('Sed coverage tests', () => {
     const document = new loc.SedDocument(file);
     const simulation = document.simulations[0];
 
-    simulation.outputEndTime = outputEndTime;
-    simulation.numberOfSteps = numberOfSteps;
+    simulation.outputEndTime = OUTPUT_END_TIME;
+    simulation.numberOfSteps = NUMBER_OF_STEPS;
 
     const instance = document.instantiate();
     const instanceTask = instance.tasks[0];
@@ -919,34 +932,56 @@ test.describe('Sed coverage tests', () => {
 
     // At t = 0, our algebraic variables have the same values as the computed constants of the math test.
 
+    const STATE_VALUES = [0.0];
+    const STATE_ABS_TOLS = [0.0000001];
+    const RATE_VALUES = [1.0];
+    const RATE_ABS_TOLS = [0.0000001];
+    const ALGEBRAIC_VALUES = [
+      243.0, 3.0, 7.0, 20.085536923187668, 1.0986122886681098, 0.47712125471966244, 4.0, 3.0, 3.0, 5.0, 3.0,
+      0.1411200080598672, -0.9899924966004454, -0.1425465430742778, -1.0101086659079939, 7.086167395737187,
+      -7.015252551434534, 10.017874927409903, 10.067661995777765, 0.9950547536867305, 0.0993279274194332,
+      0.09982156966882273, 1.0049698233136892, 0.3046926540153975, 1.2661036727794992, 1.2490457723982544,
+      1.2309594173407747, 0.3398369094541219, 0.3217505543966422, 1.8184464592320668, 1.762747174039086,
+      0.30951960420311175, 1.8738202425274144, 0.32745015023725843, 0.34657359027997264
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001,
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001,
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001,
+      0.0000001, 0.0000001, 0.0000001, 0.0000001, 0.0000001
+    ];
+
     assertValues(
       instanceTask,
       0,
-      [0.0],
-      [7],
-      [1.0],
-      [7],
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
       [],
       [],
       [],
       [],
-      [
-        243.0, 3.0, 7.0, 20.085536923187668, 1.0986122886681098, 0.47712125471966244, 4.0, 3.0, 3.0, 5.0, 3.0,
-        0.1411200080598672, -0.9899924966004454, -0.1425465430742778, -1.0101086659079939, 7.086167395737187,
-        -7.015252551434534, 10.017874927409903, 10.067661995777765, 0.9950547536867305, 0.0993279274194332,
-        0.09982156966882273, 1.0049698233136892, 0.3046926540153975, 1.2661036727794992, 1.2490457723982544,
-        1.2309594173407747, 0.3398369094541219, 0.3217505543966422, 1.8184464592320668, 1.762747174039086,
-        0.30951960420311175, 1.8738202425274144, 0.32745015023725843, 0.34657359027997264
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
 
     // At t = 10, x = (2^10-1)/ln(2).
 
-    assert.ok(Math.abs(instanceTask.state(0)[numberOfSteps] - 1475.8770268294097) < 0.01);
+    const X_VALUE = 1475.8770268294097;
+    const X_ABS_TOL = 0.01;
+
+    assert.ok(Math.abs(instanceTask.state(0)[NUMBER_OF_STEPS] - X_VALUE) < X_ABS_TOL);
   });
 
   test('KINSOL with Inf and/or NaN values', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'Task instance | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values).'
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/kinsol_with_inf_and_or_nan_values.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -954,15 +989,17 @@ test.describe('Sed coverage tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        'Task instance | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values).'
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('KINSOL with no solution', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        "Task instance | KINSOL: the linear solver's setup function failed in an unrecoverable manner."
+      ]
+    ];
+
     const file = new loc.File(utils.resourcePath('api/sed/kinsol_with_no_solution.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -970,12 +1007,7 @@ test.describe('Sed coverage tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [
-        loc.Issue.Type.ERROR,
-        "Task instance | KINSOL: the linear solver's setup function failed in an unrecoverable manner."
-      ]
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('KINSOL with no solution over time', () => {
@@ -987,13 +1019,16 @@ test.describe('Sed coverage tests', () => {
     //          our NLA systems many times per step), results in KINSOL failing because of its line search rather than
     //          because of its maximum number of iterations.
 
-    const expectedIssues = [
+    const EXPECTED_ISSUES = [
       [loc.Issue.Type.ERROR, 'Task | KINSOL: the maximum number of iterations was reached before convergence.']
     ];
-    const cvodeKinsolError =
+    const CVODE_KINSOL_ERROR =
       'Task | KINSOL: the line search algorithm was unable to find an iterate sufficiently distinct from the current iterate.';
-    const cvodeErrorStart = 'Task | CVODE: at t = 0.6931';
-    const lastValidIndex = 6;
+    const CVODE_ERROR_START = 'Task | CVODE: at t = 0.6931';
+    const OUTPUT_END_TIME = 2.0;
+    const NUMBER_OF_STEPS = 20;
+    const STEP = 0.01;
+    const LAST_VALID_INDEX = 6;
 
     const file = new loc.File(utils.resourcePath('api/sed/kinsol_with_no_solution_over_time.cellml'));
 
@@ -1003,10 +1038,10 @@ test.describe('Sed coverage tests', () => {
     const simulation = document.simulations[0];
     const forwardEuler = new loc.SolverForwardEuler();
 
-    simulation.outputEndTime = 2.0;
-    simulation.numberOfSteps = 20;
+    simulation.outputEndTime = OUTPUT_END_TIME;
+    simulation.numberOfSteps = NUMBER_OF_STEPS;
 
-    forwardEuler.step = 0.01;
+    forwardEuler.step = STEP;
 
     simulation.odeSolver = forwardEuler;
 
@@ -1016,9 +1051,9 @@ test.describe('Sed coverage tests', () => {
 
     instance.run();
 
-    assertIssues(loc, instance, expectedIssues);
-    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[lastValidIndex]), false);
-    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[lastValidIndex + 1]), true);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[LAST_VALID_INDEX]), false);
+    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[LAST_VALID_INDEX + 1]), true);
 
     simulation.odeSolver = new loc.SolverCvode();
 
@@ -1028,13 +1063,11 @@ test.describe('Sed coverage tests', () => {
 
     instance.run();
 
-    const issues = instance.issues;
-
-    assert.strictEqual(issues.length, 2);
-    assert.strictEqual(issues[0].description, cvodeKinsolError);
-    assert.ok(issues[1].description.startsWith(cvodeErrorStart));
-    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[lastValidIndex]), false);
-    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[lastValidIndex + 1]), true);
+    assert.strictEqual(instance.issueCount, 2);
+    assert.strictEqual(instance.issue(0).description, CVODE_KINSOL_ERROR);
+    assert.ok(instance.issue(1).description.startsWith(CVODE_ERROR_START));
+    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[LAST_VALID_INDEX]), false);
+    assert.strictEqual(Number.isNaN(instance.tasks[0].voi[LAST_VALID_INDEX + 1]), true);
   });
 
   test('KINSOL with no solution when initialising', () => {
@@ -1043,10 +1076,12 @@ test.describe('Sed coverage tests', () => {
     // whether we use a fixed-step ODE solver or CVODE. Our simulation should therefore stop there and we should have no
     // results to report.
 
-    const expectedIssues = [
+    const EXPECTED_ISSUES = [
       [loc.Issue.Type.ERROR, "Task | KINSOL: the linear solver's setup function failed in an unrecoverable manner."]
     ];
-    const numberOfSteps = 20;
+    const OUTPUT_END_TIME = 2.0;
+    const NUMBER_OF_STEPS = 20;
+    const STEP = 0.01;
 
     const file = new loc.File(utils.resourcePath('api/sed/kinsol_with_no_solution_over_time.cellml'));
 
@@ -1054,29 +1089,29 @@ test.describe('Sed coverage tests', () => {
 
     const forwardEuler = new loc.SolverForwardEuler();
 
-    forwardEuler.step = 0.01;
+    forwardEuler.step = STEP;
 
     for (const odeSolver of [forwardEuler, new loc.SolverCvode()]) {
       const document = new loc.SedDocument(file);
       const simulation = document.simulations[0];
 
-      simulation.outputEndTime = 2.0;
-      simulation.numberOfSteps = numberOfSteps;
+      simulation.outputEndTime = OUTPUT_END_TIME;
+      simulation.numberOfSteps = NUMBER_OF_STEPS;
       simulation.odeSolver = odeSolver;
 
       const instance = document.instantiate();
 
       assert.strictEqual(instance.hasIssues, false);
 
-      document.model(0).addChange(new loc.SedChangeAttribute('my_component', 'x', '2.0'));
+      document.models[0].addChange(new loc.SedChangeAttribute('my_component', 'x', '2.0'));
 
       assert.strictEqual(instance.run(), 0.0);
-      assertIssues(loc, instance, expectedIssues);
+      assertIssues(loc, instance, EXPECTED_ISSUES);
       assert.strictEqual(instance.progress, 0.0);
 
       const instanceTask = instance.tasks[0];
 
-      assert.strictEqual(instanceTask.voi.length, numberOfSteps + 1);
+      assert.strictEqual(instanceTask.voi.length, NUMBER_OF_STEPS + 1);
       assert.strictEqual(
         instanceTask.voi.every((value) => Number.isNaN(value)),
         true
@@ -1088,7 +1123,14 @@ test.describe('Sed coverage tests', () => {
     }
   });
 
-  test('SED-ML file with nlaAlgorithm and NLA algorithm', () => {
+  test('SED-ML file NLA algorithm and NLA algorithm', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the NLA solver is already set for the simulation 'simulation1'. The one specified in the nlaAlgorithm element will be ignored."
+      ]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1099,15 +1141,17 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the NLA solver is already set for the simulation 'simulation1'. The one specified in the nlaAlgorithm element will be ignored."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
-  test('SED-ML file with several nlaAlgorithms', () => {
+  test('SED-ML file several NLA algorithms', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: multiple nlaAlgorithm elements have been found for the simulation 'simulation1'. The first one will be used."
+      ]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1118,15 +1162,17 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: multiple nlaAlgorithm elements have been found for the simulation 'simulation1'. The first one will be used."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
-  test('SED-ML file with unknown NLA algorithm', () => {
+  test('SED-ML file unknown NLA algorithm', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the NLA solver 'KISAO:0000000' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."
+      ]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1137,12 +1183,7 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the NLA solver 'KISAO:0000000' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('SED-ML file branch coverage', () => {
@@ -1157,7 +1198,14 @@ test.describe('Sed coverage tests', () => {
     new loc.SedDocument(sedmlFile);
   });
 
-  test('SED-ML file with no NLA algorithm', () => {
+  test('SED-ML file no NLA algorithm', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the NLA solver '' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."
+      ]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1168,15 +1216,17 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the NLA solver '' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
-  test('Legacy SED-ML file with NLA algorithm and NLA solver', () => {
+  test('Legacy SED-ML file NLA algorithm and NLA solver', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the NLA solver 'KINSOL' is specified in both the algorithm element and in the annotation of the simulation 'simulation1'. The one specified in the algorithm element will be used."
+      ]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1187,15 +1237,17 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the NLA solver 'KINSOL' is specified in both the algorithm element and in the annotation of the simulation 'simulation1'. The one specified in the algorithm element will be used."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
-  test('Legacy SED-ML file with several NLA solvers', () => {
+  test('Legacy SED-ML file several NLA solvers', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: multiple NLA solvers have been found in the annotation of the simulation 'simulation1'. The first one will be used."
+      ]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1206,15 +1258,10 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: multiple NLA solvers have been found in the annotation of the simulation 'simulation1'. The first one will be used."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
-  test('Legacy SED-ML file with unknown namespace', () => {
+  test('Legacy SED-ML file unknown namespace', () => {
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1226,7 +1273,7 @@ test.describe('Sed coverage tests', () => {
     new loc.SedDocument(sedmlFile);
   });
 
-  test('Legacy SED-ML file with unknown element', () => {
+  test('Legacy SED-ML file unknown element', () => {
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1238,7 +1285,14 @@ test.describe('Sed coverage tests', () => {
     new loc.SedDocument(sedmlFile);
   });
 
-  test('Legacy SED-ML file with unknown NLA solver', () => {
+  test('Legacy SED-ML file unknown NLA solver', () => {
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the NLA solver 'UNKNOWN' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."
+      ]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1249,15 +1303,10 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the NLA solver 'UNKNOWN' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
-  test('Legacy SED-ML file with unknown property namespace', () => {
+  test('Legacy SED-ML file unknown property namespace', () => {
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1269,7 +1318,7 @@ test.describe('Sed coverage tests', () => {
     new loc.SedDocument(sedmlFile);
   });
 
-  test('Legacy SED-ML file with unknown property element', () => {
+  test('Legacy SED-ML file unknown property element', () => {
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1281,7 +1330,11 @@ test.describe('Sed coverage tests', () => {
     new loc.SedDocument(sedmlFile);
   });
 
-  test('Legacy SED-ML file with unknown property', () => {
+  test('Legacy SED-ML file unknown property', () => {
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.WARNING, "SED-ML file: the NLA solver property 'Unknown' is not recognised. It will be ignored."]
+    ];
+
     const cellmlFile = new loc.File(utils.resourcePath('api/sed/dae/model.cellml'));
 
     cellmlFile.setContents(utils.fileContents(cellmlFile.path));
@@ -1292,9 +1345,7 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(sedmlFile);
 
-    assertIssues(loc, document, [
-      [loc.Issue.Type.WARNING, "SED-ML file: the NLA solver property 'Unknown' is not recognised. It will be ignored."]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
   });
 
   test('SED-ML file with bare filename', () => {
@@ -1307,6 +1358,25 @@ test.describe('Sed coverage tests', () => {
     // libSEDML doesn't reject an id that is not a valid SED-ML identifier nor a change with component and/or variable
     // names that are not valid CellML identifiers, so such an id is replaced with the one generated by libOpenCOR and
     // such a change is ignored.
+
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the id 'my model' of the model is not a valid SED-ML identifier. The id 'model1' has been used instead."
+      ],
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the component name 'my component' for the change of type 'changeAttribute' is not a valid CellML identifier. The change has been ignored."
+      ],
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the variable name '1x' for the change of type 'changeAttribute' is not a valid CellML identifier. The change has been ignored."
+      ],
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the id 'my simulation' of the simulation is not a valid SED-ML identifier. The id 'simulation1' has been used instead."
+      ]
+    ];
 
     const cellmlFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1335,24 +1405,7 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the id 'my model' of the model is not a valid SED-ML identifier. The id 'model1' has been used instead."
-      ],
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the component name 'my component' for the change of type 'changeAttribute' is not a valid CellML identifier. The change has been ignored."
-      ],
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the variable name '1x' for the change of type 'changeAttribute' is not a valid CellML identifier. The change has been ignored."
-      ],
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the id 'my simulation' of the simulation is not a valid SED-ML identifier. The id 'simulation1' has been used instead."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(document.models.length, 1);
     assert.strictEqual(document.models[0].file.isAliasOf(cellmlFile), true);
     assert.strictEqual(document.models[0].id, 'model1');
@@ -1364,6 +1417,17 @@ test.describe('Sed coverage tests', () => {
   test('SED-ML file with invalid ids and clashing valid ids', () => {
     // An id that is not a valid SED-ML identifier is replaced with the one generated by libOpenCOR, which must not be
     // the id of another model or simulation (e.g., "model1" and "simulation1" below).
+
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the id 'my model' of the model is not a valid SED-ML identifier. The id 'model2' has been used instead."
+      ],
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the id 'my simulation' of the simulation is not a valid SED-ML identifier. The id 'simulation2' has been used instead."
+      ]
+    ];
 
     const cellmlFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1388,16 +1452,7 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the id 'my model' of the model is not a valid SED-ML identifier. The id 'model2' has been used instead."
-      ],
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the id 'my simulation' of the simulation is not a valid SED-ML identifier. The id 'simulation2' has been used instead."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(document.models.length, 2);
     assert.strictEqual(document.models[0].file.isAliasOf(cellmlFile), true);
     assert.strictEqual(document.models[0].id, 'model2');
@@ -1411,6 +1466,17 @@ test.describe('Sed coverage tests', () => {
   test('SED-ML file with duplicate ids', () => {
     // An id that is already used is replaced with the one generated by libOpenCOR. This includes a model and a
     // simulation with the same id since all the ids of a SED-ML file share the same namespace.
+
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the id 'my_id' of the model is already used. The id 'model1' has been used instead."
+      ],
+      [
+        loc.Issue.Type.WARNING,
+        "SED-ML file: the id 'my_id' of the simulation is already used. The id 'simulation1' has been used instead."
+      ]
+    ];
 
     const cellmlFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
@@ -1435,16 +1501,7 @@ test.describe('Sed coverage tests', () => {
 
     const document = new loc.SedDocument(file);
 
-    assertIssues(loc, document, [
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the id 'my_id' of the model is already used. The id 'model1' has been used instead."
-      ],
-      [
-        loc.Issue.Type.WARNING,
-        "SED-ML file: the id 'my_id' of the simulation is already used. The id 'simulation1' has been used instead."
-      ]
-    ]);
+    assertIssues(loc, document, EXPECTED_ISSUES);
     assert.strictEqual(document.models.length, 2);
     assert.strictEqual(document.models[0].id, 'my_id');
     assert.strictEqual(document.models[1].id, 'model1');

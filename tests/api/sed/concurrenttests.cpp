@@ -24,8 +24,8 @@ limitations under the License.
 
 TEST(ConcurrentSedTest, parallelIndependentInstances)
 {
-    // Note: this has no JavaScript equivalent since JavaScript code cannot call libOpenCOR from several threads at
-    //       once.
+    // Note: in JavaScript, we run our instances using startRun() and waitForRun() rather than from several threads
+    //       since JavaScript code cannot call libOpenCOR from several threads at once.
 
     static const auto INSTANCE_COUNT {3U};
     static const auto SIMULATION_PROPERTY {10000};
@@ -70,8 +70,8 @@ TEST(ConcurrentSedTest, parallelIndependentInstances)
 
 TEST(ConcurrentSedTest, parallelSharedDocument)
 {
-    // Note: this has no JavaScript equivalent since JavaScript code cannot call libOpenCOR from several threads at
-    //       once.
+    // Note: in JavaScript, we run our instances using startRun() and waitForRun() rather than from several threads
+    //       since JavaScript code cannot call libOpenCOR from several threads at once.
 
     static const auto SIMULATION_PROPERTY {10000};
 

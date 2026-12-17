@@ -83,6 +83,8 @@ TEST(ReferenceFileTest, cellmlFileWithMissingLocalImport)
 TEST(ReferenceFileTest, cellmlFileWithEmptyLocalImport)
 {
     // An empty import cannot be a model, so it is an unresolved reference, as is a managed file with no contents.
+    // Note: this has no JavaScript equivalent since there is no file system in WebAssembly, so an import can only be
+    //       retrieved if it is managed and has some contents.
 
     auto dir {std::filesystem::temp_directory_path() / "libopencor_cellml_file_with_empty_local_import"};
 
@@ -104,6 +106,8 @@ TEST(ReferenceFileTest, cellmlFileWithUnreadableLocalImport)
     // An import that exists but that cannot be read is an unresolved reference.
     // Note #1: on Windows, permissions cannot prevent the owner of a file from reading it.
     // Note #2: a privileged user (e.g., root) can read a file whatever its permissions, in which case we skip the test.
+    // Note #3: this has no JavaScript equivalent since there is no file system in WebAssembly, so an import can only be
+    //          retrieved if it is managed and has some contents.
 
     auto dir {std::filesystem::temp_directory_path() / "libopencor_cellml_file_with_unreadable_local_import"};
     auto importFilePath {dir / "parameters.cellml"};

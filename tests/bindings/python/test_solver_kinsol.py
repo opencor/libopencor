@@ -14,14 +14,13 @@
 
 
 import libopencor as loc
-from math import *
 import pytest
 import utils
 from utils import assert_issues
 
 
 def test_maximum_number_of_iterations_value_with_invalid_number():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the maximum number of iterations cannot be equal to 0. It must be greater than 0.",
@@ -37,11 +36,11 @@ def test_maximum_number_of_iterations_value_with_invalid_number():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_small():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 2.",
@@ -58,11 +57,11 @@ def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_sma
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_big():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the upper half-bandwidth cannot be equal to 1. It must be between 0 and 0.",
@@ -79,11 +78,11 @@ def test_banded_linear_solver_and_upper_half_bandwidth_value_with_number_too_big
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_small():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the lower half-bandwidth cannot be equal to -1. It must be between 0 and 2.",
@@ -100,11 +99,11 @@ def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_sma
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_big():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the lower half-bandwidth cannot be equal to 1. It must be between 0 and 0.",
@@ -121,7 +120,7 @@ def test_banded_linear_solver_and_lower_half_bandwidth_value_with_number_too_big
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 ABS_TOL = 1e-05
