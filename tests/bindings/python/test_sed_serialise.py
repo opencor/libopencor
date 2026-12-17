@@ -1020,6 +1020,33 @@ def test_one_step_simulation():
     assert document.serialise(utils.RESOURCE_LOCATION) == EXPECTED_SERIALISATION
 
 
+def test_analysis_simulation():
+    EXPECTED_SERIALISATION = """<?xml version="1.0" encoding="UTF-8"?>
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+  <listOfModels>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+  </listOfModels>
+  <listOfSimulations>
+    <analysis id="simulation1"/>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task1" modelReference="model1" simulationReference="simulation1"/>
+  </listOfTasks>
+</sedML>
+"""
+
+    file = loc.File(utils.resource_path("cellml_2.cellml"))
+    document = loc.SedDocument(file)
+
+    document.remove_simulation(document.simulations[0])
+
+    simulation = loc.SedAnalysis(document)
+
+    document.add_simulation(simulation)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == EXPECTED_SERIALISATION
+
+
 def test_sedml_file():
     EXPECTED_ISSUES = [
         [

@@ -917,6 +917,34 @@ TEST(SerialiseSedTest, oneStepSimulation)
     EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), EXPECTED_SERIALISATION);
 }
 
+TEST(SerialiseSedTest, analysisSimulation)
+{
+    static const std::string EXPECTED_SERIALISATION {R"(<?xml version="1.0" encoding="UTF-8"?>
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+  <listOfModels>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+  </listOfModels>
+  <listOfSimulations>
+    <analysis id="simulation1"/>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task1" modelReference="model1" simulationReference="simulation1"/>
+  </listOfTasks>
+</sedML>
+)"};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    document->removeSimulation(document->simulations()[0]);
+
+    auto simulation {libOpenCOR::SedAnalysis::create(document)};
+
+    document->addSimulation(simulation);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), EXPECTED_SERIALISATION);
+}
+
 TEST(SerialiseSedTest, sedmlFile)
 {
     static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {{

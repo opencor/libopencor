@@ -1005,6 +1005,36 @@ test.describe('Sed serialise tests', () => {
     assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), EXPECTED_SERIALISATION);
   });
 
+  test('Analysis simulation', () => {
+    const EXPECTED_SERIALISATION = `<?xml version="1.0" encoding="UTF-8"?>
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+  <listOfModels>
+    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+  </listOfModels>
+  <listOfSimulations>
+    <analysis id="simulation1"/>
+  </listOfSimulations>
+  <listOfTasks>
+    <task id="task1" modelReference="model1" simulationReference="simulation1"/>
+  </listOfTasks>
+</sedML>
+`;
+
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+
+    document.removeSimulation(document.simulations[0]);
+
+    const simulation = new loc.SedAnalysis(document);
+
+    document.addSimulation(simulation);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), EXPECTED_SERIALISATION);
+  });
+
   test('SED-ML file', () => {
     const EXPECTED_ISSUES = [
       [
