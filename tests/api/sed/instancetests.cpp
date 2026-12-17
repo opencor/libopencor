@@ -1291,7 +1291,7 @@ TEST(InstanceSedTest, startRunAfterPreviousRunCompleted)
 TEST(InstanceSedTest, resultsAllocatedWhenStartingRun)
 {
     // Note: the results of a task must be (re)allocated before startRun() returns, so that they can be safely retrieved
-    //       while the task is being run (e.g., to plot them progressively).
+    //       while the task is being run (e.g. to plot them progressively).
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -1523,8 +1523,8 @@ TEST(InstanceSedTest, modelChangesThatCannotBeApplied)
 
 TEST(InstanceSedTest, initialisationFixedByModelChanges)
 {
-    // Note: an initialisation issue (e.g., an NLA system that cannot be solved) doesn't prevent an instance from being
-    //       run once it has been fixed (e.g., using some model changes), even if it was present when the instance was
+    // Note: an initialisation issue (e.g. an NLA system that cannot be solved) doesn't prevent an instance from being
+    //       run once it has been fixed (e.g. using some model changes), even if it was present when the instance was
     //       created.
 
     static const libOpenCOR::ExpectedIssues EXPECTED_INSTANTIATION_ISSUES {{

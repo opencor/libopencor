@@ -65,7 +65,7 @@ if(RELEASE_MODE AND NOT BUILDING_USING_MSVC)
 endif()
 
 # Target x86-64-v3 (i.e. AVX2, FMA, etc.) on Intel, so that the compiler can auto-vectorise our code and that of our
-# third-party libraries (e.g., SUNDIALS' dense linear algebra which is where most of the simulation time is spent).
+# third-party libraries (e.g. SUNDIALS' dense linear algebra which is where most of the simulation time is spent).
 # Note #1: we use x86-64-v3 rather than the host CPU so that binaries built on one x86-64 machine run on any other
 #          modern x86-64 machine. x86-64-v3 is supported by all CPUs since Intel Haswell (2013) and AMD Excavator
 #          (2015). For ARM64, the compiler defaults already include NEON/ASIMD.
@@ -73,7 +73,7 @@ endif()
 # Note #3: we use those flags whatever the build type, so that our release and debug builds give the same results.
 # Note #4: the flags are also passed on to our third-party libraries (see packages.cmake and, for SUNDIALS, which uses
 #          CMAKE_C_FLAGS, src/3rdparty/SUNDIALS/CMakeLists.txt).
-# Note #5: on macOS, we may build for Intel on an ARM machine. Some third-party libraries (e.g., SUNDIALS) run checks
+# Note #5: on macOS, we may build for Intel on an ARM machine. Some third-party libraries (e.g. SUNDIALS) run checks
 #          that use CMAKE_C_FLAGS but not CMAKE_OSX_ARCHITECTURES, i.e. that compile for the host architecture which
 #          fails with -march=x86-64-v3 on an ARM machine. So, we use -Xarch_x86_64 to only use -march=x86-64-v3 when
 #          compiling for Intel.
@@ -269,25 +269,25 @@ set(SOURCE_FILES
 # Compile the only files that include LLVM headers without RTTI, as is LLVM itself (see
 # src/3rdparty/LLVM/CMakeLists.txt).
 # Note #1: with RTTI, compilers may emit the typeinfo of some of the LLVM classes that are fully defined in LLVM's
-#          headers (e.g., GCC in release mode, for classes derived from llvm::orc::MaterializationUnit and
+#          headers (e.g. GCC in release mode, for classes derived from llvm::orc::MaterializationUnit and
 #          llvm::vfs::FileSystem, and Clang in debug mode, for llvm::ErrorInfo<>) and that typeinfo references the
 #          typeinfo of LLVM classes that LLVM doesn't provide since it is built without RTTI.
-# Note #2: those files don't use RTTI (e.g., dynamic_cast or typeid) and nothing uses RTTI on the classes that they
-#          define (e.g., Compiler).
-# Note #3: MSVC doesn't have that problem and to mix /GR and /GR- files is not safe with MSVC's STL (e.g.,
+# Note #2: those files don't use RTTI (e.g. dynamic_cast or typeid) and nothing uses RTTI on the classes that they
+#          define (e.g. Compiler).
+# Note #3: MSVC doesn't have that problem and to mix /GR and /GR- files is not safe with MSVC's STL (e.g.
 #          std::function's layout depends on _HAS_STATIC_RTTI), so we only do this for GCC and Clang.
 # Note #4: our WASM version doesn't have that problem either (it doesn't use LLVM's ORC-based JIT) and Emscripten's
 #          Embind requires RTTI.
 # Note #5: without RTTI, Clang emits, in those files, a local copy of the typeinfo of the standard exceptions that
-#          libc++'s inline code may throw (e.g., std::out_of_range for std::vector::at()). The linker then uses that
-#          copy for the whole of libOpenCOR, including for the catch clauses of our third-party libraries (e.g.,
-#          libCellML's catch (std::out_of_range &) around std::stoi()). However, libc++'s type_info comparison never
-#          considers such a copy equal to libc++'s own typeinfo, which is what an exception thrown from within libc++
-#          (e.g., by std::stoi()) uses, so such an exception would never be caught (e.g., libCellML's parser would
-#          terminate the process on a units prefix that is out of the int range). Those files don't use exceptions, so
-#          we also compile them without exceptions on macOS, which means that no such typeinfo gets emitted (libc++
-#          supports mixing files compiled with and without exceptions). This is not needed on Linux since libstdc++'s
-#          throwing code isn't inline and its type_info comparison relies on names.
+#          libc++'s inline code may throw (e.g. std::out_of_range for std::vector::at()). The linker then uses that copy
+#          for the whole of libOpenCOR, including for the catch clauses of our third-party libraries (e.g. libCellML's
+#          catch (std::out_of_range &) around std::stoi()). However, libc++'s type_info comparison never considers such
+#          a copy equal to libc++'s own typeinfo, which is what an exception thrown from within libc++ (e.g. by
+#          std::stoi()) uses, so such an exception would never be caught (e.g. libCellML's parser would terminate the
+#          process on a units prefix that is out of the int range). Those files don't use exceptions, so we also compile
+#          them without exceptions on macOS, which means that no such typeinfo gets emitted (libc++ supports mixing
+#          files compiled with and without exceptions). This is not needed on Linux since libstdc++'s throwing code
+#          isn't inline and its type_info comparison relies on names.
 
 if(NOT EMSCRIPTEN AND NOT BUILDING_USING_MSVC)
     set(NO_RTTI_COMPILE_OPTIONS -fno-rtti)
@@ -365,7 +365,7 @@ if(EMSCRIPTEN)
                    ${HEADER_FILES})
 
     # Set the flags for our generated .js and .wasm files.
-    # Note #1: our other C/C++ and linker flags (e.g., to enable threading, shared memory, SIMD, and WebAssembly
+    # Note #1: our other C/C++ and linker flags (e.g. to enable threading, shared memory, SIMD, and WebAssembly
     #          exception handling) are those that src/bindings/javascript/CMakeLists.txt passes on to the Emscripten
     #          build that it kicks off (see the note above about building our third-party libraries).
     # Note #2: for compiling, we use -O3 to get the best performance and -DNDEBUG to disable assertions (they are not
@@ -386,18 +386,18 @@ if(EMSCRIPTEN)
     #          generate a TypeScript type definitions file.
     # Note #4: our memory starts small (16MB, which is Emscripten's default when, like here, our memory is imported) and
     #          grows on demand, up to 2GB. Since we support threading, our memory is shared, which means that another
-    #          thread may grow it, so Emscripten precedes each of our JavaScript code's accesses to it (e.g., through
+    #          thread may grow it, so Emscripten precedes each of our JavaScript code's accesses to it (e.g. through
     #          HEAPU8 in an EM_ASM() block) with a check of whether it has grown. That check makes those accesses slower
     #          (about 15ns each), hence Emscripten's warning, but it only affects calls that cross the
-    #          JavaScript/WebAssembly boundary (e.g., a call that passes or returns a string), not our WebAssembly code
-    #          (e.g., the simulation of a model). We don't use -sGROWABLE_ARRAYBUFFERS=1|2, which would replace that
+    #          JavaScript/WebAssembly boundary (e.g. a call that passes or returns a string), not our WebAssembly code
+    #          (e.g. the simulation of a model). We don't use -sGROWABLE_ARRAYBUFFERS=1|2, which would replace that
     #          check with a growable SharedArrayBuffer since our results (see toFloat64ArrayJS()) would then be views
-    #          over a growable SharedArrayBuffer, which some Web APIs reject (e.g., structuredClone()). We also don't
-    #          use -sMAXIMUM_MEMORY=4GB since our EM_JS() functions would then get a pointer of 2GB or more as a
-    #          negative number and Embind calls would be slower (since pointers would need to be made unsigned).
+    #          over a growable SharedArrayBuffer, which some Web APIs reject (e.g. structuredClone()). We also don't use
+    #          -sMAXIMUM_MEMORY=4GB since our EM_JS() functions would then get a pointer of 2GB or more as a negative
+    #          number and Embind calls would be slower (since pointers would need to be made unsigned).
     # Note #5: a Web browser only creates a worker (and therefore a thread) from a script that has the same origin as
     #          the Web page, so without -sCROSS_ORIGIN=1, a thread couldn't be created if our .js file was loaded from
-    #          another origin (e.g., a CDN), i.e. startRun() would throw an error (Chrome) or never complete (Firefox).
+    #          another origin (e.g. a CDN), i.e. startRun() would throw an error (Chrome) or never complete (Firefox).
     #          With -sCROSS_ORIGIN=1, a worker is instead created from a Blob URL (which has the same origin as the Web
     #          page) that imports our .js file, whatever the origin of our .js file. This means that our .js file, if
     #          loaded from another origin, must be served with CORS headers and that a Web page that has a Content
@@ -505,8 +505,8 @@ else()
 
     if(NOT LIBOPENCOR_SHARED_LIBS)
         # Build the static archive extractor that will be used to extract the object files from our various packages. It
-        # handles duplicate object names (e.g., two object files named X86.cpp.o within the same library) by prepending
-        # a unique index to each output filename, which ar -x cannot do since the second extraction silently overwrites
+        # handles duplicate object names (e.g. two object files named X86.cpp.o within the same library) by prepending a
+        # unique index to each output filename, which ar -x cannot do since the second extraction silently overwrites
         # the first, losing symbols.
 
         set(STATIC_ARCHIVE_EXTRACTOR ${CMAKE_BINARY_DIR}/staticarchiveextractor)
@@ -526,7 +526,7 @@ else()
 
         # Retrieve the path to the libraries of the packages that we use.
         # Note: we only look for them in the directories of those packages since PREBUILT_DIR may contain other packages
-        #       (e.g., one that has since been renamed), which libraries we must not merge into our static library.
+        #       (e.g. one that has since been renamed), which libraries we must not merge into our static library.
 
         set(PACKAGES_DIR ${CMAKE_BINARY_DIR}/packages)
         set(PACKAGES)
@@ -658,10 +658,10 @@ endif()
 
 # Only export our own symbols from our shared library and, in release mode (unless we are doing code coverage, so as not
 # to affect our code coverage reports), have the linker remove the code that we don't use and discard our local symbols.
-# Note #1: our third-party libraries (e.g., LLVM) are static libraries which symbols have default visibility. So,
-#          without this, our shared library would export all of them, which would prevent the linker from removing any
-#          of their code that we don't use and, on Linux, would allow another copy of LLVM in the same process (e.g.,
-#          one from another Python module) to interpose its symbols with ours.
+# Note #1: our third-party libraries (e.g. LLVM) are static libraries which symbols have default visibility. So, without
+#          this, our shared library would export all of them, which would prevent the linker from removing any of their
+#          code that we don't use and, on Linux, would allow another copy of LLVM in the same process (e.g. one from
+#          another Python module) to interpose its symbols with ours.
 # Note #2: on Windows, a DLL only exports the symbols that are explicitly marked as such and, in release mode, MSVC's
 #          linker removes unreferenced code by default, so there is nothing for us to do.
 # Note #3: on macOS, there is no equivalent of --exclude-libs, so we only export the symbols that have "libOpenCOR" in

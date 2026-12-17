@@ -36,7 +36,7 @@ SedBase::Impl::Impl(const SedDocumentPtr &pDocument, const std::string &pIdPrefi
 SedBase::Impl::~Impl()
 {
     // Release our id if it is reserved in our document, if we still have one, so that it can be given to another object
-    // (e.g., if we were created for our document, but never added to it).
+    // (e.g. if we were created for our document, but never added to it).
 
     if (mHasReservedId) {
         auto document {mDocument.lock()};

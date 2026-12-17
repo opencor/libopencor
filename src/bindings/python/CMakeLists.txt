@@ -88,7 +88,7 @@ if(LIBOPENCOR_PYTHON_BINDINGS)
                         ${ACTUAL_PYTHON_SOURCE_FILES})
 
     # Build our Python module straight into the package that we use to unit test our Python bindings.
-    # Note #1: we use a generator expression for LIBRARY_OUTPUT_DIRECTORY so that multi-config generators (e.g., Visual
+    # Note #1: we use a generator expression for LIBRARY_OUTPUT_DIRECTORY so that multi-config generators (e.g. Visual
     #          Studio, which is the default generator used by scikit-build-core on Windows) don't append a per-config
     #          subdirectory to it.
     # Note #2: we don't put a directory in OUTPUT_NAME since the Visual Studio generator doesn't handle it properly.
@@ -108,9 +108,9 @@ if(LIBOPENCOR_PYTHON_BINDINGS)
     # Note: our Python module embeds libOpenCOR's static library which embeds all of our third-party libraries and which
     #       symbols have default visibility. So, without this, our Python module would export all of them, which would
     #       prevent the linker from removing any of their code that we don't use and, on Linux, would allow another copy
-    #       of LLVM in the same Python process (e.g., one from another Python module) to interpose its symbols with
-    #       ours. On Windows, a DLL only exports the symbols that are explicitly marked as such, so there is nothing for
-    #       us to do.
+    #       of LLVM in the same Python process (e.g. one from another Python module) to interpose its symbols with ours.
+    #       On Windows, a DLL only exports the symbols that are explicitly marked as such, so there is nothing for us to
+    #       do.
 
     if(APPLE)
         target_link_options(${PYTHON_BINDINGS_TARGET} PRIVATE

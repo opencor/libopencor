@@ -62,12 +62,12 @@ if(EMSCRIPTEN OR LIBOPENCOR_JAVASCRIPT_BINDINGS)
         # Build our JavaScript bindings.
         # Note #1: the C/C++ flags enable Emscripten's thread and shared memory support, as well as WebAssembly SIMD
         #          (-msimd128) which is supported by all major browsers. Indeed, the compiler can then auto-vectorise
-        #          our code and that of our third-party libraries (e.g., SUNDIALS' dense linear algebra), but
+        #          our code and that of our third-party libraries (e.g. SUNDIALS' dense linear algebra), but
         #          auto-vectorisation is not enabled by default for WebAssembly.
         # Note #2: the C/C++ and linker flags also enable WebAssembly exception handling (-fwasm-exceptions), which is
         #          supported by all major browsers (and by Node.js). Indeed, Emscripten otherwise aborts on any C++
         #          exception, even one that would be caught. This means that something that works natively would abort
-        #          in our WASM version (e.g., libCellML handles a units prefix that is out of the integer range by
+        #          in our WASM version (e.g. libCellML handles a units prefix that is out of the integer range by
         #          catching the std::out_of_range exception thrown by std::stoi()). Unlike Emscripten's JavaScript-based
         #          exception handling, WebAssembly exception handling has no runtime cost when no exception is thrown.
         # Note #3: the linker flags also allow the WebAssembly table to grow (-sALLOW_TABLE_GROWTH), which we need to

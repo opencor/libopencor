@@ -69,7 +69,7 @@ std::string pathFromUrl(const std::string &pUrl)
 std::optional<std::string> importedFileContents(bool pIsLocalFile, const std::string &pFileNameOrUrl)
 {
     // Use the contents of the managed file, if any, with the given file name or URL. This is the case for a file in an
-    // OMEX file or for a file which contents were set in memory (e.g., from JavaScript).
+    // OMEX file or for a file which contents were set in memory (e.g. from JavaScript).
 
 #ifdef __EMSCRIPTEN__
     auto file {FileManager::instance().fileFromFileNameOrUrl(pFileNameOrUrl)};
@@ -90,13 +90,13 @@ std::optional<std::string> importedFileContents(bool pIsLocalFile, const std::st
 #else
     // Retrieve the contents of the local file or download the remote file and retrieve its contents.
     // Note #1: we use the std::error_code version of std::filesystem::is_regular_file() so that nothing gets thrown
-    //          (e.g., if the file name is too long), in which case we consider that the file doesn't exist.
+    //          (e.g. if the file name is too long), in which case we consider that the file doesn't exist.
     // Note #2: the file name cannot contain a null character (which would truncate it) since it comes from an XML
     //          attribute, which cannot contain one, and since decodeUrl() never decodes a percent-encoded null
     //          character.
-    // Note #3: fileContents() returns empty contents if a file cannot be read (e.g., because of its permissions), as
-    //          it does for an empty file. Neither can be a model, so we consider that we could not retrieve the file,
-    //          as we do above for a managed file that has no contents.
+    // Note #3: fileContents() returns empty contents if a file cannot be read (e.g. because of its permissions), as it
+    //          does for an empty file. Neither can be a model, so we consider that we could not retrieve the file, as
+    //          we do above for a managed file that has no contents.
 
     UnsignedChars contents;
 
@@ -258,7 +258,7 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
     //          other hand, if an imported model has some other errors then we add it to the library, and report its
     //          errors, if any, through the given errors.
     // Note #5: the imported files that we cannot retrieve are reported through the given unresolved references (in
-    //          alphabetical order), so that the caller can supply them (e.g., from JavaScript) and try again.
+    //          alphabetical order), so that the caller can supply them (e.g. from JavaScript) and try again.
 
     std::stack<ImportingModel> importingModels;
     ImportedFileContentsCache importedFileContentsCache;
@@ -281,7 +281,7 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
                 continue;
             }
 
-            // Resolve the URL against the location of the importing model, skipping it if it cannot be retrieved, e.g.,
+            // Resolve the URL against the location of the importing model, skipping it if it cannot be retrieved, e.g.
             // if it has an unsupported scheme.
 
             auto resolvedUrl {resolveUriReference(importingModel.location, url)};
@@ -342,7 +342,7 @@ CellmlFile::Impl::Impl(const FilePtr &pFile, const libcellml::ModelPtr &pModel, 
 
     // Analyse the model.
     // Note: we do this even if there are some errors (as a result of resolving imports). This is so that we can
-    //       retrieve the analyser's issues if needed (e.g., when wanting to retrieve a runtime) and so that we don't
+    //       retrieve the analyser's issues if needed (e.g. when wanting to retrieve a runtime) and so that we don't
     //       have to test mAnalyserModel for nullity everywhere.
 
     mAnalyser->analyseModel(mModel);

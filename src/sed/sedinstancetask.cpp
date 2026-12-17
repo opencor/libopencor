@@ -347,7 +347,7 @@ bool SedInstanceTask::Impl::waitForDelay()
     //       and make very short delays much longer than requested. This way, if we are late for an output point, we
     //       catch up by not waiting (as much) for the next ones, meaning that our delay is honoured on average.
     //       However, we don't catch up for more than MAX_CATCH_UP, so that our output points don't get made available
-    //       in a large burst should we get delayed for a long time (e.g., because computing an output point took much
+    //       in a large burst should we get delayed for a long time (e.g. because computing an output point took much
     //       longer than our delay).
 
     static constexpr auto MAX_CATCH_UP {std::chrono::milliseconds(50)};
@@ -365,13 +365,13 @@ void SedInstanceTask::Impl::allocateResults(size_t pResultsSize)
     //          return zero-copy NumPy arrays.
     // Note #2: when (re)allocating our results, we release our previous results first (to limit our peak memory usage)
     //          and only then allocate our new results, which we do into a local structure that we move into ours once
-    //          all of its arrays have been allocated. This means that should an allocation fail (e.g., std::bad_alloc),
+    //          all of its arrays have been allocated. This means that should an allocation fail (e.g. std::bad_alloc),
     //          our results structure would be left empty rather than with an inconsistent results size and arrays of
     //          mismatched sizes (which would result in out-of-bounds accesses when retrieving our results).
-    // Note #3: on a 32-bit platform (e.g., WebAssembly), the size of an array may overflow (e.g., with many constants
-    //          and a large number of steps), in which case we would allocate an array that is too small for our
-    //          results, hence we check for it. We cannot trigger such an overflow on a 64-bit platform, so we ignore
-    //          our check during code coverage.
+    // Note #3: on a 32-bit platform (e.g. WebAssembly), the size of an array may overflow (e.g. with many constants and
+    //          a large number of steps), in which case we would allocate an array that is too small for our results,
+    //          hence we check for it. We cannot trigger such an overflow on a 64-bit platform, so we ignore our check
+    //          during code coverage.
 
     if (mResults.resultsSize == pResultsSize) {
         return;
@@ -722,9 +722,9 @@ bool SedInstanceTask::Impl::prepareRun()
     // Prepare ourselves to be run.
     // Note: we are called from the thread that runs us or that starts running us (see SedInstance::Impl::prepareRun()),
     //       i.e. before we actually get run. This means that our results are (re)allocated before we get run, so that
-    //       they can be safely retrieved while we are being run (e.g., to plot them progressively). This also means
-    //       that our simulation settings and model changes are those that were in effect when we were asked to be run,
-    //       even if they get changed while we are being run.
+    //       they can be safely retrieved while we are being run (e.g. to plot them progressively). This also means that
+    //       our simulation settings and model changes are those that were in effect when we were asked to be run, even
+    //       if they get changed while we are being run.
 
     // Reset our progress counters.
 
@@ -763,7 +763,7 @@ bool SedInstanceTask::Impl::prepareRun()
 
     // Retrieve our changes.
     // Note: this must be done after (re)allocating our results. Indeed, retrieving our changes may result in some
-    //       warnings (e.g., a change that cannot be applied) and should the (re)allocation of our results then throw an
+    //       warnings (e.g. a change that cannot be applied) and should the (re)allocation of our results then throw an
     //       exception, those warnings would never be reported nor reset (see SedInstance::Impl::prepareRun()), which
     //       would prevent us from ever being run again.
 
@@ -792,9 +792,9 @@ double SedInstanceTask::Impl::run()
 
     initialise();
 
-    // Make sure that our model could be (re)initialised. It may not be possible, e.g., if an NLA system cannot be
-    // solved at our initial time (which may have been changed since we were created), in which case we have no results
-    // to report. Also, we must not go any further since our ODE solver, if any, may not have been (re)initialised.
+    // Make sure that our model could be (re)initialised. It may not be possible, e.g. if an NLA system cannot be solved
+    // at our initial time (which may have been changed since we were created), in which case we have no results to
+    // report. Also, we must not go any further since our ODE solver, if any, may not have been (re)initialised.
 
     if (hasIssues()) {
         nanFillResults(0);

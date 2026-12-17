@@ -166,9 +166,9 @@ def test_omex_contents():
 
 
 def test_updated_omex_file():
-    # Saving an OMEX file (e.g., after some of its simulation settings and the contents of its simulation.json file have
+    # Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have
     # been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.
-    # everything else (e.g., data generators, outputs, and annotations) must be kept as is.
+    # everything else (e.g. data generators, outputs, and annotations) must be kept as is.
 
     OUTPUT_END_TIME = 5.0
     MAXIMUM_STEP = 0.01
@@ -263,7 +263,7 @@ def test_remote_virtual_omex_files():
 
 def test_remote_omex_file():
     # The child files of a remote OMEX file must be retrievable using their file name, even if the local copy of the
-    # OMEX file is in a directory that is accessed through a symbolic link (e.g., on macOS, the temporary directory is
+    # OMEX file is in a directory that is accessed through a symbolic link (e.g. on macOS, the temporary directory is
     # "/var/...", which is a symbolic link to "/private/var/...").
     # Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
     #       remote file is never downloaded.
@@ -296,7 +296,7 @@ def test_omex_file_replaced_with_other_contents():
 
 
 def test_omex_file_with_files_outside_of_it():
-    # An OMEX file may reference files that are located outside of it (e.g., "../sibling.cellml" or even the OMEX file
+    # An OMEX file may reference files that are located outside of it (e.g. "../sibling.cellml" or even the OMEX file
     # itself), in which case they must be ignored rather than replace the contents of another managed file (or result in
     # an infinite recursion).
 
@@ -391,9 +391,9 @@ def test_omex_file_with_files_outside_of_it_through_symbolic_link():
 
 
 def test_omex_file_with_percent_encoded_locations():
-    # A location is a URI reference, so it may be percent-encoded (e.g., "./my%20file.txt"), in which case the name of
-    # its ZIP entry should be its decoded location (e.g., "my file.txt"), although some tools use the location itself
-    # (e.g., "other%20file.txt"). Either way, a child file must have the contents of its ZIP entry and be retrievable
+    # A location is a URI reference, so it may be percent-encoded (e.g. "./my%20file.txt"), in which case the name of
+    # its ZIP entry should be its decoded location (e.g. "my file.txt"), although some tools use the location itself
+    # (e.g. "other%20file.txt"). Either way, a child file must have the contents of its ZIP entry and be retrievable
     # using either its location or its file name.
     # Note: the ZIP entry for "./my%2520file.txt" is "my%20file.txt", so it must not be used for "./my%20file.txt".
 
@@ -421,8 +421,8 @@ def test_omex_file_with_percent_encoded_locations():
 
 
 def test_omex_file_with_non_utf8_locations():
-    # A location may get percent-decoded to a file name that is not valid UTF-8 (e.g., "./%FF.txt" gets decoded to
-    # "\xFF.txt") or that has a character outside of the Basic Multilingual Plane (e.g., "./%F0%9F%98%80.txt" gets
+    # A location may get percent-decoded to a file name that is not valid UTF-8 (e.g. "./%FF.txt" gets decoded to
+    # "\xFF.txt") or that has a character outside of the Basic Multilingual Plane (e.g. "./%F0%9F%98%80.txt" gets
     # decoded to an emoji), which must not result in an exception being thrown. Either way, a child file must have the
     # contents of its ZIP entry and be retrievable using either its location or its file name.
     # Note: the contents of a ZIP entry is the location of its child file.
@@ -450,7 +450,7 @@ def test_omex_file_with_non_utf8_locations():
 
 
 def test_omex_file_with_duplicate_locations():
-    # Different locations may refer to the same file (e.g., "./my%20file.txt" and "./my file.txt", or "./file.txt" and
+    # Different locations may refer to the same file (e.g. "./my%20file.txt" and "./my file.txt", or "./file.txt" and
     # "file.txt"), in which case only the first one is kept and the other ones are ignored. The ignored locations can,
     # however, still be used to retrieve the child file since they refer to the same file.
 
@@ -496,7 +496,7 @@ def test_omex_file_with_duplicate_locations():
 
 
 def test_omex_file_with_self_referencing_locations():
-    # Locations that refer to the OMEX file itself (e.g., ".", "./", or "/") are not child files of the OMEX file.
+    # Locations that refer to the OMEX file itself (e.g. ".", "./", or "/") are not child files of the OMEX file.
 
     file = File(utils.resource_path("api/file/self_referencing_locations.omex"))
 

@@ -169,7 +169,7 @@ endif()
 
 # Check some compiler flags.
 # Note: we use -fprofile-update=atomic since some of our tests are multithreaded and non-atomic profile counters would
-#       then get corrupted (e.g., a covered branch could be reported as not covered).
+#       then get corrupted (e.g. a covered branch could be reported as not covered).
 
 include(CheckCXXCompilerFlag)
 

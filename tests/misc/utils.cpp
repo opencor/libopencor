@@ -274,7 +274,7 @@ TEST(UtilsTest, retrieveFileInfo)
 TEST(UtilsTest, stringToPathAndPathToString)
 {
     // A file name can always be converted to a path and back without being altered, be it valid UTF-8 or not, and even
-    // if it contains the three-byte encoding of a surrogate (e.g., "\xED\xA0\x80" for U+D800), possibly followed by a
+    // if it contains the three-byte encoding of a surrogate (e.g. "\xED\xA0\x80" for U+D800), possibly followed by a
     // byte that is not valid UTF-8 (in which case they must not be converted to a valid surrogate pair on Windows).
 
     for (const auto &fileName : std::vector<std::string> {"model.cellml", "\xC3\xA9t\xC3\xA9.cellml", "\xF0\x9F\x98\x80.cellml",
@@ -303,7 +303,7 @@ TEST(UtilsTest, stringToPathAndPathToString)
     }
 
     // A path with lone surrogates that stand for bytes that form a valid UTF-8 sequence cannot, however, be converted
-    // to a file name and back without being altered (e.g., U+DCC3 U+DCA9 and U+00E9 are both converted to "\xC3\xA9").
+    // to a file name and back without being altered (e.g. U+DCC3 U+DCA9 and U+00E9 are both converted to "\xC3\xA9").
 
     static constexpr wchar_t ESCAPED_C3_SURROGATE {0xDCC3};
     static constexpr wchar_t ESCAPED_A9_SURROGATE {0xDCA9};
@@ -347,7 +347,7 @@ TEST(UtilsTest, isSedmlId)
     EXPECT_FALSE(libOpenCOR::isSedmlId("mod\xC3\xA9le"));
     EXPECT_FALSE(libOpenCOR::isSedmlId("\xFF"));
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, 'a');
 
@@ -374,7 +374,7 @@ TEST(UtilsTest, isCellmlIdentifier)
     EXPECT_FALSE(libOpenCOR::isCellmlIdentifier("\xC3\xA9t\xC3\xA9"));
     EXPECT_FALSE(libOpenCOR::isCellmlIdentifier("\xFF"));
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, '_');
 
@@ -489,7 +489,7 @@ TEST(UtilsTest, isDoubleAndToDouble)
         EXPECT_TRUE(std::isnan(libOpenCOR::toDouble(string))) << string;
     }
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, '0');
 
@@ -497,7 +497,7 @@ TEST(UtilsTest, isDoubleAndToDouble)
     EXPECT_EQ(libOpenCOR::toDouble(LONG_STRING + "1.5" + LONG_STRING), 1.5);
     EXPECT_FALSE(libOpenCOR::isDouble(LONG_STRING + "x"));
 
-    // A double value doesn't depend on the current C locale, e.g., a French locale which decimal point is a comma.
+    // A double value doesn't depend on the current C locale, e.g. a French locale which decimal point is a comma.
     // Note: we check this only if such a locale is available.
 
     const std::string previousLocale {std::setlocale(LC_NUMERIC, nullptr)};
@@ -571,7 +571,7 @@ TEST(UtilsTest, isIntAndToInt)
         EXPECT_EQ(libOpenCOR::toInt(string), 0) << string;
     }
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, '0');
 

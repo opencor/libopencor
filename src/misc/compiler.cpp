@@ -149,7 +149,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
     // but we don't use one. So, to patch the binary directly handles both issues reliably across all LLVM versions.
     // Also, since we are going through the imports of the WASM module, check that it only imports functions that we
     // provide (see WASM_FUNCTION_IMPORTS). Indeed, LLVM may replace a call to a mathematical function with a call to
-    // another one (e.g., pow(2.0, x) with exp2(x)), in which case our WASM module could not be instantiated.
+    // another one (e.g. pow(2.0, x) with exp2(x)), in which case our WASM module could not be instantiated.
     // Note: we return a description of the first problem that we come across, if any.
 
     std::string res;
@@ -346,7 +346,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                     // Note: LLVM currently emits a 32-bit, non-shared memory import without a maximum size (i.e. flags
                     //       0x00), but we handle a memory import with a maximum size (i.e. flags 0x01) and/or that is
                     //       already shared (i.e. flags 0x03) in case a future version of LLVM does so. Any other flags
-                    //       (e.g., a 64-bit memory) are not supported.
+                    //       (e.g. a 64-bit memory) are not supported.
 
                     if (pos < sectionEnd) {
                         static constexpr unsigned char HAS_MAXIMUM {0x01};
@@ -431,13 +431,13 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
     // Create a target machine for our target, i.e. a generic WebAssembly CPU with the atomics, bulk memory and SIMD
     // features (which libOpenCOR itself is built with) for our WASM version and the host CPU for our native versions
     // (since we JIT our code on the machine that runs it).
-    // Note #1: our target machine is used to optimise our code (e.g., to decide whether and how to vectorise it) and,
+    // Note #1: our target machine is used to optimise our code (e.g. to decide whether and how to vectorise it) and,
     //          for our WASM version, to generate it. Our native versions generate it using our ORC-based JIT, which
     //          uses its own target machine, but for the same host CPU and features.
     // Note #2: Clang's driver maps the host CPU's features onto its own list of AArch64 extensions, which we cannot do
     //          without it, so on AArch64 we optimise our code using the features that the host CPU implies. On x86-64,
     //          we do use the host CPU's features, as the driver does for -march=native. Indeed, the operating system
-    //          may not support all the features that the host CPU's name implies (e.g., AVX in some virtual machines),
+    //          may not support all the features that the host CPU's name implies (e.g. AVX in some virtual machines),
     //          in which case getHostCPUFeatures() reports them as disabled.
 
 #ifdef __EMSCRIPTEN__
@@ -676,7 +676,7 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
     optimise(*module, *targetMachine);
 
 #if defined(BUILDING_ON_WINDOWS) && defined(BUILDING_ON_ARM)
-    // On Windows on ARM, our ORC-based JIT uses RuntimeDyld which relocates the address of an external function (e.g.,
+    // On Windows on ARM, our ORC-based JIT uses RuntimeDyld which relocates the address of an external function (e.g.
     // cos() when it is used as a function pointer) using an ADRP instruction, i.e. within ±4 GB of our code and without
     // checking that range. So, we would end up with an invalid address for a function that is further away (as is
     // typically the case for a function in a DLL). To avoid this, we import our external functions (as if they were in

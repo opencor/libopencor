@@ -163,7 +163,7 @@ test.describe('Sed basic tests', () => {
 
   test('SED-ML file with relative CellML file through symbolic link', () => {
     // A relative model source that starts with a ".." component is relative to the actual location of the SED-ML file,
-    // i.e. to the parent directory of the target of a symbolic link if the SED-ML file is accessed through it (e.g.,
+    // i.e. to the parent directory of the target of a symbolic link if the SED-ML file is accessed through it (e.g.
     // "link/../model.cellml" refers to "real/model.cellml" if "link" is a symbolic link to "real/sub").
     // Note: our JavaScript bindings use a virtual file system, so a symbolic link is never followed (i.e. the model
     //       source is normalised lexically, so "link/../model.cellml" becomes "model.cellml"), and they never retrieve
@@ -240,9 +240,9 @@ test.describe('Sed basic tests', () => {
   });
 
   test('SED-ML file with file URL CellML file', () => {
-    // A "file" URL model source refers to a local file if it has no host (e.g., "file:///some/path/model.cellml" or
-    // "file:/some/path/model.cellml") or the "localhost" host (e.g., "file://localhost/some/path/model.cellml"), and to
-    // a remote file otherwise (e.g., "file://example.com/some/path/model.cellml").
+    // A "file" URL model source refers to a local file if it has no host (e.g. "file:///some/path/model.cellml" or
+    // "file:/some/path/model.cellml") or the "localhost" host (e.g. "file://localhost/some/path/model.cellml"), and to
+    // a remote file otherwise (e.g. "file://example.com/some/path/model.cellml").
 
     const urlPath = utils.resourcePath('cellml_2.cellml');
     const neededFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
@@ -558,7 +558,7 @@ test.describe('Sed basic tests', () => {
   });
 
   test('OMEX file with no master file and one unknown HTTPS CellML file', () => {
-    // The format of an unknown file is used to determine its type, and a format may use the "https" scheme (e.g.,
+    // The format of an unknown file is used to determine its type, and a format may use the "https" scheme (e.g.
     // "https://identifiers.org/combine.specifications/cellml.1.1").
 
     const EXPECTED_ISSUES = [
@@ -653,7 +653,7 @@ test.describe('Sed basic tests', () => {
 
   test('OMEX file with no master file and one unknown versioned SED-ML file', () => {
     // The format of an unknown file is used to determine its type, and a format may be versioned and use the "https"
-    // scheme (e.g., "https://identifiers.org/combine.specifications/sed-ml.level-1.version-3"). So, the unknown SED-ML
+    // scheme (e.g. "https://identifiers.org/combine.specifications/sed-ml.level-1.version-3"). So, the unknown SED-ML
     // file is the master file, rather than the CellML file.
 
     const EXPECTED_ISSUES = [

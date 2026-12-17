@@ -89,12 +89,12 @@ else()
 
     # Configure OpenSSL.
     # Note: OpenSSL is only used by libcurl, which libOpenCOR only uses to download files over HTTPS. So, we only keep
-    #       what a TLS 1.2/1.3 client needs (e.g., RSA, EC, X25519/X448, AES, ChaCha20-Poly1305, SHA-2/3, HKDF, and
-    #       ML-KEM) and disable everything else (e.g., the OpenSSL command-line tool, the legacy provider, engines,
+    #       what a TLS 1.2/1.3 client needs (e.g. RSA, EC, X25519/X448, AES, ChaCha20-Poly1305, SHA-2/3, HKDF, and
+    #       ML-KEM) and disable everything else (e.g. the OpenSSL command-line tool, the legacy provider, engines,
     #       deprecated APIs, TLS 1.0/1.1, DTLS, QUIC, error strings, the automatic loading of OpenSSL's configuration
     #       file, and many algorithms that are either obsolete or not used by TLS). This matters since OpenSSL's default
     #       provider references every algorithm that is built, so the linker cannot remove the ones that we don't use.
-    # Note: we set --libdir to lib since, on some platforms (e.g., linux-x86_64), OpenSSL would otherwise use lib64 (see
+    # Note: we set --libdir to lib since, on some platforms (e.g. linux-x86_64), OpenSSL would otherwise use lib64 (see
     #       CMAKE_INSTALL_LIBDIR in cmake/packages.cmake).
 
     set(CONFIG_OPTIONS no-shared no-tests

@@ -113,7 +113,7 @@ test.describe('File basic tests', () => {
   });
 
   test('Local file with null character', () => {
-    // A file name with a null character cannot exist and must never be truncated at that null character (e.g.,
+    // A file name with a null character cannot exist and must never be truncated at that null character (e.g.
     // "/some/path/file.txt\0.cellml" must not be considered to be "/some/path/file.txt").
     // Note: the file is of unknown type and has no issues since our JavaScript bindings never retrieve the contents of
     //       a file.
@@ -132,7 +132,7 @@ test.describe('File basic tests', () => {
   });
 
   test('Local file with non-UTF-8 character', () => {
-    // A file name that is not valid UTF-8 (e.g., "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
+    // A file name that is not valid UTF-8 (e.g. "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
     // gets percent-decoded to) must not result in an exception being thrown and must be kept as is.
     // Note: the file is of unknown type and has no issues since our JavaScript bindings never retrieve the contents of
     //       a file.
@@ -149,7 +149,7 @@ test.describe('File basic tests', () => {
     assertIssues(loc, file, EXPECTED_NO_ISSUES);
     assert.strictEqual(new loc.File(`file://${utils.resourcePath('%FF.cellml')}`).isAliasOf(file), true);
 
-    // A file name with a character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also kept as is.
+    // A file name with a character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also kept as is.
 
     const emojiFileName = utils.resourcePath('\u{1f600}.cellml');
     const emojiFile = new loc.File(emojiFileName);
@@ -300,7 +300,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(nonUtf8File.url, 'https://example.com/\udcff.cellml');
     assert.strictEqual(new loc.File(nonUtf8File.url).isAliasOf(nonUtf8File), true);
 
-    // A percent-encoded character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also decoded.
+    // A percent-encoded character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also decoded.
 
     const emojiFile = new loc.File('https://example.com/%F0%9F%98%80.cellml');
 

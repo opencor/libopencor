@@ -180,7 +180,7 @@ std::string SedModel::Impl::source() const
 
     // A model source is a URI reference, which gets decoded when it is for a local file and which query and fragment
     // are then ignored (see retrieveFileInfo() and SedmlFile::Impl::populateDocument()). So, for a local file, we must
-    // percent-encode the percent signs, question marks, and number signs in its file name (e.g., "my%20model#1.cellml"
+    // percent-encode the percent signs, question marks, and number signs in its file name (e.g. "my%20model#1.cellml"
     // must become "my%2520model%231.cellml"), so that the model source can be decoded back to the file name of the
     // model.
 
@@ -204,23 +204,23 @@ std::string SedModel::Impl::source() const
         res = std::move(encodedSource);
     }
 
-    // A relative model source which first segment contains a colon (e.g., "my:model.cellml") would be mistaken for a
-    // URI with a scheme (i.e. "my"), so we prefix it with "./" (i.e. "./my:model.cellml"), as recommended by
+    // A relative model source which first segment contains a colon (e.g. "my:model.cellml") would be mistaken for a URI
+    // with a scheme (i.e. "my"), so we prefix it with "./" (i.e. "./my:model.cellml"), as recommended by
     // https://www.rfc-editor.org/rfc/rfc3986#section-4.2.
     // Note: a model source is relative if we were given a base path (see relativePath()) or if the file name of a local
     //       model is relative (see urlPath()). An absolute file name, including one with the drive letter of a Windows
-    //       file name (e.g., "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
+    //       file name (e.g. "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
 
     if ((!mBasePath.empty() || (mFile->url().empty() && !stringToPath(mFile->path()).is_absolute()))
         && (res.find(':') < res.find('/'))) {
         res.insert(0, "./");
     }
 
-    // The file name or URL of the model may not be valid UTF-8 (e.g., "file:///some/path/%FF.cellml" gets
+    // The file name or URL of the model may not be valid UTF-8 (e.g. "file:///some/path/%FF.cellml" gets
     // percent-decoded to "/some/path/\xFF.cellml") or may contain characters that are not allowed in an XML document
-    // (e.g., "/some/path/\x01.cellml"), but the model source must be valid since it is an XML attribute. So, we
-    // percent-encode those bytes (e.g., "\xFF.cellml" becomes "%FF.cellml"), which get decoded back when the SED-ML
-    // file is loaded.
+    // (e.g. "/some/path/\x01.cellml"), but the model source must be valid since it is an XML attribute. So, we
+    // percent-encode those bytes (e.g. "\xFF.cellml" becomes "%FF.cellml"), which get decoded back when the SED-ML file
+    // is loaded.
     // Note #1: this must be done after percent-encoding the percent signs of a local file name, so that the percent
     //          signs that we add here don't get percent-encoded.
     // Note #2: a null character is also percent-encoded (i.e. "%00"), so that the model source doesn't get truncated
@@ -279,7 +279,7 @@ bool SedModel::Impl::isSourceOfFile(const std::string &pSource) const
 
 void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
 {
-    // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (e.g., because we
+    // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (e.g. because we
     // are serialised against another base path), so that it is otherwise kept as is.
 
     if (!isSourceOfFile(pSedmlModel->getSource())) {
@@ -288,8 +288,8 @@ void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
 
     // Update or remove the libSEDML changes from which our changes were populated, going backwards so that the index of
     // a libSEDML change remains valid.
-    // Note: a libSEDML change from which we didn't populate a change (e.g., because it is not supported or not valid)
-    //       is kept as is.
+    // Note: a libSEDML change from which we didn't populate a change (e.g. because it is not supported or not valid) is
+    //       kept as is.
 
     for (auto i {pSedmlModel->getNumChanges()}; i-- > 0;) {
         const auto *sedmlChange {static_cast<const libsedml::SedModel *>(mSedmlObject)->getChange(i)};

@@ -37,7 +37,7 @@ namespace {
 
 std::string archiveLocation(const FilePtr &pFile, std::string &pVirtualFileName)
 {
-    // Determine the location of the OMEX file, i.e. the location where its files are "virtually" extracted (e.g.,
+    // Determine the location of the OMEX file, i.e. the location where its files are "virtually" extracted (e.g.
     // "/some/path/archive.omex.contents/").
     // Note #1: the files of an OMEX file are managed by the file manager using their file name, so each OMEX file must
     //          have its own location. This means that a remote OMEX file that has no local copy (i.e. it was not
@@ -69,7 +69,7 @@ std::string archiveLocation(const FilePtr &pFile, std::string &pVirtualFileName)
 std::string fileFormat(const FilePtr &pFile, const std::string &pLocation)
 {
     // Determine the format of the given file using its type or, if it is not recognised, the extension of its location
-    // (e.g., "http://purl.org/NET/mediatypes/application/json" for "simulation.json"), defaulting to the format of a
+    // (e.g. "http://purl.org/NET/mediatypes/application/json" for "simulation.json"), defaulting to the format of a
     // binary file if the extension is not known.
     // Note: libCOMBINE's "omex" format is the format of an OMEX metadata file, not of an OMEX file, hence we specify
     //       the format of an OMEX file ourselves.
@@ -146,7 +146,7 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
 
         // Skip a location that refers to the OMEX file itself.
         // Note: libCOMBINE skips the "." location, which is how an OMEX file normally refers to itself, but not the
-        //       other locations that refer to it (e.g., "./" or "/"), which would otherwise result in a file for the
+        //       other locations that refer to it (e.g. "./" or "/"), which would otherwise result in a file for the
         //       directory in which we extract the OMEX file.
 
         if (fileName == mArchiveLocation) {
@@ -154,7 +154,7 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         }
 
         // Make sure that the file is not the same as a file that we have already extracted.
-        // Note: different locations may refer to the same file (e.g., "./my%20file.cellml" and "./my file.cellml", or
+        // Note: different locations may refer to the same file (e.g. "./my%20file.cellml" and "./my file.cellml", or
         //       "./file.cellml" and "file.cellml"). This is an ambiguity in the OMEX file itself, so we keep the first
         //       file and ignore the other ones (File::create() would otherwise return the same file, which contents
         //       would get replaced and which would be counted several times). We do, however, honour the master
@@ -188,8 +188,8 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
 
         // Retrieve the contents of the file.
         // Note #1: a location is a URI reference while the name of an entry in the ZIP file is a file name, so the
-        //          entry for a percent-encoded location (e.g., "my%20file.cellml") should be named after its decoded
-        //          location (e.g., "my file.cellml"). However, some tools name the entry after the location itself, so
+        //          entry for a percent-encoded location (e.g. "my%20file.cellml") should be named after its decoded
+        //          location (e.g. "my file.cellml"). However, some tools name the entry after the location itself, so
         //          libCOMBINE first looks for an entry named after the decoded location and, if there is none, for an
         //          entry named after the location itself. This means that we must give it the location itself rather
         //          than its decoded version, which would otherwise get decoded twice.
@@ -216,9 +216,9 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
 
     mOriginalFileCount = mFiles.size();
 
-    // Determine the type of each file using its contents or, if they are not recognised (e.g., malformed XML), using
-    // the format specified in the manifest. This means that a broken SED-ML file is still considered to be a SED-ML
-    // file and, as such, cannot be silently ignored in favour of a CellML file.
+    // Determine the type of each file using its contents or, if they are not recognised (e.g. malformed XML), using the
+    // format specified in the manifest. This means that a broken SED-ML file is still considered to be a SED-ML file
+    // and, as such, cannot be silently ignored in favour of a CellML file.
     // Note: we do this only once the contents of all the files have been set since a CellML file may import another
     //       CellML file from the OMEX file, and that file may come after it in the manifest.
 
@@ -279,16 +279,16 @@ std::tuple<bool, std::string, std::string> OmexFile::Impl::fileInfo(const std::s
     // Determine whether the file with the given location is located within the OMEX file, as well as its file name or
     // URL, and its file name.
     // Note #1: a location is a URI reference (see https://www.rfc-editor.org/rfc/rfc3986#section-4.1), so it may be
-    //          percent-encoded (e.g., "my%20file.cellml"). Since mArchiveLocation is a local file name, we must decode
+    //          percent-encoded (e.g. "my%20file.cellml"). Since mArchiveLocation is a local file name, we must decode
     //          the location to get the file name of the file.
-    // Note #2: a location may have some ".." segments (e.g., "../file.cellml"), possibly percent-encoded (e.g.,
+    // Note #2: a location may have some ".." segments (e.g. "../file.cellml"), possibly percent-encoded (e.g.
     //          "%2E%2E/file.cellml"), in which case the file would be located outside of the OMEX file. It could then
     //          be confused with another managed file (which contents would get replaced) or even with the OMEX file
     //          itself (resulting in an infinite recursion), so such a file must be ignored. To determine where the file
     //          is located, we use its file name as determined by File::create().
     // Note #3: the file name of a file that is located within the OMEX file has no ".." component after the location of
     //          the OMEX file, unless it follows a symbolic link (see canonicalFileName()), in which case the file may
-    //          be located outside of the OMEX file (e.g., "archive.omex.contents/../file.cellml" if
+    //          be located outside of the OMEX file (e.g. "archive.omex.contents/../file.cellml" if
     //          "archive.omex.contents" is a symbolic link), so such a file must also be ignored.
 
     auto fileNameOrUrl {mArchiveLocation + decodeUrl(pLocation)};
@@ -309,11 +309,11 @@ std::tuple<bool, std::string, std::string> OmexFile::Impl::fileInfo(const std::s
 std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName) const
 {
     // Determine the location of a new SED-ML file for the CellML file with the given location, i.e. the location of the
-    // CellML file with a ".sedml" extension rather than its own one (e.g., "model.sedml" for "model.cellml"), with, if
-    // needed, a number so that it is not the location of one of our files (e.g., "model_1.sedml").
+    // CellML file with a ".sedml" extension rather than its own one (e.g. "model.sedml" for "model.cellml"), with, if
+    // needed, a number so that it is not the location of one of our files (e.g. "model_1.sedml").
     // Note #1: the new SED-ML file must be in the same folder as the CellML file since the source of a model is
     //          serialised relative to the master file (see SedDocument::serialise()).
-    // Note #2: we don't use std::filesystem::path::replace_extension() since a location is not a file name (e.g.,
+    // Note #2: we don't use std::filesystem::path::replace_extension() since a location is not a file name (e.g.
     //          pathToString() would use backslashes on Windows).
 
     auto baseName {pCellmlFileName};
@@ -469,9 +469,9 @@ const FilePtr &OmexFile::Impl::file(const std::string &pFileName) const
 {
     static const FilePtr NO_FILE_PTR;
 
-    // Look for the file using its location, as returned by fileNames() (e.g., "./my%20file.cellml"), the location of an
-    // entry that was ignored because it refers to the same file (e.g., "my%20file.cellml"), or its file name relative
-    // to the OMEX file (e.g., "my file.cellml").
+    // Look for the file using its location, as returned by fileNames() (e.g. "./my%20file.cellml"), the location of an
+    // entry that was ignored because it refers to the same file (e.g. "my%20file.cellml"), or its file name relative to
+    // the OMEX file (e.g. "my file.cellml").
     // Note: a file name is never decoded (see retrieveFileInfo()), so we must look for the location of an ignored entry
     //       explicitly since it may be percent-encoded.
 
@@ -510,7 +510,7 @@ FilePtr OmexFile::Impl::setFileContents(const std::string &pFileName, const Unsi
     }
 
     // Set the contents of the file, if it is one of our files.
-    // Note: different locations may refer to the same file (e.g., "./my%20file.cellml" and "./my file.cellml"), so we
+    // Note: different locations may refer to the same file (e.g. "./my%20file.cellml" and "./my file.cellml"), so we
     //       look for the file using its file name rather than its location.
 
     for (const auto &file : mFiles) {

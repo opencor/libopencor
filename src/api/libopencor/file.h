@@ -84,14 +84,14 @@ public:
      *
      * Note #1: if there is already a @ref File object for the given file name or URL then we return it after having
      *          reset its contents and type.
-     * Note #2: a file name is used as is (e.g., "/some/path/my%20file.txt" and "/some/path/my file.txt" are two
-     *          different files) while a URL is percent-decoded (e.g., "https://some.domain.com/my%20file.txt" and
+     * Note #2: a file name is used as is (e.g. "/some/path/my%20file.txt" and "/some/path/my file.txt" are two
+     *          different files) while a URL is percent-decoded (e.g. "https://some.domain.com/my%20file.txt" and
      *          "https://some.domain.com/my file.txt" are the same file), except for the characters that have a meaning
-     *          in a URL (e.g., "https://some.domain.com/a%2Fb.txt" and "https://some.domain.com/a/b.txt" are two
-     *          different files). The path of a "file" URL is fully percent-decoded (e.g.,
+     *          in a URL (e.g. "https://some.domain.com/a%2Fb.txt" and "https://some.domain.com/a/b.txt" are two
+     *          different files). The path of a "file" URL is fully percent-decoded (e.g.
      *          "file:///some/path/my%20file.txt" and "/some/path/my file.txt" are the same file).
-     * Note #3: the scheme and host of a URL are case-insensitive (e.g., "HTTPS://SOME.domain.com/file.txt" and
-     *          "https://some.domain.com/file.txt" are the same file) while its path is case-sensitive (e.g.,
+     * Note #3: the scheme and host of a URL are case-insensitive (e.g. "HTTPS://SOME.domain.com/file.txt" and
+     *          "https://some.domain.com/file.txt" are the same file) while its path is case-sensitive (e.g.
      *          "https://some.domain.com/FILE.txt" and "https://some.domain.com/file.txt" are two different files).
      *
      * @param pFileNameOrUrl The @c std::string file name or URL.
@@ -179,12 +179,12 @@ public:
     /**
      * @brief Return the unresolved references.
      *
-     * Return the unresolved references, i.e. the paths of the files that are referenced by the file (e.g., the imports
+     * Return the unresolved references, i.e. the paths of the files that are referenced by the file (e.g. the imports
      * of a CellML file, the model sources of a SED-ML file, or the references of the child files of an OMEX file),
      * directly or through a referenced file, and that could not be retrieved, be it because they are not managed by the
      * file manager (or are managed but have no contents) or because they could be neither read nor downloaded. Those
-     * files can then be supplied (e.g., from JavaScript, by creating a @ref File object for each of them and setting
-     * its contents) before setting the contents of the file again, so that its references get resolved.
+     * files can then be supplied (e.g. from JavaScript, by creating a @ref File object for each of them and setting its
+     * contents) before setting the contents of the file again, so that its references get resolved.
      *
      * @return The unresolved references, as a @ref Strings.
      */
@@ -275,9 +275,9 @@ public:
      * @brief Set the contents of the child file with the given file name.
      *
      * Set the contents of the child file with the given file name or, if there is no such child file, add a child file
-     * with the given file name and contents. The file name is a location within the OMEX file (e.g., "simulation.json"
-     * or "./my%20file.txt"), which cannot refer to a file outside of the OMEX file (e.g., "../file.txt"), to the OMEX
-     * file itself (e.g., "."), or to its manifest. This method is only relevant for OMEX files.
+     * with the given file name and contents. The file name is a location within the OMEX file (e.g. "simulation.json"
+     * or "./my%20file.txt"), which cannot refer to a file outside of the OMEX file (e.g. "../file.txt"), to the OMEX
+     * file itself (e.g. "."), or to its manifest. This method is only relevant for OMEX files.
      *
      * @sa omexContents()
      *
@@ -294,8 +294,8 @@ public:
      *
      * Return the contents of the OMEX file, rebuilt using the current contents of its child files. If a simulation
      * experiment description is given, then it must have been created from the OMEX file and its serialisation is
-     * written to the master file or, if the master file is a CellML file, to a new SED-ML file (e.g., "model.sedml"
-     * for "model.cellml"), which becomes the master file. This method is only relevant for OMEX files.
+     * written to the master file or, if the master file is a CellML file, to a new SED-ML file (e.g. "model.sedml" for
+     * "model.cellml"), which becomes the master file. This method is only relevant for OMEX files.
      *
      * @sa setChildFileContents()
      *

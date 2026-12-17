@@ -48,7 +48,7 @@ namespace {
 // variables, arrays of doubles, a structure (for our NLA systems), arithmetic, relational and logical operators, the
 // conditional operator, calls, casts, as well as __attribute__((export_name("..."))) (for our WASM version). The IR it
 // generates mirrors what Clang generates for that subset (with the -cc1 arguments that would normally be used), so that
-// LLVM optimises our code in the same way (e.g., the same intrinsics for our mathematical functions and the same
+// LLVM optimises our code in the same way (e.g. the same intrinsics for our mathematical functions and the same
 // floating-point contractions).
 
 // Tokens.
@@ -728,7 +728,7 @@ private:
 
                 token.kind = TokenKind::IDENTIFIER;
             } else if (isDigit(i) || ((character == '.') && isDigit(i + 1))) {
-                // A number, i.e. an integer (e.g., 123) or a floating-point number (e.g., 123.0, .5, 5., or 1.0e-3).
+                // A number, i.e. an integer (e.g. 123) or a floating-point number (e.g. 123.0, .5, 5., or 1.0e-3).
 
                 while (isDigit(i)) {
                     ++i;
@@ -1034,8 +1034,8 @@ private:
     bool parseDeclarator(TypePtr pType, bool pAbstract, Declarator &pDeclarator)
     {
         // A declarator, i.e. a name (unless the declarator is abstract), possibly preceded by pointers (possibly
-        // restrict-qualified) and followed by array sizes and/or function parameters (e.g., *name[3]). It can also be a
-        // pointer to a function (e.g., (*name)(double, double)).
+        // restrict-qualified) and followed by array sizes and/or function parameters (e.g. *name[3]). It can also be a
+        // pointer to a function (e.g. (*name)(double, double)).
         // Note: as in C, a restrict qualifier isn't part of the type of what is being declared, but only of the pointer
         //       that it qualifies and it only matters (see generateFunction()) if it qualifies a parameter, i.e. if it
         //       follows the last '*' of a parameter declarator.
@@ -1068,7 +1068,7 @@ private:
             return false;
         }
 
-        // Array sizes and/or function parameters, which we apply from right to left (e.g., name[2][3] is an array of 2
+        // Array sizes and/or function parameters, which we apply from right to left (e.g. name[2][3] is an array of 2
         // arrays of 3 elements).
 
         struct Suffix
@@ -1899,7 +1899,7 @@ private:
         const auto *fromType {expr->type};
 
         // Note: as Clang does, we keep track of a cast to the same type since it is an expression in its own right
-        //       (e.g., (double) (a ? b : c) is not a conditional operator when it comes to branching on it).
+        //       (e.g. (double) (a ? b : c) is not a conditional operator when it comes to branching on it).
 
         if (isArithmetic(fromType) && isArithmetic(pType)) {
             return (fromType == pType) ?
@@ -2342,7 +2342,7 @@ private:
     {
         // The type node for the given type, i.e. a scalar type node for a double, an integer or a pointer ("p<depth>
         // <type>" for a pointer to a double or an integer, and an "any" pointer otherwise), a struct type node for a
-        // structure, and "omnipotent char" for anything else (e.g., an array).
+        // structure, and "omnipotent char" for anything else (e.g. an array).
 
         switch (pType->kind) {
         case Type::Kind::DOUBLE:
@@ -2740,7 +2740,7 @@ private:
         if (auto *zext {llvm::dyn_cast<llvm::ZExtInst>(value)}; (zext != nullptr) && zext->getOperand(0)->getType()->isIntegerTy(1)) {
             auto *res {zext->getOperand(0)};
 
-            // Note: the zero extension may still be used (e.g., if it is the result of an assignment).
+            // Note: the zero extension may still be used (e.g. if it is the result of an assignment).
 
             if (zext->use_empty()) {
                 zext->eraseFromParent();
@@ -2755,8 +2755,8 @@ private:
     // Constant evaluation of an expression, as done by Clang when it tries to fold a condition or to find out whether
     // an expression can be evaluated at compile time (see CodeGenFunction::ConstantFoldsToSimpleInteger() and
     // Expr::isEvaluatable()), i.e. using IEEE floating-point semantics, but failing if the evaluation has undefined
-    // behaviour (e.g., a floating-point operation resulting in a NaN, a signed integer overflow, or a double that
-    // cannot be converted to an integer) or if an integer is divided by zero.
+    // behaviour (e.g. a floating-point operation resulting in a NaN, a signed integer overflow, or a double that cannot
+    // be converted to an integer) or if an integer is divided by zero.
 
     struct ConstantValue
     {

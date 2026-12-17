@@ -71,14 +71,14 @@ if(LIBOPENCOR_PREBUILT_LIBCURL)
 else()
     # Build our package.
     # Note #1: libOpenCOR only uses libcurl to download files over HTTP(S) (following redirects, if needed), so we only
-    #          build its HTTP(S) support and disable the features that we don't use (e.g., cookies, HSTS, DoH, MIME,
+    #          build its HTTP(S) support and disable the features that we don't use (e.g. cookies, HSTS, DoH, MIME,
     #          WebSockets, and most authentication methods, incl. NTLM) as well as libcurl's verbose strings (since we
     #          never report libcurl's messages). We don't need zlib either since we never ask for compressed content.
     #          However, we keep proxy support (and Basic authentication) since libcurl honours the http_proxy,
     #          https_proxy, and no_proxy environment variables, which some users may rely on.
     # Note #2: we prepend our OpenSSL include directory to CMAKE_C_FLAGS so that it comes before any other include
     #          directory. Otherwise, on macOS (Intel), libcurl gets compiled against Homebrew's OpenSSL headers (in
-    #          /usr/local/include), which are configured differently from our OpenSSL (e.g., with engine and OCSP
+    #          /usr/local/include), which are configured differently from our OpenSSL (e.g. with engine and OCSP
     #          support), and linking against our OpenSSL libraries then fails.
 
     if(THIRD_PARTY_C_FLAGS)

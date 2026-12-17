@@ -230,7 +230,7 @@ bool sameDouble(double pExpected, double pActual)
 
 bool closeDouble(double pExpected, double pActual)
 {
-    // Whether the given doubles are the same or close enough (e.g., because of a floating-point contraction).
+    // Whether the given doubles are the same or close enough (e.g. because of a floating-point contraction).
 
     static constexpr double TOLERANCE {1.0e-12};
 
@@ -920,8 +920,8 @@ TEST_F(CompilerTest, errors)
 
 TEST_F(CompilerTest, nestingDepth)
 {
-    // Expressions can be nested (e.g., using parentheses, unary operators, or casts) up to a certain depth, beyond
-    // which an error is reported (rather than risking a stack overflow).
+    // Expressions can be nested (e.g. using parentheses, unary operators, or casts) up to a certain depth, beyond which
+    // an error is reported (rather than risking a stack overflow).
 
     static constexpr size_t MAX_DEPTH {255};
 
@@ -963,7 +963,7 @@ TEST_F(CompilerTest, nestingDepth)
 
 TEST_F(CompilerTest, expressionHeight)
 {
-    // Expressions can be high (e.g., a sum with many terms or a piecewise expression with many pieces) up to a certain
+    // Expressions can be high (e.g. a sum with many terms or a piecewise expression with many pieces) up to a certain
     // height, beyond which an error is reported (rather than risking a stack overflow).
     // Note: the height of a sum with N terms is N + 1 (since loading the value of x counts as one level) and that of a
     //       piecewise expression with N pieces is N + 3.

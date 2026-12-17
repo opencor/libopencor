@@ -90,7 +90,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
 
         // Restrict-qualify the pointer parameters of computeRates() and computeVariables() since they never point to
         // the same array (i.e. our ODE solvers and SedInstanceTask never pass the same array twice), something that
-        // allows LLVM to optimise our code further (e.g., by not reloading the value of a state after having computed a
+        // allows LLVM to optimise our code further (e.g. by not reloading the value of a state after having computed a
         // rate).
 
         if (differentialModel) {
@@ -243,7 +243,7 @@ extern void nlaSolve(uintptr_t nlaSolverAddress, void (*objectiveFunction)(doubl
         // Compile the generated code.
         // Note: only our four methods need to be accessible from outside of our generated code (our objective functions
         //       are only ever passed to nlaSolve() by our generated code), so we let our compiler know about them, so
-        //       that all our other functions (e.g., findRoot0()) can be made internal.
+        //       that all our other functions (e.g. findRoot0()) can be made internal.
 
         static const Strings ENTRY_POINTS {"initialiseArrays", "computeComputedConstants", "computeRates", "computeVariables"};
 
@@ -367,11 +367,11 @@ CellmlFileRuntime::Impl::~Impl()
 // exported functions into the current thread's WebAssembly table, so C++ can call them directly through function
 // pointers without any JavaScript round trip. The WebAssembly.Module, i.e. our compiled WebAssembly code, is cached by
 // each JavaScript worker, so that our WebAssembly code is not compiled again each time we (re)initialise an instance
-// task (e.g., at the start of each run), and it is removed from that cache once its runtime has been deleted. If some
+// task (e.g. at the start of each run), and it is removed from that cache once its runtime has been deleted. If some
 // table slots have already been allocated in that table, then reuse them rather than grow the table again, which would
 // otherwise both grow the table unboundedly and keep previously created WebAssembly instances alive forever.
 // Note: we keep track of our table slots using the table itself rather than the current thread since a table belongs to
-//       a JavaScript worker, which is reused by different threads over time (e.g., each asynchronous run is done in a
+//       a JavaScript worker, which is reused by different threads over time (e.g. each asynchronous run is done in a
 //       new thread, but most likely by the same worker).
 
 // clang-format off
@@ -429,8 +429,8 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
             nlaSolve: _wasmNlaSolve,
 
             // Arithmetic operators.
-            // Note: LLVM may optimise pow(b, x), where b is a power of two (e.g., 2.0, 4.0, or 0.5), to exp2(n*x), so
-            //       we also need exp2().
+            // Note: LLVM may optimise pow(b, x), where b is a power of two (e.g. 2.0, 4.0, or 0.5), to exp2(n*x), so we
+            //       also need exp2().
 
             pow: _pow,
             sqrt: _sqrt,
@@ -499,7 +499,7 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
     }
 
     // Install our functions, installing each objective function at a slot determined by its NLA system index, so that
-    // C++ can compute its table slot (see wasmNlaSolve()). Also, clear the slots that we don't need (e.g., the slot of
+    // C++ can compute its table slot (see wasmNlaSolve()). Also, clear the slots that we don't need (e.g. the slot of
     // computeRates() for an algebraic model), so that no previously created WebAssembly instance is kept alive.
 
     for (let i = 0; i < slots.count; ++i) {

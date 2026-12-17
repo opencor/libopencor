@@ -40,9 +40,9 @@ void restoreStackOnThrow()
     // does for a binding that allocates its arguments on the WebAssembly stack.
     // Note #1: a binding is listed as "<class name>:<member name>|<member name>|...", where a member name is that of a
     //          method, a static method, a property (in which case its setter is wrapped), or "constructor" (in which
-    //          case the class is wrapped using a Proxy, so that it otherwise behaves as before, e.g., for instanceof).
+    //          case the class is wrapped using a Proxy, so that it otherwise behaves as before, e.g. for instanceof).
     // Note #2: this must be done once all the static constructors have been run, i.e. once all the types (including
-    //          Embind's builtin ones, e.g., void and bool) have been registered. Indeed, Embind only installs a method
+    //          Embind's builtin ones, e.g. void and bool) have been registered. Indeed, Embind only installs a method
     //          once all its types have been registered, so it would otherwise replace a method that we have wrapped.
 
     // clang-format off
@@ -92,7 +92,7 @@ void restoreStackOnThrow()
                 } else {
                     let method = descriptor.value;
 
-                    // Note: an overloaded method (e.g., SedDocument.serialise()) is dispatched using its overloadTable
+                    // Note: an overloaded method (e.g. SedDocument.serialise()) is dispatched using its overloadTable
                     //       property, which Embind retrieves from the prototype, so our wrapper must have it too.
 
                     descriptor.value = Object.assign(function(...args) {

@@ -1232,7 +1232,7 @@ def test_start_run_after_previous_run_completed():
 
 def test_results_allocated_when_starting_run():
     # Note: the results of a task must be (re)allocated before start_run() returns, so that they can be safely retrieved
-    #       while the task is being run (e.g., to plot them progressively).
+    #       while the task is being run (e.g. to plot them progressively).
 
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
@@ -1480,8 +1480,8 @@ def test_model_changes_that_cannot_be_applied():
 
 
 def test_initialisation_fixed_by_model_changes():
-    # Note: an initialisation issue (e.g., an NLA system that cannot be solved) doesn't prevent an instance from being
-    #       run once it has been fixed (e.g., using some model changes), even if it was present when the instance was
+    # Note: an initialisation issue (e.g. an NLA system that cannot be solved) doesn't prevent an instance from being
+    #       run once it has been fixed (e.g. using some model changes), even if it was present when the instance was
     #       created.
 
     EXPECTED_INSTANTIATION_ISSUES = [

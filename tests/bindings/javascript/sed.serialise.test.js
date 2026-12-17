@@ -426,7 +426,7 @@ test.describe('Sed serialise tests', () => {
 
   test('Local CellML file with non-XML character', () => {
     // A model source is an XML attribute, so the characters in the file name of a local model that are not allowed in
-    // an XML document (e.g., U+0001 and U+FFFF) must be percent-encoded for the SED-ML file to be valid and for the
+    // an XML document (e.g. U+0001 and U+FFFF) must be percent-encoded for the SED-ML file to be valid and for the
     // model source to refer to that model when the SED-ML file is loaded back.
 
     const cellmlContents = utils.fileContents(utils.resourcePath('cellml_2.cellml'));

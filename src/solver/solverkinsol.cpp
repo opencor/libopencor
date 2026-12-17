@@ -476,7 +476,7 @@ bool SolverKinsol::Impl::solve(ComputeObjectiveFunction pComputeObjectiveFunctio
 
     // Reuse the Jacobian from the last time we solved our NLA system, if any, rather than compute a new one before our
     // first iteration.
-    // Note: our NLA system has typically changed little since then (e.g., it was solved at a nearby point in time), so
+    // Note: our NLA system has typically changed little since then (e.g. it was solved at a nearby point in time), so
     //       its Jacobian is usually still good enough. Should it not be, KINSOL would compute a new one, as it does
     //       anyway after a given number of iterations (10, by default) and since KINSOL checks convergence using our
     //       objective function this doesn't affect the accuracy of our solution.
@@ -512,7 +512,7 @@ bool SolverKinsol::Impl::solve(ComputeObjectiveFunction pComputeObjectiveFunctio
     }
 
     // Our linear solver has been set up if KINSOL successfully iterated towards a solution, in which case its Jacobian
-    // can be reused the next time we solve our NLA system. Otherwise (e.g., KINSOL failed or our initial guess was
+    // can be reused the next time we solve our NLA system. Otherwise (e.g. KINSOL failed or our initial guess was
     // already a solution, in which case KINSOL didn't set up our linear solver), we will compute a new Jacobian.
 
     kinsolObjects.linearSolverSetUp = res == KIN_SUCCESS;
@@ -521,7 +521,7 @@ bool SolverKinsol::Impl::solve(ComputeObjectiveFunction pComputeObjectiveFunctio
     // Note: KINSOL may return a positive value, i.e. KIN_INITIAL_GUESS_OK (our initial guess is a solution) or
     //       KIN_STEP_LT_STPTOL (the last Newton step was too small to make any further progress). We consider the
     //       latter to be a success too since it typically means that our solution is as accurate as it can be in double
-    //       precision, but that our NLA system is so badly scaled (e.g., because of a large rate constant) that its
+    //       precision, but that our NLA system is so badly scaled (e.g. because of a large rate constant) that its
     //       residual is above KINSOL's tolerance. Should KINSOL make no progress away from a solution, then it would
     //       instead return KIN_LINESEARCH_NONCONV, KIN_MAXITER_REACHED, etc.
 

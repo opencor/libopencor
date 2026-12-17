@@ -37,7 +37,7 @@ void fileApi(nb::module_ &m)
         .value("IrretrievableFile", libOpenCOR::File::Type::IRRETRIEVABLE_FILE);
 
     // Note: we release the GIL when creating a file, as well as when retrieving managed files, since it may take a
-    //       while (e.g., when downloading a remote file) and since it allows other Python threads to create files
+    //       while (e.g. when downloading a remote file) and since it allows other Python threads to create files
     //       concurrently.
 
     file.def(nb::new_(&libOpenCOR::File::create), "Create a File object.", nb::arg("file_name_or_url"), nb::arg("retrieve_contents") = true, nb::call_guard<nb::gil_scoped_release>())
@@ -58,7 +58,7 @@ void fileApi(nb::module_ &m)
         .def("omex_contents", &libOpenCOR::File::omexContents, "Return the OMEX contents.", nb::arg("document").none() = nb::none())
         .def("__repr__", [](const libOpenCOR::File &self) {
             // Note: the file name or URL may not be valid UTF-8 (see stringcaster.h), in which case we escape its
-            //       invalid bytes (e.g., 0xFF becomes "\xff"), so that the representation can always be printed.
+            //       invalid bytes (e.g. 0xFF becomes "\xff"), so that the representation can always be printed.
 
             std::string loc = self.path().empty() ? self.url() : self.path();
             std::string repr = "File(\"" + loc + "\")";

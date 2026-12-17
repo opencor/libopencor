@@ -375,7 +375,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
         auto source {sedModel->getSource()};
 
         // Note: a model source is a URI reference that is relative to the SED-ML file (see resolveUriReference()). A
-        //       model source with a scheme other than "http", "https", or "file" (e.g.,
+        //       model source with a scheme other than "http", "https", or "file" (e.g.
         //       "urn:miriam:biomodels.db:BIOMD0000000012") cannot be retrieved, so we ignore it.
 
         auto resolvedSource {resolveUriReference(mLocation, source)};
@@ -662,8 +662,8 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
 
     // Populate the tasks.
     //---GRY--- FOR NOW, WE ONLY CREATE A TASK IF WE HAVE ONE MODEL AND ONE SIMULATION.
-    // Note: the model may have been ignored (e.g., because its source has an unsupported scheme), in which case we
-    //       don't create a task since it would have no model.
+    // Note: the model may have been ignored (e.g. because its source has an unsupported scheme), in which case we don't
+    //       create a task since it would have no model.
 
 #ifdef CODE_COVERAGE_ENABLED
     if ((mDocument->getNumModels() == 1) && pDocument->hasModels()) {
@@ -730,7 +730,7 @@ Strings SedmlFile::Impl::modelSources() const
     // Return the file name or URL of the model sources, except those with an unsupported scheme since they cannot be
     // retrieved by anyone.
     // Note: several models may have the same source, but we only return it once, so that our callers don't retrieve
-    //       (e.g., download) and parse it several times.
+    //       (e.g. download) and parse it several times.
 
     Strings res;
 
@@ -798,9 +798,9 @@ Strings SedmlFile::Impl::unresolvedReferences() const
 
 void SedmlFile::Impl::setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType)
 {
-    // Set the id of the given SED-ML object, unless it is not a valid SED-ML identifier (e.g., "my model") or it is
-    // already used by another SED-ML object (e.g., two models with the same id), in which case the object keeps the id
-    // that it was given when it was created (e.g., "model1").
+    // Set the id of the given SED-ML object, unless it is not a valid SED-ML identifier (e.g. "my model") or it is
+    // already used by another SED-ML object (e.g. two models with the same id), in which case the object keeps the id
+    // that it was given when it was created (e.g. "model1").
     // Note: libSEDML doesn't reject an id that is not a valid SED-ML identifier or that is already used when it loads a
     //       SED-ML file.
 
@@ -872,8 +872,8 @@ SedmlFilePtr SedmlFile::create(const FilePtr &pFile)
     auto *document {libsedml::readSedMLFromString(toString(pFile->contents()).c_str())};
 
     // A non-SED-ML file results in our SED-ML document having at least one error. That error may be the result of a
-    // malformed XML file (e.g., an HTML file is an XML-like file but not actually an XML file or an OMEX file which is
-    // just not an XML file) or a valid XML file but not a SED-ML file (e.g., a CellML file is an XML file but not a
+    // malformed XML file (e.g. an HTML file is an XML-like file but not actually an XML file or an OMEX file which is
+    // just not an XML file) or a valid XML file but not a SED-ML file (e.g. a CellML file is an XML file but not a
     // SED-ML file). So, we use these facts to determine whether our current SED-ML document is indeed a SED-ML file.
 
     if ((document->getNumErrors() == 0)

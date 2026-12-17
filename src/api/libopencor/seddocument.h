@@ -140,7 +140,7 @@ public:
      * @brief Add the given model.
      *
      * Add the given model, if it was created for this simulation experiment description and if its id is not already
-     * used by another object of this simulation experiment description (e.g., because the model was removed and another
+     * used by another object of this simulation experiment description (e.g. because the model was removed and another
      * object was then given its id).
      *
      * @param pModel The @ref SedModel object to be added.
@@ -217,8 +217,8 @@ public:
      * @brief Add the given simulation.
      *
      * Add the given simulation, if it was created for this simulation experiment description and if its id is not
-     * already used by another object of this simulation experiment description (e.g., because the simulation was
-     * removed and another object was then given its id).
+     * already used by another object of this simulation experiment description (e.g. because the simulation was removed
+     * and another object was then given its id).
      *
      * @param pSimulation The @ref SedSimulation object to be added.
      *
@@ -294,7 +294,7 @@ public:
      * @brief Add the given task.
      *
      * Add the given task, if it was created for this simulation experiment description and if its id is not already
-     * used by another object of this simulation experiment description (e.g., because the task was removed and another
+     * used by another object of this simulation experiment description (e.g. because the task was removed and another
      * object was then given its id).
      *
      * @param pTask The @ref SedAbstractTask object to be added.

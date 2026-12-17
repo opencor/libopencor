@@ -124,7 +124,7 @@ void SedDocument::Impl::initialiseFromSedmlFile(const SedDocumentPtr &pOwner, co
     auto sedmlFile {pFile->pimpl()->mSedmlFile};
 
     // Keep track of the ids of the models and simulations of the SED-ML file, so that a model or simulation which id is
-    // not a valid SED-ML identifier (or is already used) doesn't get given the id of another model or simulation (e.g.,
+    // not a valid SED-ML identifier (or is already used) doesn't get given the id of another model or simulation (e.g.
     // "model1"). Those ids can, however, still be given to the models and simulations of the SED-ML file (see
     // SedBase::Impl::setId()).
 
@@ -137,7 +137,7 @@ void SedDocument::Impl::initialiseFromSedmlFile(const SedDocumentPtr &pOwner, co
     mImportedIds.clear();
 
     // Keep track of the SED-ML file, so that we can later serialise its libSEDML document with our changes rather than
-    // lose everything that we don't model (e.g., data generators, outputs, notes, and annotations).
+    // lose everything that we don't model (e.g. data generators, outputs, notes, and annotations).
     // Note: we keep track of the SED-ML file itself rather than of its file since the SED-ML file of a file gets
     //       replaced when the contents of that file are set again, in which case its libSEDML document would no longer
     //       be the one that was used to populate this document.
@@ -273,10 +273,10 @@ void renameSedmlIds(libsedml::SedDocument *pSedmlDocument,
 std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) const
 {
     // Serialise a copy of the libSEDML document of our SED-ML file, updated with our models, simulations, and tasks, so
-    // that we don't lose anything that we don't model (e.g., data generators, outputs, notes, and annotations).
+    // that we don't lose anything that we don't model (e.g. data generators, outputs, notes, and annotations).
     // Note #1: a model, a simulation, or a task may be linked to a libSEDML object of our SED-ML file (see
     //          SedmlFile::Impl::populateDocument()), which we map to the libSEDML object of our copy using its index.
-    // Note #2: the libSEDML objects that reference a libSEDML object that we remove (e.g., a data generator that
+    // Note #2: the libSEDML objects that reference a libSEDML object that we remove (e.g. a data generator that
     //          references a task) are kept as is.
 
     const auto *sedmlDocument {mSedmlFile->document()};
@@ -302,7 +302,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
     };
 
     // Update the id of the libSEDML objects to which our models, simulations, and tasks are linked, but only if our id
-    // has changed since we were linked, so that an id that we couldn't use (e.g., because it is not a valid SED-ML
+    // has changed since we were linked, so that an id that we couldn't use (e.g. because it is not a valid SED-ML
     // identifier) is otherwise kept as is.
     // Note: this must be done before adding any libSEDML object, so that the references of an added libSEDML object
     //       don't get renamed.

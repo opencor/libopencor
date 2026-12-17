@@ -123,7 +123,7 @@ def test_too_long_local_file_name():
 
 
 def test_local_file_with_null_character():
-    # A file name with a null character cannot exist and must never be truncated at that null character (e.g.,
+    # A file name with a null character cannot exist and must never be truncated at that null character (e.g.
     # "/some/path/file.txt\0.cellml" must not be considered to be "/some/path/file.txt").
 
     file_path = utils.resource_path("cellml_2.cellml")
@@ -140,7 +140,7 @@ def test_local_file_with_null_character():
 
 
 def test_local_file_with_non_utf8_character():
-    # A file name that is not valid UTF-8 (e.g., "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
+    # A file name that is not valid UTF-8 (e.g. "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
     # gets percent-decoded to) must not result in an exception being thrown and must be kept as is.
 
     file_name = utils.resource_path("\udcff.cellml")
@@ -164,7 +164,7 @@ def test_local_file_with_non_utf8_character():
     else:
         assert loc.File("file://" + utils.resource_path("%FF.cellml")) == file
 
-    # A file name with a character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also kept as is.
+    # A file name with a character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also kept as is.
 
     emoji_file_name = utils.resource_path("\U0001f600.cellml")
     emoji_file = loc.File(emoji_file_name)
@@ -340,7 +340,7 @@ def test_remote_files_with_percent_encoded_characters():
     assert non_utf8_file.url == "https://example.com/\udcff.cellml"
     assert loc.File(non_utf8_file.url, False) == non_utf8_file
 
-    # A percent-encoded character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also decoded.
+    # A percent-encoded character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also decoded.
 
     emoji_file = loc.File("https://example.com/%F0%9F%98%80.cellml", False)
 
