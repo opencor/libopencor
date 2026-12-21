@@ -1102,7 +1102,7 @@ namespace {
 using TimeVal = struct
 {
     uint64_t seconds;
-    uint64_t microeconds;
+    uint64_t microseconds;
 };
 
 void getTimeOfDay(TimeVal &pTimeVal)
@@ -1113,7 +1113,7 @@ void getTimeOfDay(TimeVal &pTimeVal)
     const auto seconds {std::chrono::duration_cast<std::chrono::seconds>(duration)};
 
     pTimeVal.seconds = static_cast<uint64_t>(seconds.count());
-    pTimeVal.microeconds = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(duration - seconds).count());
+    pTimeVal.microseconds = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(duration - seconds).count());
 }
 
 std::filesystem::path uniqueFilePath()
@@ -1154,7 +1154,7 @@ std::filesystem::path uniqueFilePath()
 
     getTimeOfDay(timeVal);
 
-    auto value {(timeVal.microeconds << MICROSECONDS_SHIFT) ^ timeVal.seconds};
+    auto value {(timeVal.microseconds << MICROSECONDS_SHIFT) ^ timeVal.seconds};
 
 #    ifdef BUILDING_USING_MSVC
     value ^= static_cast<uint64_t>(_getpid()) << PID_SHIFT;
