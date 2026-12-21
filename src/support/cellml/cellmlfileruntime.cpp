@@ -513,14 +513,14 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
 
 // The base index, in the current thread's WebAssembly table, of the current thread's runtime functions (each thread
 // lazily creates its own WebAssembly instance, see initialiseWorkerWasmJS()). This is thread-local since the table
-// slots are only valid on the thread on which they were installed.
+// slots are only valid on the thread on which they were installed. Similarly, sWasmStack is the stack of the current
+// thread's WebAssembly instance (see initialiseWorkerWasmJS()). It is shared by all our instances on the current thread
+// (since only one of them can be used at a time) and only ever grows.
 // Note: the function pointers returned by computeRates(), initialiseArraysForDifferentialModel(), etc. are computed
 //       from this thread-local base. They must only be called from the current thread (calling them from a different
 //       thread, which has its own WebAssembly instance with different table slots, will silently execute the wrong
 //       code). Solvers that cache these function pointers (see SolverOde::mComputeRates and
 //       SolverCvodeUserData::computeRates) inherit this thread-affinity constraint.
-// Similarly, sWasmStack is the stack of the current thread's WebAssembly instance (see initialiseWorkerWasmJS()). It is
-// shared by all our instances on the current thread (since only one of them can be used at a time) and only ever grows.
 
 namespace {
 thread_local int sWasmFunctionBase {0}; // NOLINT
