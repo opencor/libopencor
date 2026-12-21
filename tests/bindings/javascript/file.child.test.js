@@ -419,13 +419,14 @@ test.describe('File child tests', () => {
     assert.strictEqual(loc.FileManager.instance().fileCount, 3);
   });
 
-  test('OMEX file with files outside of it through symbolic link', () => {
+  test('OMEX file with files outside of it through symbolic link', { skip: process.platform === 'win32' }, () => {
     // The files of an OMEX file are located in a directory which name is that of the OMEX file followed by ".contents".
     // If such a directory happens to exist and to be a symbolic link then the ".." components that follow it are kept
     // (see canonicalFileName()), but the files they refer to are still located outside of the OMEX file, so they must
     // still be ignored.
-    // Note: our JavaScript bindings use a virtual file system, so a symbolic link is never followed (i.e. the ".."
-    //       components are normalised lexically), but the result must be the same.
+    // Note #1: a symbolic link usually requires some special privileges on Windows.
+    // Note #2: our JavaScript bindings use a virtual file system, so a symbolic link is never followed (i.e. the ".."
+    //          components are normalised lexically), but the result must be the same.
 
     const EXPECTED_ISSUES = [
       [

@@ -161,13 +161,14 @@ test.describe('Sed basic tests', () => {
     assert.strictEqual(document.models[0].file.path, utils.resourcePath('api/sed/cellml_2.cellml'));
   });
 
-  test('SED-ML file with relative CellML file through symbolic link', () => {
+  test('SED-ML file with relative CellML file through symbolic link', { skip: process.platform === 'win32' }, () => {
     // A relative model source that starts with a ".." component is relative to the actual location of the SED-ML file,
     // i.e. to the parent directory of the target of a symbolic link if the SED-ML file is accessed through it (e.g.
     // "link/../model.cellml" refers to "real/model.cellml" if "link" is a symbolic link to "real/sub").
-    // Note: our JavaScript bindings use a virtual file system, so a symbolic link is never followed (i.e. the model
-    //       source is normalised lexically, so "link/../model.cellml" becomes "model.cellml"), and they never retrieve
-    //       the contents of a file (i.e. the type of the model is unknown).
+    // Note #1: a symbolic link usually requires some special privileges on Windows.
+    // Note #2: our JavaScript bindings use a virtual file system, so a symbolic link is never followed (i.e. the model
+    //          source is normalised lexically, so "link/../model.cellml" becomes "model.cellml"), and they never
+    //          retrieve the contents of a file (i.e. the type of the model is unknown).
 
     const dir = path.join(os.tmpdir(), 'libopencor_sedml_file_with_relative_cellml_file_through_symbolic_link');
 

@@ -334,9 +334,10 @@ test.describe('Sed serialise tests', () => {
     }
   });
 
-  test('Local CellML file with colon', () => {
+  test('Local CellML file with colon', { skip: process.platform === 'win32' }, () => {
     // A relative model source which first segment contains a colon must be prefixed with "./" for it not to be mistaken
     // for a URI with a scheme when the SED-ML file is loaded back (in which case the model would be ignored).
+    // Note: a file name cannot contain a colon on Windows.
 
     const cellmlContents = utils.fileContents(utils.resourcePath('cellml_2.cellml'));
     const file = new loc.File(utils.resourcePath('my:model.cellml'));
@@ -366,9 +367,10 @@ test.describe('Sed serialise tests', () => {
     }
   });
 
-  test('Relative local CellML file with colon', () => {
+  test('Relative local CellML file with colon', { skip: process.platform === 'win32' }, () => {
     // A relative file name is serialised as a relative model source (even without a base path), so it must also be
     // prefixed with "./" if its first segment contains a colon.
+    // Note: a file name cannot contain a colon on Windows.
 
     const cellmlContents = utils.fileContents(utils.resourcePath('cellml_2.cellml'));
     const file = new loc.File('my:model.cellml');
