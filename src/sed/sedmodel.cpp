@@ -282,13 +282,19 @@ bool SedModel::Impl::isSourceOfFile(const std::string &pSource) const
     // Determine whether the given model source refers to our file when resolved against our base path, in the same way
     // that it is resolved against the location of a SED-ML file when that file is loaded (see
     // SedmlFile::Impl::populateDocument() and FileManager::file()).
-    // Note #1: appending an empty path to our base path ensures that our base path ends with a separator, so that its
-    //          location is our base path itself rather than its parent.
-    // Note #2: the given model source can always be resolved since a model source with an unsupported scheme is ignored
+    // Note #1: our base path may be a URL, in which case we must not use std::filesystem::path since its separators are
+    //          platform specific (see fileLocation()).
+    // Note #2: making sure that our base path ends with a separator (by appending an empty path to it, if it is a local
+    //          path) ensures that its location is our base path itself rather than its parent.
+    // Note #3: the given model source can always be resolved since a model source with an unsupported scheme is ignored
     //          when a SED-ML file is loaded, i.e. no model gets populated from it. Still, we fall back to the given
     //          model source itself, which cannot refer to our file.
 
-    auto resolvedSource {resolveUriReference(fileLocation(true, pathToString(stringToPath(mBasePath) / "")), pSource)};
+    auto isLocalBasePath {std::get<0>(retrieveFileInfo(mBasePath, false))};
+    auto location {isLocalBasePath ?
+                       fileLocation(true, pathToString(stringToPath(mBasePath) / "")) :
+                       fileLocation(false, mBasePath.ends_with('/') ? mBasePath : mBasePath + "/")};
+    auto resolvedSource {resolveUriReference(location, pSource)};
     auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(resolvedSource.value_or(pSource))};
 
     return isLocalFile ? mFile->url().empty() && (mFile->fileName() == fileNameOrUrl) : mFile->url() == fileNameOrUrl;
