@@ -23,11 +23,11 @@ limitations under the License.
 
 namespace nb = nanobind;
 
-void fileApi(nb::module_ &m)
+void fileApi(nb::module_ &pModule)
 {
     // File API.
 
-    nb::class_<libOpenCOR::File, libOpenCOR::Logger> file {m, "File"};
+    nb::class_<libOpenCOR::File, libOpenCOR::Logger> file {pModule, "File"};
 
     nb::enum_<libOpenCOR::File::Type>(file, "Type")
         .value("UnknownFile", libOpenCOR::File::Type::UNKNOWN_FILE)
@@ -75,7 +75,7 @@ void fileApi(nb::module_ &m)
     // Note: our file manager cannot be copied, so FileManager::instance() must return a reference to it rather than a
     //       copy of it, which is what nanobind does by default.
 
-    nb::class_<libOpenCOR::FileManager> fileManager {m, "FileManager"};
+    nb::class_<libOpenCOR::FileManager> fileManager {pModule, "FileManager"};
 
     fileManager.def_static("instance", &libOpenCOR::FileManager::instance, "Return the file manager instance.", nb::rv_policy::reference)
         .def("manage", &libOpenCOR::FileManager::manage, "Manage the given file.", nb::arg("file"))
