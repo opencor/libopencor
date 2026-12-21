@@ -1135,13 +1135,6 @@ std::filesystem::path uniqueFilePath()
 
     static const std::string LETTERS {"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"};
     static const uint64_t LETTERS_SIZE {LETTERS.size()};
-
-    // Note: our caller must ensure that only one thread at a time calls us and creates the file (see downloadFile()),
-    //       so that two threads cannot end up with the same file path.
-
-    static const auto TEST_FILE {pathToString(std::filesystem::temp_directory_path() / "libOpenCOR_XXXXXX.tmp")};
-
-    static const size_t XXXXXX_POS {TEST_FILE.size() - 6 - 4};
     static constexpr uint64_t MICROSECONDS_SHIFT {16U};
     static constexpr uint64_t PID_SHIFT {32U};
 #    ifndef CODE_COVERAGE_ENABLED
@@ -1149,7 +1142,14 @@ std::filesystem::path uniqueFilePath()
 #    endif
     static constexpr uint64_t XXXXXX_POS_SHIFT {6U};
 
-    auto testFile {TEST_FILE};
+    // Note: our caller must ensure that only one thread at a time calls us and creates the file (see downloadFile()),
+    //       so that two threads cannot end up with the same file path.
+
+    static const auto testFileTemplate {pathToString(std::filesystem::temp_directory_path() / "libOpenCOR_XXXXXX.tmp")};
+
+    static const size_t xxxxxxPos {testFileTemplate.size() - 6 - 4};
+
+    auto testFile {testFileTemplate};
     TimeVal timeVal;
 
     getTimeOfDay(timeVal);
@@ -1170,7 +1170,7 @@ std::filesystem::path uniqueFilePath()
         uint64_t val {value};
 
         for (uint64_t i {0}; i < XXXXXX_POS_SHIFT; ++i) {
-            testFile[XXXXXX_POS + i] = LETTERS[val % LETTERS_SIZE];
+            testFile[xxxxxxPos + i] = LETTERS[val % LETTERS_SIZE];
             val /= LETTERS_SIZE;
         }
 
