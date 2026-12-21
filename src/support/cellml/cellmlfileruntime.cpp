@@ -151,7 +151,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
             return exportName;
         };
 
-        auto prependExportName = [&exportJavaScriptName](const std::string &pName, const std::string &pCode) {
+        auto prependExportName {[&exportJavaScriptName](const std::string &pName, const std::string &pCode) {
             auto exportName {exportJavaScriptName(pName)};
             std::string res;
 
@@ -161,7 +161,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
             res += pCode;
 
             return res;
-        };
+        }};
 
         generatorProfile->setImplementationInitialiseArraysMethodString(differentialModel,
                                                                         prependExportName("initialiseArrays", generatorProfile->implementationInitialiseArraysMethodString(differentialModel)));
@@ -219,7 +219,7 @@ extern void nlaSolve(uintptr_t nlaSolverAddress, void (*objectiveFunction)(doubl
 
         if (pNlaSolver != nullptr) {
             std::unordered_set<size_t> handledNlaSystemIndices;
-            const auto &analyserEquations = pCellmlFile->analyserModel()->analyserEquations();
+            const auto &analyserEquations {pCellmlFile->analyserModel()->analyserEquations()};
 
             handledNlaSystemIndices.reserve(analyserEquations.size());
 
@@ -523,7 +523,7 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
 // shared by all our instances on the current thread (since only one of them can be used at a time) and only ever grows.
 
 namespace {
-thread_local int sWasmFunctionBase = 0; // NOLINT
+thread_local int sWasmFunctionBase {0}; // NOLINT
 thread_local std::vector<double> sWasmStack; // NOLINT
 } // namespace
 
@@ -555,11 +555,11 @@ void CellmlFileRuntime::Impl::initialiseWorkerWasm() const
 //   - Slot 3: computeVariables(); and
 //   - Slot 4+i: objectiveFunction<i>().
 
-static constexpr intptr_t INITIALISE_ARRAYS_TABLE_OFFSET = 0;
-static constexpr intptr_t COMPUTE_COMPUTED_CONSTANTS_TABLE_OFFSET = 1;
-static constexpr intptr_t COMPUTE_RATES_TABLE_OFFSET = 2;
-static constexpr intptr_t COMPUTE_VARIABLES_TABLE_OFFSET = 3;
-static constexpr intptr_t OBJECTIVE_FUNCTIONS_TABLE_OFFSET = 4;
+static constexpr intptr_t INITIALISE_ARRAYS_TABLE_OFFSET {0};
+static constexpr intptr_t COMPUTE_COMPUTED_CONSTANTS_TABLE_OFFSET {1};
+static constexpr intptr_t COMPUTE_RATES_TABLE_OFFSET {2};
+static constexpr intptr_t COMPUTE_VARIABLES_TABLE_OFFSET {3};
+static constexpr intptr_t OBJECTIVE_FUNCTIONS_TABLE_OFFSET {4};
 
 // The function that our generated code calls to solve an NLA system (see initialiseWorkerWasmJS()), with the objective
 // function given by its NLA system index. It is called directly from WebAssembly and it simply resolves the table slot

@@ -118,12 +118,12 @@ void SedChangeAttribute::Impl::apply(SedInstanceTask::Impl *pInstanceTaskPimpl,
     //       which may be shared by several instance tasks, and our warnings would otherwise accumulate every time we
     //       get applied.
 
-    auto addInstanceTaskWarning = [pInstanceTaskPimpl](const std::string &pWarning) {
+    auto addInstanceTaskWarning {[pInstanceTaskPimpl](const std::string &pWarning) {
         pInstanceTaskPimpl->addIssue(Issue::Type::WARNING, pWarning, "Change attribute");
-    };
-    auto addCannotChangeWarning = [&addInstanceTaskWarning](const std::string &pVariableName,
-                                                            const std::string &pComponentName,
-                                                            const char *pVariableType) {
+    }};
+    auto addCannotChangeWarning {[&addInstanceTaskWarning](const std::string &pVariableName,
+                                                           const std::string &pComponentName,
+                                                           const char *pVariableType) {
         std::string warning;
 
         warning.reserve(pVariableName.size() + pComponentName.size() + 120); // NOLINT
@@ -137,13 +137,13 @@ void SedChangeAttribute::Impl::apply(SedInstanceTask::Impl *pInstanceTaskPimpl,
         warning += "' cannot be changed. Only state variables and constants can be changed.";
 
         addInstanceTaskWarning(warning);
-    };
+    }};
 
     auto changeName {name(mComponentName, mVariableName)};
-    const auto stateCount = pInstanceTaskPimpl->stateCount();
-    const auto constantCount = pInstanceTaskPimpl->constantCount();
-    const auto computedConstantCount = pInstanceTaskPimpl->computedConstantCount();
-    const auto algebraicVariableCount = pInstanceTaskPimpl->algebraicVariableCount();
+    const auto stateCount {pInstanceTaskPimpl->stateCount()};
+    const auto constantCount {pInstanceTaskPimpl->constantCount()};
+    const auto computedConstantCount {pInstanceTaskPimpl->computedConstantCount()};
+    const auto algebraicVariableCount {pInstanceTaskPimpl->algebraicVariableCount()};
 
     if (pInstanceTaskPimpl->voiName() == changeName) {
         auto voiVariable {pAnalyserModel->voi()->variable()};
@@ -179,7 +179,7 @@ void SedChangeAttribute::Impl::apply(SedInstanceTask::Impl *pInstanceTaskPimpl,
     }
 
     if (!isParameterSet) {
-        const auto &computedConstants = pAnalyserModel->computedConstants();
+        const auto &computedConstants {pAnalyserModel->computedConstants()};
 
         for (size_t i {0}; i < computedConstantCount; ++i) {
             if (pInstanceTaskPimpl->computedConstantName(i) == changeName) {
@@ -196,7 +196,7 @@ void SedChangeAttribute::Impl::apply(SedInstanceTask::Impl *pInstanceTaskPimpl,
     }
 
     if (!isParameterSet) {
-        const auto &algebraicVariables = pAnalyserModel->algebraicVariables();
+        const auto &algebraicVariables {pAnalyserModel->algebraicVariables()};
 
         for (size_t i {0}; i < algebraicVariableCount; ++i) {
             if (pInstanceTaskPimpl->algebraicVariableName(i) == changeName) {

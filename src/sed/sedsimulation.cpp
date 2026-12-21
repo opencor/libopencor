@@ -46,9 +46,9 @@ SedSimulation::Impl::Impl(const SedDocumentPtr &pDocument)
 bool SedSimulation::Impl::isValid(const SedModelPtr &pModel, const SedUniformTimeCoursePtr &pUniformTimeCourse)
 {
     auto modelType {pModel->pimpl()->mFile->pimpl()->mCellmlFile->type()};
-    const auto &modelId = pModel->pimpl()->mId;
+    const auto &modelId {pModel->pimpl()->mId};
 
-    auto addMissingSolverError = [this, &modelId](const char *pSolverType) {
+    auto addMissingSolverError {[this, &modelId](const char *pSolverType) {
         std::string error;
 
         error.reserve(mId.size() + modelId.size() + 96); // NOLINT
@@ -62,7 +62,7 @@ bool SedSimulation::Impl::isValid(const SedModelPtr &pModel, const SedUniformTim
         error += " solver but none is provided.";
 
         addError(error);
-    };
+    }};
 
     // Reset our issues so that they are not reported again should we be validated again.
 

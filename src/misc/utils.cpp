@@ -1383,12 +1383,12 @@ bool isDecimalNumber(const std::string &pString)
     // optional exponent, i.e. whether it matches "^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$".
 
     size_t i {0};
-    auto skipSign = [&]() {
+    auto skipSign {[&]() {
         if ((i < pString.size()) && ((pString[i] == '+') || (pString[i] == '-'))) {
             ++i;
         }
-    };
-    auto skipDigits = [&]() {
+    }};
+    auto skipDigits {[&]() {
         auto start {i};
 
         while ((i < pString.size()) && isAsciiDigit(pString[i])) {
@@ -1396,7 +1396,7 @@ bool isDecimalNumber(const std::string &pString)
         }
 
         return i - start;
-    };
+    }};
 
     skipSign();
 

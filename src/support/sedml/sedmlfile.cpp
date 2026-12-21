@@ -481,7 +481,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                     // couldn't otherwise be applied to a CellML model (and SedChangeAttribute::create() would reject
                     // them).
 
-                    auto checkName = [this, &canAddChange](const char *pNameType, const std::string &pName) {
+                    auto checkName {[this, &canAddChange](const char *pNameType, const std::string &pName) {
                         if (!isCellmlIdentifier(pName)) {
                             canAddChange = false;
 
@@ -497,7 +497,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
 
                             addWarning(warning);
                         }
-                    };
+                    }};
 
                     checkName("component", componentName);
                     checkName("variable", variableName);
@@ -634,7 +634,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             // Populate the NLA solver, if any, using our new approach (i.e. using libOpenCOR's nlaSolver element) and
             // then using our legacy approach (i.e. using a SED-ML annotation).
 
-            auto applyNlaSolverInfo = [this, &simulation](const auto &pNlaSolverInfo) {
+            auto applyNlaSolverInfo {[this, &simulation](const auto &pNlaSolverInfo) {
                 for (const auto &nlaSolverWarning : pNlaSolverInfo.warnings) {
                     addWarning(nlaSolverWarning);
                 }
@@ -644,7 +644,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
 
                     simulation->setNlaSolver(pNlaSolverInfo.nlaSolver);
                 }
-            };
+            }};
 
             auto nlaSolverInfo {Impl::nlaSolver(sedSimulation, simulation->nlaSolver() != nullptr)};
 
@@ -760,11 +760,11 @@ Strings SedmlFile::Impl::unresolvedReferences() const
     //          infinite loop if a model source is, for instance, the SED-ML file itself.
 
     Strings res;
-    auto addReference = [&res](const std::string &pReference) {
+    auto addReference {[&res](const std::string &pReference) {
         if (std::ranges::find(res, pReference) == res.end()) {
             res.push_back(pReference);
         }
-    };
+    }};
     auto &fileManager {FileManager::instance()};
 
     for (const auto &fileNameOrUrl : modelSources()) {

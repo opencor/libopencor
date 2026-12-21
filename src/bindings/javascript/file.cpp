@@ -22,7 +22,7 @@ namespace {
 
 emscripten::val toUint8Array(const libOpenCOR::UnsignedChars &pContents)
 {
-    auto size = pContents.size();
+    auto size {pContents.size()};
 
     if (size == 0) {
         return emscripten::val::global("Uint8Array").new_(0);
@@ -50,7 +50,7 @@ libOpenCOR::UnsignedChars fromUint8Array(const emscripten::val &pContents)
     // Note: avoid using emscripten::vecFromJSArray() since it internally uses typed_memory_view (see the note in
     //       toUint8Array() above).
 
-    auto length = pContents["length"].as<size_t>();
+    auto length {pContents["length"].as<size_t>()};
     libOpenCOR::UnsignedChars res(length);
 
     if (length > 0) {

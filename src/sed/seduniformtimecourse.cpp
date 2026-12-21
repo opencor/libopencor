@@ -42,7 +42,7 @@ Strings SedUniformTimeCourse::Impl::validationErrors(const SedModelPtr &pModel) 
     //       an instance task to be run (see SedInstanceTask::Impl::prepareRun()) since our times and number of steps
     //       may have been changed in between.
 
-    const auto &modelId = pModel->id();
+    const auto &modelId {pModel->id()};
     Strings res;
 
     if (!std::isfinite(mInitialTime) || !std::isfinite(mOutputStartTime) || !std::isfinite(mOutputEndTime)

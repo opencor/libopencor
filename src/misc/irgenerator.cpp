@@ -690,12 +690,12 @@ private:
         size_t lineStart {0};
         size_t i {0};
 
-        auto isIdentifierCharacter = [](char pCharacter) {
+        auto isIdentifierCharacter {[](char pCharacter) {
             return (std::isalnum(static_cast<unsigned char>(pCharacter)) != 0) || (pCharacter == '_');
-        };
-        auto isDigit = [this](size_t pIndex) {
+        }};
+        auto isDigit {[this](size_t pIndex) {
             return (pIndex < mCode.size()) && (std::isdigit(static_cast<unsigned char>(mCode[pIndex])) != 0);
-        };
+        }};
 
         while (true) {
             // Skip white spaces.
@@ -1763,10 +1763,10 @@ private:
         auto op {pToken.text};
         auto isLogical {(op == "&&") || (op == "||")};
         auto isXor {op == "^"};
-        auto invalidOperands = [&]() {
+        auto invalidOperands {[&]() {
             return failExpr(pToken, std::format("Invalid operands to binary expression ('{}' and '{}')",
                                                 typeName(lhs->type), typeName(rhs->type)));
-        };
+        }};
 
         if (isLogical) {
             if (!isScalar(lhs->type) || !isScalar(rhs->type)) {
@@ -2644,14 +2644,14 @@ private:
                     const auto *layout {dataLayout.getStructLayout(structType)};
                     auto structAlignment {variableAlignment(type)};
                     uint64_t paddingStart {0};
-                    auto zeroInitialisePadding = [&](uint64_t pPaddingEnd) {
+                    auto zeroInitialisePadding {[&](uint64_t pPaddingEnd) {
                         if (paddingStart < pPaddingEnd) {
                             auto *address {mBuilder.CreateConstGEP1_64(mBuilder.getInt8Ty(), variable->value, paddingStart)};
 
                             mBuilder.CreateMemSet(address, mBuilder.getInt8(0), mBuilder.getInt64(pPaddingEnd - paddingStart),
                                                   llvm::commonAlignment(structAlignment, paddingStart));
                         }
-                    };
+                    }};
 
                     for (size_t i {0}; i < type->fields.size(); ++i) {
                         const auto *fieldType {type->fields[i].type};
@@ -2761,7 +2761,7 @@ private:
     struct ConstantValue
     {
         double doubleValue {0.0};
-        llvm::APInt integerValue = llvm::APInt(1, 0);
+        llvm::APInt integerValue {llvm::APInt(1, 0)};
     };
 
     static bool isTrue(const ConstantValue &pValue, TypePtr pType)
@@ -3095,7 +3095,7 @@ private:
         // -ffp-contract=on, i.e. when the multiplication is one of the operands of the addition/subtraction, possibly
         // through a negation, and the result of the multiplication is not used for anything else.
 
-        auto multiplication = [](llvm::Value *pValue, bool &pNegated) -> llvm::BinaryOperator * {
+        auto multiplication {[](llvm::Value *pValue, bool &pNegated) -> llvm::BinaryOperator * {
             auto *unaryOperator {llvm::dyn_cast<llvm::UnaryOperator>(pValue)};
 
             pNegated = (unaryOperator != nullptr) && unaryOperator->use_empty() && unaryOperator->getOperand(0)->hasOneUse();
@@ -3103,9 +3103,9 @@ private:
             auto *res {llvm::dyn_cast<llvm::BinaryOperator>(pNegated ? unaryOperator->getOperand(0) : pValue)};
 
             return ((res != nullptr) && (res->getOpcode() == llvm::Instruction::FMul) && (res->use_empty() || pNegated)) ? res : nullptr;
-        };
-        auto fmuladd = [&](llvm::BinaryOperator *pMultiplication, llvm::Value *pNegation, llvm::Value *pAddend,
-                           bool pNegateMultiplication, bool pNegateAddend) {
+        }};
+        auto fmuladd {[&](llvm::BinaryOperator *pMultiplication, llvm::Value *pNegation, llvm::Value *pAddend,
+                          bool pNegateMultiplication, bool pNegateAddend) {
             auto *op0 {pMultiplication->getOperand(0)};
             auto *op1 {pMultiplication->getOperand(1)};
 
@@ -3126,7 +3126,7 @@ private:
             pMultiplication->eraseFromParent();
 
             return res;
-        };
+        }};
         auto negated {false};
 
         if (auto *lhsMultiplication {multiplication(pLhs, negated)}; lhsMultiplication != nullptr) {
@@ -3254,7 +3254,7 @@ private:
         auto *trueBlock {newBlock()};
         auto *falseBlock {newBlock()};
         auto *endBlock {newBlock()};
-        auto generateOperand = [&](llvm::BasicBlock *pBlock, const Expr &pOperand) {
+        auto generateOperand {[&](llvm::BasicBlock *pBlock, const Expr &pOperand) {
             // Generate the given operand in the given block and return its value and the block in which we end up.
 
             startBlock(pBlock);
@@ -3265,7 +3265,7 @@ private:
             mBuilder.CreateBr(endBlock);
 
             return std::pair {value, block};
-        };
+        }};
 
         generateBranch(*pExpr.operands[0], trueBlock, falseBlock);
 

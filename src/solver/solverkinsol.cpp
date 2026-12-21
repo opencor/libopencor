@@ -133,7 +133,7 @@ void SolverKinsol::Impl::freeKinsolObjects(KinsolObjects &pKinsolObjects)
 
 void SolverKinsol::Impl::populate(libsedml::SedAlgorithm *pAlgorithm)
 {
-    auto addUnknownParameterWarning = [this](const std::string &pKisaoId) {
+    auto addUnknownParameterWarning {[this](const std::string &pKisaoId) {
         std::string warning;
 
         warning.reserve(pKisaoId.size() + 49); // NOLINT
@@ -143,7 +143,7 @@ void SolverKinsol::Impl::populate(libsedml::SedAlgorithm *pAlgorithm)
         warning += "' is not recognised. It will be ignored.";
 
         addWarning(warning);
-    };
+    }};
 
     for (unsigned int i {0}; i < pAlgorithm->getNumAlgorithmParameters(); ++i) {
         auto *algorithmParameter {pAlgorithm->getAlgorithmParameter(i)};
@@ -333,7 +333,7 @@ bool SolverKinsol::Impl::solve(ComputeObjectiveFunction pComputeObjectiveFunctio
         addError(error);
     }
 
-    bool needUpperAndLowerHalfBandwidths = false;
+    bool needUpperAndLowerHalfBandwidths {false};
 
     if (mLinearSolver == LinearSolver::BANDED) {
         // We are dealing with a banded linear solver, so we need both an upper and a lower half-bandwidth.
@@ -498,7 +498,7 @@ bool SolverKinsol::Impl::solve(ComputeObjectiveFunction pComputeObjectiveFunctio
 
     // Solve the model.
 
-    auto res = KINSol(solver, u, KIN_LINESEARCH, ones, ones);
+    auto res {KINSol(solver, u, KIN_LINESEARCH, ones, ones)};
 
     // KINSOL limits the (scaled) length of a Newton step to 1,000 times the (scaled) norm of the initial guess (or to 1
     // if that norm is smaller than 1) and it gives up after five consecutive steps of that maximum length. So, if the

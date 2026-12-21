@@ -113,7 +113,7 @@ void Logger::Impl::addIssues(const LoggerPtr &pLogger, const std::string &pConte
 
 void Logger::Impl::addIssues(const libcellml::LoggerPtr &pLogger, const std::string &pContext)
 {
-    const auto issueCount = pLogger->issueCount();
+    const auto issueCount {pLogger->issueCount()};
 
     for (size_t i {0}; i < issueCount; ++i) {
         auto issue {pLogger->issue(i)};

@@ -60,9 +60,9 @@ void fileApi(nb::module_ &m)
             // Note: the file name or URL may not be valid UTF-8 (see stringcaster.h), in which case we escape its
             //       invalid bytes (e.g. 0xFF becomes "\xff"), so that the representation can always be printed.
 
-            std::string loc = self.path().empty() ? self.url() : self.path();
-            std::string repr = "File(\"" + loc + "\")";
-            auto *res = PyUnicode_DecodeUTF8(repr.c_str(), static_cast<Py_ssize_t>(repr.size()), "backslashreplace");
+            std::string loc {self.path().empty() ? self.url() : self.path()};
+            std::string repr {"File(\"" + loc + "\")"};
+            auto *res {PyUnicode_DecodeUTF8(repr.c_str(), static_cast<Py_ssize_t>(repr.size()), "backslashreplace")};
 
             if (res == nullptr) {
                 throw nb::python_error();

@@ -147,7 +147,7 @@ Strings importUrls(const libcellml::ModelPtr &pModel)
     Strings res;
     std::unordered_set<std::string> urls;
 
-    auto addUrl = [&](const libcellml::ImportedEntityPtr &pImportedEntity) {
+    auto addUrl {[&](const libcellml::ImportedEntityPtr &pImportedEntity) {
         if (pImportedEntity->isImport()) {
             const auto &url {pImportedEntity->importSource()->url()};
 
@@ -155,7 +155,7 @@ Strings importUrls(const libcellml::ModelPtr &pModel)
                 res.push_back(url);
             }
         }
-    };
+    }};
 
     for (size_t i {0}; i < pModel->unitsCount(); ++i) {
         addUrl(pModel->units(i));
@@ -444,7 +444,7 @@ CellmlFileRuntimePtr CellmlFile::Impl::runtime(const CellmlFilePtr &pCellmlFile,
 
     {
         const std::scoped_lock<std::mutex> lock(sRuntimesMutex);
-        const auto it = sRuntimes.find(pCellmlFile.get());
+        const auto it {sRuntimes.find(pCellmlFile.get())};
 
         if (it != sRuntimes.end()) {
             return it->second;
@@ -453,7 +453,7 @@ CellmlFileRuntimePtr CellmlFile::Impl::runtime(const CellmlFilePtr &pCellmlFile,
 
     // There is no compiled runtime for this CellML file, so create one, track it, and return it.
 
-    auto runtime = CellmlFileRuntime::create(pCellmlFile, pNlaSolver);
+    auto runtime {CellmlFileRuntime::create(pCellmlFile, pNlaSolver)};
 
     {
         const std::scoped_lock<std::mutex> lock(sRuntimesMutex);

@@ -341,9 +341,9 @@ double SedInstance::Impl::run()
 
     mRunning.store(true, std::memory_order_release);
 
-    auto resetRunning = [](std::atomic<bool> *pRunning) {
+    auto resetRunning {[](std::atomic<bool> *pRunning) {
         pRunning->store(false, std::memory_order_release);
-    };
+    }};
     const std::unique_ptr<std::atomic<bool>, decltype(resetRunning)> runningGuard {&mRunning, resetRunning};
 
     return executeRun();
@@ -393,9 +393,9 @@ bool SedInstance::Impl::startRun()
     //          try...catch statement during code coverage.
 
     std::packaged_task<double()> runTask([this]() {
-        auto resetRunning = [](std::atomic<bool> *pRunning) {
+        auto resetRunning {[](std::atomic<bool> *pRunning) {
             pRunning->store(false, std::memory_order_release);
-        };
+        }};
         const std::unique_ptr<std::atomic<bool>, decltype(resetRunning)> runningGuard {&mRunning, resetRunning};
 
         return executeRun();

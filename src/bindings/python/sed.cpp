@@ -30,7 +30,7 @@ void sedApi(nb::module_ &m)
 
     nb::class_<libOpenCOR::SedBase, libOpenCOR::Logger> sedBase(m, "SedBase");
 
-    auto setId = [](libOpenCOR::SedBase &pThis, const std::string &pId) {
+    auto setId {[](libOpenCOR::SedBase &pThis, const std::string &pId) {
         // Note: a property setter cannot return whether the value was set, so we raise a ValueError if it wasn't.
 
         if (!libOpenCOR::SedBase::isValidId(pId)) {
@@ -40,7 +40,7 @@ void sedApi(nb::module_ &m)
         if (!pThis.setId(pId)) {
             throw nb::value_error("The id is already used.");
         }
-    };
+    }};
 
     sedBase.def_static("is_valid_id", &libOpenCOR::SedBase::isValidId, "Return whether the given id is a valid SED-ML identifier.", nb::arg("id"))
         .def("is_duplicate_id", &libOpenCOR::SedBase::isDuplicateId, "Return whether the given id is a duplicate.", nb::arg("id"))
@@ -60,7 +60,7 @@ void sedApi(nb::module_ &m)
 
     nb::class_<libOpenCOR::SedChangeAttribute, libOpenCOR::SedChange> sedChangeAttribute(m, "SedChangeAttribute");
 
-    auto create = [](const std::string &pComponent, const std::string &pVariable, const std::string &pNewValue) {
+    auto create {[](const std::string &pComponent, const std::string &pVariable, const std::string &pNewValue) {
         // Note: a constructor cannot return nullptr and a property setter cannot return whether the value was set, so
         //       we raise a ValueError if the object couldn't be created or the value wasn't set.
 
@@ -71,22 +71,22 @@ void sedApi(nb::module_ &m)
         }
 
         return res;
-    };
-    auto setComponentName = [](libOpenCOR::SedChangeAttribute &pThis, const std::string &pComponentName) {
+    }};
+    auto setComponentName {[](libOpenCOR::SedChangeAttribute &pThis, const std::string &pComponentName) {
         if (!pThis.setComponentName(pComponentName)) {
             throw nb::value_error("The component name is not a valid CellML identifier.");
         }
-    };
-    auto setVariableName = [](libOpenCOR::SedChangeAttribute &pThis, const std::string &pVariableName) {
+    }};
+    auto setVariableName {[](libOpenCOR::SedChangeAttribute &pThis, const std::string &pVariableName) {
         if (!pThis.setVariableName(pVariableName)) {
             throw nb::value_error("The variable name is not a valid CellML identifier.");
         }
-    };
-    auto setNewValue = [](libOpenCOR::SedChangeAttribute &pThis, const std::string &pNewValue) {
+    }};
+    auto setNewValue {[](libOpenCOR::SedChangeAttribute &pThis, const std::string &pNewValue) {
         if (!pThis.setNewValue(pNewValue)) {
             throw nb::value_error("The new value is not a valid double value.");
         }
-    };
+    }};
 
     sedChangeAttribute.def(nb::new_(create), "Create a SedChangeAttribute object.", nb::arg("component"), nb::arg("variable"), nb::arg("new_value"))
         .def_prop_rw("component_name", &libOpenCOR::SedChangeAttribute::componentName, setComponentName, "The name of the component.")
@@ -168,7 +168,7 @@ void sedApi(nb::module_ &m)
 
     sedInstanceTask.def_prop_ro("progress", &libOpenCOR::SedInstanceTask::progress, "Return the progress of this task.")
         .def_prop_ro("voi", [](const libOpenCOR::SedInstanceTask &self) {
-            const auto &data = self.voi();
+            const auto &data {self.voi()};
             size_t shape[1] = {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
@@ -178,7 +178,7 @@ void sedApi(nb::module_ &m)
         .def_prop_ro("voi_unit", &libOpenCOR::SedInstanceTask::voiUnit, "Return the unit of the variable of integration.")
         .def_prop_ro("state_count", &libOpenCOR::SedInstanceTask::stateCount, "Return the number of states.")
         .def("state", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.state(pIndex);
+            const auto &data {self.state(pIndex)};
             size_t shape[1] = {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
@@ -188,7 +188,7 @@ void sedApi(nb::module_ &m)
         .def("state_unit", &libOpenCOR::SedInstanceTask::stateUnit, "Return the unit of the state at the given index.", nb::arg("index"))
         .def_prop_ro("rate_count", &libOpenCOR::SedInstanceTask::rateCount, "Return the number of rates.")
         .def("rate", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.rate(pIndex);
+            const auto &data {self.rate(pIndex)};
             size_t shape[1] = {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
@@ -198,7 +198,7 @@ void sedApi(nb::module_ &m)
         .def("rate_unit", &libOpenCOR::SedInstanceTask::rateUnit, "Return the unit of the rate at the given index.", nb::arg("index"))
         .def_prop_ro("constant_count", &libOpenCOR::SedInstanceTask::constantCount, "Return the number of constants.")
         .def("constant", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.constant(pIndex);
+            const auto &data {self.constant(pIndex)};
             size_t shape[1] = {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
@@ -208,7 +208,7 @@ void sedApi(nb::module_ &m)
         .def("constant_unit", &libOpenCOR::SedInstanceTask::constantUnit, "Return the unit of the constant at the given index.", nb::arg("index"))
         .def_prop_ro("computed_constant_count", &libOpenCOR::SedInstanceTask::computedConstantCount, "Return the number of computed constants.")
         .def("computed_constant", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.computedConstant(pIndex);
+            const auto &data {self.computedConstant(pIndex)};
             size_t shape[1] = {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
@@ -218,7 +218,7 @@ void sedApi(nb::module_ &m)
         .def("computed_constant_unit", &libOpenCOR::SedInstanceTask::computedConstantUnit, "Return the unit of the computed constant at the given index.", nb::arg("index"))
         .def_prop_ro("algebraic_variable_count", &libOpenCOR::SedInstanceTask::algebraicVariableCount, "Return the number of algebraic variables.")
         .def("algebraic_variable", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.algebraicVariable(pIndex);
+            const auto &data {self.algebraicVariable(pIndex)};
             size_t shape[1] = {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));

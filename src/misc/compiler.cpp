@@ -156,7 +156,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
 
     // Helper to decode ULEB128.
 
-    auto decodeULEB128 = [](const unsigned char *data, size_t &pos) -> size_t {
+    auto decodeULEB128 {[](const unsigned char *data, size_t &pos) -> size_t {
         size_t res {0};
         unsigned shift {0};
 
@@ -171,11 +171,11 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
 
             shift += 7;
         }
-    };
+    }};
 
     // Helper to encode ULEB128 into a buffer and return the number of bytes written.
 
-    auto encodeULEB128 = [](unsigned char *buffer, size_t value) -> size_t {
+    auto encodeULEB128 {[](unsigned char *buffer, size_t value) -> size_t {
         size_t res {0};
 
         do {
@@ -191,14 +191,14 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
         } while (value != 0);
 
         return res;
-    };
+    }};
 
     // Helper to add a delta to a fixed 5-byte LEB128 encoding. The WebAssembly backend always emits section sizes as a
     // non-canonical 5-byte encoding (all continuation bits set except the last). Simply incrementing the first byte
     // overflows when the base value exceeds 125, corrupting the multi-byte decode. This helper propagates the carry
     // through all 5 bytes.
 
-    auto addToLeb128Size = [](unsigned char *bytes, size_t delta) {
+    auto addToLeb128Size {[](unsigned char *bytes, size_t delta) {
         for (int i = 0; i < 5 && delta != 0; ++i) {
             auto val {bytes[i] & 0x7F};
 
@@ -208,7 +208,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
 
             delta = val >> 7;
         }
-    };
+    }};
 
     // Check that the module is a valid WebAssembly binary with a magic number and version. If not, just return without
     // patching.
@@ -279,7 +279,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                         'e',
                         'm',
                     };
-                    static constexpr auto SHARED_MEM_FEATURE_SIZE = sizeof(SHARED_MEM_FEATURE);
+                    static constexpr auto SHARED_MEM_FEATURE_SIZE {sizeof(SHARED_MEM_FEATURE)};
 
                     pWasmModule.insert(pWasmModule.begin() + static_cast<std::vector<unsigned char>::difference_type>(sectionEnd),
                                        SHARED_MEM_FEATURE, SHARED_MEM_FEATURE + SHARED_MEM_FEATURE_SIZE);

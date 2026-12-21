@@ -69,9 +69,9 @@ FilePtr FileManager::Impl::manage(const FilePtr &pFile)
 
     // Opportunistically remove any expired entries and correct our file count.
 
-    const auto expiredEnd = std::ranges::remove_if(mFiles.begin(), mFiles.end(), [](const auto &file) {
-                                return file.expired();
-                            }).begin();
+    const auto expiredEnd {std::ranges::remove_if(mFiles.begin(), mFiles.end(), [](const auto &file) {
+                               return file.expired();
+                           }).begin()};
 
     mFileCount -= static_cast<size_t>(mFiles.end() - expiredEnd);
 
@@ -81,8 +81,8 @@ FilePtr FileManager::Impl::manage(const FilePtr &pFile)
     // avoid a TOCTOU race with another thread that might have just managed the same file between our caller's existence
     // check and this call.
 
-    const bool isLocalFile = pFile->url().empty();
-    const auto &fileNameOrUrl = isLocalFile ? pFile->fileName() : pFile->url();
+    const bool isLocalFile {pFile->url().empty()};
+    const auto &fileNameOrUrl {isLocalFile ? pFile->fileName() : pFile->url()};
     auto res {managedFile(isLocalFile, fileNameOrUrl, lockedFiles)};
 
     // No duplicate found, so manage the new file.
@@ -125,17 +125,17 @@ void FileManager::Impl::unmanage(File *pFile)
 
         // Unmanage the current file.
 
-        const auto removeEnd = std::ranges::remove_if(mFiles.begin(), mFiles.end(), [&file, &lockedFiles](const auto &fileEntry) {
-                                   auto managedFilePtr {fileEntry.lock()};
+        const auto removeEnd {std::ranges::remove_if(mFiles.begin(), mFiles.end(), [&file, &lockedFiles](const auto &fileEntry) {
+                                  auto managedFilePtr {fileEntry.lock()};
 
-                                   if (managedFilePtr == nullptr) {
-                                       return true;
-                                   }
+                                  if (managedFilePtr == nullptr) {
+                                      return true;
+                                  }
 
-                                   lockedFiles.push_back(managedFilePtr);
+                                  lockedFiles.push_back(managedFilePtr);
 
-                                   return managedFilePtr.get() == file;
-                               }).begin();
+                                  return managedFilePtr.get() == file;
+                              }).begin()};
 
         mFileCount -= static_cast<size_t>(mFiles.end() - removeEnd);
 

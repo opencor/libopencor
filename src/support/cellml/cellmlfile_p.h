@@ -29,7 +29,7 @@ class CellmlFile::Impl: public Logger::Impl
 public:
     FileWeakPtr mFile;
     libcellml::ModelPtr mModel;
-    libcellml::AnalyserPtr mAnalyser = libcellml::Analyser::create();
+    libcellml::AnalyserPtr mAnalyser {libcellml::Analyser::create()};
     libcellml::AnalyserModelPtr mAnalyserModel;
     Strings mUnresolvedReferences;
 
