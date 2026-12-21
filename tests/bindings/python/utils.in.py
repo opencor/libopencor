@@ -13,11 +13,9 @@
 # limitations under the License.
 
 
-import base64
 import libopencor as loc
 import math
 import os
-import pathlib
 import platform
 import pytest
 import re
