@@ -88,14 +88,14 @@ SedmlFile::Impl::~Impl()
     delete mDocument;
 }
 
-NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const
+NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *pSedSimulation, bool pHasNlaSolver) const
 {
     SolverNlaPtr nlaSolver {nullptr};
     std::vector<std::string> warnings;
     auto *doc {xmlReadMemory(mContents.c_str(), static_cast<int>(mContents.size()), nullptr, nullptr, XML_PARSE_NONET)};
     auto *rootNode {xmlDocGetRootElement(doc)};
     auto hasLocalNlaAlgorithm {false};
-    const auto &sedSimulationId {sedSimulation->getId()};
+    const auto &sedSimulationId {pSedSimulation->getId()};
     std::deque<xmlNodePtr> nodes {rootNode};
 
     while (!nodes.empty()) {
@@ -114,7 +114,7 @@ NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *sedSimul
                 if ((child->type == XML_ELEMENT_NODE)
                     && (xmlStrEqual(child->name, toConstXmlCharPtr("nlaAlgorithm")) != 0)
                     && (xmlStrEqual(child->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
-                    if (hasNlaSolver) {
+                    if (pHasNlaSolver) {
                         std::string warning;
 
                         warning.reserve(sedSimulationId.size() + 108); // NOLINT
@@ -229,15 +229,15 @@ NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *sedSimul
     return {nlaSolver, warnings};
 }
 
-NlaSolverInfo SedmlFile::Impl::legacyNlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const // NOLINT
+NlaSolverInfo SedmlFile::Impl::legacyNlaSolver(const libsedml::SedSimulation *pSedSimulation, bool pHasNlaSolver) const // NOLINT
 {
     SolverNlaPtr nlaSolver {nullptr};
     std::vector<std::string> warnings;
-    const auto *annotation {sedSimulation->getAnnotation()};
+    const auto *annotation {pSedSimulation->getAnnotation()};
 
     if (annotation != nullptr) {
         auto hasLocalNlaSolver {false};
-        const auto &sedSimulationId {sedSimulation->getId()};
+        const auto &sedSimulationId {pSedSimulation->getId()};
 
         for (unsigned int i {0}; i < annotation->getNumChildren(); ++i) {
             const auto &nlaSolverNode {annotation->getChild(i)};
@@ -246,7 +246,7 @@ NlaSolverInfo SedmlFile::Impl::legacyNlaSolver(const libsedml::SedSimulation *se
                 && (nlaSolverNode.getName() == "nlaSolver")) {
                 const auto &nlaSolverName {nlaSolverNode.getAttrValue("name")};
 
-                if (hasNlaSolver) {
+                if (pHasNlaSolver) {
                     std::string warning;
 
                     warning.reserve(nlaSolverName.size() + sedSimulationId.size() + 80); // NOLINT

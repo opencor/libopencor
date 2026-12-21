@@ -44,8 +44,8 @@ public:
     explicit Impl(const FilePtr &pFile, libsedml::SedDocument *pDocument);
     ~Impl() override;
 
-    NlaSolverInfo nlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const;
-    NlaSolverInfo legacyNlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const;
+    NlaSolverInfo nlaSolver(const libsedml::SedSimulation *pSedSimulation, bool pHasNlaSolver) const;
+    NlaSolverInfo legacyNlaSolver(const libsedml::SedSimulation *pSedSimulation, bool pHasNlaSolver) const;
 
     const libsedml::SedDocument *document() const;
 
