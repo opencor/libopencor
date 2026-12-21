@@ -869,11 +869,11 @@ std::tuple<bool, std::string> retrieveFileInfo(const std::string &pFileNameOrUrl
     static constexpr std::string_view PATH_START_OR_QUERY_OR_FRAGMENT_START {"/?#"};
     static constexpr std::string_view QUERY_OR_FRAGMENT_START {"?#"};
 
-    auto remoteFileInfo = [&](std::string_view pScheme) -> std::tuple<bool, std::string> {
+    auto remoteFileInfo {[&](std::string_view pScheme) -> std::tuple<bool, std::string> {
         auto res {lowercaseHost(decodeUrl(std::string(pScheme) + pFileNameOrUrl.substr(pScheme.size()), false), pScheme.size())};
 
         return {false, pCanonicalise ? canonicalUrl(res) : res};
-    };
+    }};
 
     for (const auto &scheme : {HTTP_SCHEME, HTTPS_SCHEME}) {
         if (startsWithIgnoringCase(pFileNameOrUrl, scheme)) {

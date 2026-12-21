@@ -139,7 +139,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
 #ifdef __EMSCRIPTEN__
         // Export our various methods.
 
-        auto exportJavaScriptName = [](const std::string &pName) -> std::string {
+        auto exportJavaScriptName {[](const std::string &pName) -> std::string {
             std::string exportName;
 
             exportName.reserve(pName.size() + 31); // NOLINT
@@ -149,7 +149,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
             exportName += "\")))\n";
 
             return exportName;
-        };
+        }};
 
         auto prependExportName {[&exportJavaScriptName](const std::string &pName, const std::string &pCode) {
             auto exportName {exportJavaScriptName(pName)};
