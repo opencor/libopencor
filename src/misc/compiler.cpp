@@ -199,7 +199,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
     // through all 5 bytes.
 
     auto addToLeb128Size {[](unsigned char *bytes, size_t delta) {
-        for (int i = 0; i < 5 && delta != 0; ++i) {
+        for (int i {0}; i < 5 && delta != 0; ++i) {
             auto val {bytes[i] & 0x7F};
 
             val += delta;
@@ -247,7 +247,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                 auto count {decodeULEB128(pWasmModule.data(), pos)};
                 auto hasSharedMem {false};
 
-                for (size_t i = 0; i < count && pos < sectionEnd; ++i) {
+                for (size_t i {0}; i < count && pos < sectionEnd; ++i) {
                     auto prefix {pWasmModule[pos++]};
                     auto featureNameSize {decodeULEB128(pWasmModule.data(), pos)};
 
@@ -294,7 +294,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
         } else if (sectionId == 2) { // Import section.
             auto numImports {decodeULEB128(pWasmModule.data(), pos)};
 
-            for (size_t i = 0; i < numImports && pos < sectionEnd; ++i) {
+            for (size_t i {0}; i < numImports && pos < sectionEnd; ++i) {
                 // Decode and skip the module name.
 
                 auto moduleSize {decodeULEB128(pWasmModule.data(), pos)};

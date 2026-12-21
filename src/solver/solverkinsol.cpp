@@ -85,7 +85,7 @@ int computeObjectiveFunction(N_Vector pU, N_Vector pF, void *pUserData)
     auto iMax {NV_LENGTH_S(pU)};
     auto *userData {static_cast<SolverKinsolUserData *>(pUserData)};
 
-    for (sunindextype i = 0; i < iMax; ++i) {
+    for (sunindextype i {0}; i < iMax; ++i) {
         if (isInfOrNan(NV_Ith_S(pU, i))) {
             userData->infOrNanFound = true;
 
