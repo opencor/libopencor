@@ -43,8 +43,8 @@ std::string archiveLocation(const FilePtr &pFile, std::string &pVirtualFileName)
     //          have its own location. This means that a remote OMEX file that has no local copy (i.e. it was not
     //          downloaded), and therefore no file name, must use a virtual file name that is unique to it.
     // Note #2: the virtual file name of an OMEX file is kept (in the given virtual file name), so that its location
-    //          doesn't change when its contents are set again. Otherwise, the unresolved references of its files,
-    //          which may be located within the OMEX file, would change every time and could never be resolved.
+    //          doesn't change when its contents are set again. Otherwise, the unresolved references of its files, which
+    //          may be located within the OMEX file, would change every time and could never be resolved.
     // Note #3: we canonicalise the location since the files of the OMEX file have a canonical file name (see
     //          File::create()), which we need to be able to compare against (see OmexFile::Impl::file()). For instance,
     //          the temporary directory on macOS is a symbolic link (i.e. "/var/..." vs. "/private/var/...").
