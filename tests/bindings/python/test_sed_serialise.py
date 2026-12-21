@@ -1708,6 +1708,40 @@ def test_round_trip_with_modified_ids():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_derived_model():
+    # Check that the source of a model that is derived from another model is serialised as is, whatever the base path,
+    # and that it still refers to that other model if the id of that other model gets modified.
+
+    MODEL_END = "    </model>\n"
+
+    sedml = round_trip_sedml(4).replace(
+        MODEL_END,
+        MODEL_END
+        + """    <model id="derivedModel" language="urn:sedml:language:cellml" source="#model"/>
+    <model id="modelWithNoSource" language="urn:sedml:language:cellml"/>
+""",
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+    assert document.serialise(utils.resource_path("api")) == sedml.replace(
+        '"cellml_2.cellml"', '"../cellml_2.cellml"'
+    )
+
+    document.model(0).id = "myModel"
+
+    sedml = sedml.replace('"model"', '"myModel"')
+    sedml = sedml.replace('"#model"', '"#myModel"')
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_invalid_id():
     # Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
 

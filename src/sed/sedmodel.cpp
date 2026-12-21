@@ -304,8 +304,14 @@ void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
 {
     // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (e.g. because we
     // are serialised against another base path), so that it is otherwise kept as is.
+    // Note: a source that is empty or that only consists of a fragment (e.g. "#model", i.e. a model that is derived from
+    //       another model) refers to the SED-ML file itself (see
+    //       https://www.rfc-editor.org/rfc/rfc3986#section-4.4), whatever our base path, so it must always be kept as
+    //       is.
 
-    if (!isSourceOfFile(pSedmlModel->getSource())) {
+    const auto &sedmlSource {pSedmlModel->getSource()};
+
+    if (!sedmlSource.empty() && !sedmlSource.starts_with('#') && !isSourceOfFile(sedmlSource)) {
         pSedmlModel->setSource(source());
     }
 

@@ -1682,6 +1682,41 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with derived model', () => {
+    // Check that the source of a model that is derived from another model is serialised as is, whatever the base path,
+    // and that it still refers to that other model if the id of that other model gets modified.
+
+    const MODEL_END = '    </model>\n';
+
+    let sedml = roundTripSedml(4).replaceAll(
+      MODEL_END,
+      MODEL_END +
+        `    <model id="derivedModel" language="urn:sedml:language:cellml" source="#model"/>
+    <model id="modelWithNoSource" language="urn:sedml:language:cellml"/>
+`
+    );
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+    assert.strictEqual(
+      document.serialise(utils.resourcePath('api')),
+      sedml.replaceAll('"cellml_2.cellml"', '"../cellml_2.cellml"')
+    );
+
+    document.model(0).id = 'myModel';
+
+    sedml = sedml.replaceAll('"model"', '"myModel"');
+    sedml = sedml.replaceAll('"#model"', '"#myModel"');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with invalid id', () => {
     // Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
 

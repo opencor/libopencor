@@ -230,15 +230,17 @@ void renameSedmlIds(libsedml::SedDocument *pSedmlDocument,
                     const std::vector<std::tuple<libsedml::SedBase *, std::string>> &pNewIds)
 {
     // Rename the given libSEDML objects using the given new ids, as well as the references to them.
-    // Note: we first rename the ids to temporary ids and only then to their new ids, so that swapping the ids of two
-    //       objects works as expected.
+    // Note #1: we first rename the ids to temporary ids and only then to their new ids, so that swapping the ids of two
+    //          objects works as expected.
+    // Note #2: the source of a model may reference another model (e.g. "#model"), but libSEDML's SedModel class doesn't
+    //          declare renameSIdRefs(), so we rename such a reference ourselves.
 
     if (pNewIds.empty()) {
         return;
     }
 
     std::unique_ptr<List> sedmlObjects {pSedmlDocument->getAllElements()};
-    auto renameId {[&sedmlObjects](libsedml::SedBase *pSedmlObject, const std::string &pNewId) {
+    auto renameId {[&pSedmlDocument, &sedmlObjects](libsedml::SedBase *pSedmlObject, const std::string &pNewId) {
         const auto oldId {pSedmlObject->getId()};
 
         pSedmlObject->setId(pNewId);
@@ -256,6 +258,14 @@ void renameSedmlIds(libsedml::SedDocument *pSedmlDocument,
                                     libsedml::SedSurface, libsedml::SedTask, libsedml::SedVariable,
                                     libsedml::SedWaterfallPlot>(static_cast<libsedml::SedBase *>(sedmlObjects->get(i)),
                                                                 oldId, pNewId);
+        }
+
+        for (unsigned int i {0}; i < pSedmlDocument->getNumModels(); ++i) {
+            auto *sedmlModel {pSedmlDocument->getModel(i)};
+
+            if (sedmlModel->getSource() == "#" + oldId) {
+                sedmlModel->setSource("#" + pNewId);
+            }
         }
     }};
 
@@ -352,14 +362,16 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         auto *modelImpl {model->pimpl()};
         auto *sedmlModel {static_cast<libsedml::SedModel *>(linkedSedmlObject(modelImpl))};
 
+        modelImpl->setBasePath(pBasePath);
+
         if (sedmlModel == nullptr) {
             sedmlModel = document->createModel();
 
             sedmlModel->setId(modelImpl->mId);
             sedmlModel->setLanguage("urn:sedml:language:cellml");
+            sedmlModel->setSource(modelImpl->source());
         }
 
-        modelImpl->setBasePath(pBasePath);
         modelImpl->updateSedmlModel(sedmlModel);
 
         sedmlObjects.emplace(modelImpl, sedmlModel);
