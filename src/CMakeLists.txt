@@ -240,6 +240,7 @@ set(GIT_SOURCE_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/logger/issue_p.h
     ${CMAKE_CURRENT_SOURCE_DIR}/logger/logger_p.h
     ${CMAKE_CURRENT_SOURCE_DIR}/sed/sedabstracttask_p.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/sed/sedanalysis_p.h
     ${CMAKE_CURRENT_SOURCE_DIR}/sed/sedbase_p.h
     ${CMAKE_CURRENT_SOURCE_DIR}/sed/sedchange_p.h
     ${CMAKE_CURRENT_SOURCE_DIR}/sed/sedchangeattribute_p.h
