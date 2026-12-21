@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from libopencor import File
+import libopencor as loc
 import os
 import platform
 import pytest
@@ -46,7 +46,7 @@ def sedml_contents(model_sources):
 
 
 def sedml_file(model_sources):
-    res = File(utils.resource_path("my_file.sedml"), False)
+    res = loc.File(utils.resource_path("my_file.sedml"), False)
 
     res.contents = sedml_contents(model_sources)
 
@@ -54,19 +54,19 @@ def sedml_file(model_sources):
 
 
 def test_non_cellml_file():
-    file = File(utils.resource_path("unknown_file.txt"))
+    file = loc.File(utils.resource_path("unknown_file.txt"))
 
     assert file.unresolved_references == []
 
 
 def test_cellml_file_with_no_imports():
-    file = File(utils.resource_path("cellml_2.cellml"))
+    file = loc.File(utils.resource_path("cellml_2.cellml"))
 
     assert file.unresolved_references == []
 
 
 def test_cellml_file_with_resolved_imports():
-    file = File(
+    file = loc.File(
         utils.resource_path("support/cellml/model_with_nested_imports/model.cellml")
     )
 
@@ -74,7 +74,9 @@ def test_cellml_file_with_resolved_imports():
 
 
 def test_cellml_file_with_missing_local_import():
-    file = File(utils.resource_path("support/cellml/model_with_invalid_imports.cellml"))
+    file = loc.File(
+        utils.resource_path("support/cellml/model_with_invalid_imports.cellml")
+    )
 
     assert file.unresolved_references == [
         utils.resource_path("support/cellml/parameters.cellml")
@@ -98,7 +100,7 @@ def test_cellml_file_with_empty_local_import():
     )
     open(os.path.join(dir, "parameters.cellml"), "w").close()
 
-    file = File(os.path.join(dir, "model.cellml"))
+    file = loc.File(os.path.join(dir, "model.cellml"))
 
     assert file.unresolved_references == [
         os.path.realpath(os.path.join(dir, "parameters.cellml"))
@@ -137,7 +139,7 @@ def test_cellml_file_with_unreadable_local_import():
 
         pytest.skip("The import can be read whatever its permissions.")
 
-    file = File(os.path.join(dir, "model.cellml"))
+    file = loc.File(os.path.join(dir, "model.cellml"))
 
     assert file.unresolved_references == [os.path.realpath(import_file_path)]
 
@@ -148,7 +150,7 @@ def test_cellml_file_with_unreadable_local_import():
 def test_cellml_file_with_unsupported_scheme_import():
     # An import with an unsupported scheme cannot be retrieved, so there is no point in reporting it.
 
-    file = File(
+    file = loc.File(
         utils.resource_path(
             "support/cellml/model_with_unsupported_scheme_import.cellml"
         )
@@ -161,7 +163,7 @@ def test_cellml_file_with_unsupported_scheme_import():
 def test_cellml_file_with_invalid_xml_import():
     # An import that is not valid XML can be retrieved, so it is not an unresolved reference.
 
-    file = File(
+    file = loc.File(
         utils.resource_path("support/cellml/model_with_invalid_xml_import.cellml")
     )
 
@@ -185,7 +187,7 @@ def test_cellml_file_with_in_memory_imports():
             )
         )
 
-    file = File(BASE_URL + "model.cellml", False)
+    file = loc.File(BASE_URL + "model.cellml", False)
     model_contents = contents("model.cellml")
 
     file.contents = model_contents
@@ -193,7 +195,7 @@ def test_cellml_file_with_in_memory_imports():
     assert file.has_errors
     assert file.unresolved_references == [BASE_URL + "components/component.cellml"]
 
-    component_file = File(BASE_URL + "components/component.cellml", False)
+    component_file = loc.File(BASE_URL + "components/component.cellml", False)
 
     component_file.contents = contents("components/component.cellml")
     file.contents = model_contents
@@ -201,7 +203,7 @@ def test_cellml_file_with_in_memory_imports():
     assert file.has_errors
     assert file.unresolved_references == [BASE_URL + "units.cellml"]
 
-    units_file = File(BASE_URL + "units.cellml", False)
+    units_file = loc.File(BASE_URL + "units.cellml", False)
 
     units_file.contents = contents("units.cellml")
     file.contents = model_contents
@@ -211,7 +213,7 @@ def test_cellml_file_with_in_memory_imports():
 
 
 def test_sedml_file_with_resolved_model():
-    file = File(utils.resource_path("cellml_2.sedml"))
+    file = loc.File(utils.resource_path("cellml_2.sedml"))
 
     assert file.unresolved_references == []
 
@@ -291,28 +293,28 @@ def test_sedml_file_with_in_memory_model():
             )
         )
 
-    file = File(BASE_URL + "simulation.sedml", False)
+    file = loc.File(BASE_URL + "simulation.sedml", False)
     file_contents = sedml_contents(["model.cellml"])
 
     file.contents = file_contents
 
     assert file.unresolved_references == [BASE_URL + "model.cellml"]
 
-    model_file = File(BASE_URL + "model.cellml", False)
+    model_file = loc.File(BASE_URL + "model.cellml", False)
 
     model_file.contents = contents("model.cellml")
     file.contents = file_contents
 
     assert file.unresolved_references == [BASE_URL + "components/component.cellml"]
 
-    component_file = File(BASE_URL + "components/component.cellml", False)
+    component_file = loc.File(BASE_URL + "components/component.cellml", False)
 
     component_file.contents = contents("components/component.cellml")
     file.contents = file_contents
 
     assert file.unresolved_references == [BASE_URL + "units.cellml"]
 
-    units_file = File(BASE_URL + "units.cellml", False)
+    units_file = loc.File(BASE_URL + "units.cellml", False)
 
     units_file.contents = contents("units.cellml")
     file.contents = file_contents
@@ -322,7 +324,7 @@ def test_sedml_file_with_in_memory_model():
 
 
 def test_omex_file_with_resolved_references():
-    file = File(utils.resource_path("support/omex/model_with_nested_imports.omex"))
+    file = loc.File(utils.resource_path("support/omex/model_with_nested_imports.omex"))
 
     assert file.unresolved_references == []
 
@@ -332,7 +334,9 @@ def test_omex_file_with_missing_references():
     # CellML file outside of the OMEX file, which is missing. The missing import is reported by both the SED-ML file and
     # the CellML file, but it is only reported once.
 
-    file = File(utils.resource_path("support/omex/model_with_missing_references.omex"))
+    file = loc.File(
+        utils.resource_path("support/omex/model_with_missing_references.omex")
+    )
 
     assert file.unresolved_references == [
         utils.resource_path(
@@ -348,7 +352,7 @@ def test_remote_omex_file_with_in_memory_references():
     # Note: a remote OMEX file that is not downloaded has a virtual location, which must not change when its contents
     #       are set again, since its unresolved references would otherwise never get resolved.
 
-    file = File(
+    file = loc.File(
         utils.REMOTE_BASE_PATH + "/support/omex/model_with_missing_references.omex",
         False,
     )
@@ -382,21 +386,21 @@ def test_remote_omex_file_with_in_memory_references():
             )
         )
 
-    component_file = File(component_file_name, False)
+    component_file = loc.File(component_file_name, False)
 
     component_file.contents = contents("components/component.cellml")
     file.contents = file_contents
 
     assert file.unresolved_references == [units_file_name, missing_model_file_name]
 
-    units_file = File(units_file_name, False)
+    units_file = loc.File(units_file_name, False)
 
     units_file.contents = contents("units.cellml")
     file.contents = file_contents
 
     assert file.unresolved_references == [missing_model_file_name]
 
-    missing_model_file = File(missing_model_file_name, False)
+    missing_model_file = loc.File(missing_model_file_name, False)
 
     missing_model_file.contents = utils.text_to_list(
         utils.text_file_contents(utils.resource_path("cellml_2.cellml"))

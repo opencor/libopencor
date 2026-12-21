@@ -13,7 +13,7 @@
 # limitations under the License.
 
 
-from libopencor import File, FileManager, Issue, SedDocument
+import libopencor as loc
 import os
 import platform
 import pytest
@@ -23,7 +23,7 @@ import utils
 
 
 def do_test_dataset(number, specific_child_file_names):
-    file = File(utils.resource_path("api/file/dataset_" + str(number) + ".omex"))
+    file = loc.File(utils.resource_path("api/file/dataset_" + str(number) + ".omex"))
 
     assert file.has_child_files
     assert file.child_file_count == len(specific_child_file_names) + 1
@@ -52,7 +52,7 @@ def do_test_dataset(number, specific_child_file_names):
 
 def test_no_child_files():
     file_path = utils.resource_path("unknown_file.txt")
-    file = File(file_path)
+    file = loc.File(file_path)
 
     assert not file.has_child_files
     assert file.child_file_count == 0
@@ -67,33 +67,37 @@ def test_master_file():
     # A master file may be flagged as such in the manifest or, if no file is flagged as such, be the only SED-ML file
     # or, if there is no SED-ML file, the only CellML file. Otherwise, there is no master file.
 
-    file = File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
+    file = loc.File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
 
     assert file.master_file == file.child_file(0)
-    assert file.master_file.type == File.Type.CellmlFile
+    assert file.master_file.type == loc.File.Type.CellmlFile
 
-    file = File(utils.resource_path("cellml_2.omex"))
-
-    assert file.master_file == file.child_file(0)
-    assert file.master_file.type == File.Type.SedmlFile
-
-    file = File(utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex"))
+    file = loc.File(utils.resource_path("cellml_2.omex"))
 
     assert file.master_file == file.child_file(0)
-    assert file.master_file.type == File.Type.CellmlFile
+    assert file.master_file.type == loc.File.Type.SedmlFile
 
-    file = File(utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex"))
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
 
     assert file.master_file == file.child_file(0)
-    assert file.master_file.type == File.Type.SedmlFile
+    assert file.master_file.type == loc.File.Type.CellmlFile
 
-    file = File(
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex")
+    )
+
+    assert file.master_file == file.child_file(0)
+    assert file.master_file.type == loc.File.Type.SedmlFile
+
+    file = loc.File(
         utils.resource_path("api/sed/no_master_file_with_several_cellml_files.omex")
     )
 
     assert file.master_file is None
 
-    file = File(
+    file = loc.File(
         utils.resource_path("api/sed/no_master_file_with_several_sedml_files.omex")
     )
 
@@ -104,12 +108,12 @@ def test_set_child_file_contents():
     # Setting the contents of a child file replaces the contents of an existing child file or adds a new child file, but
     # only for an OMEX file and only if the child file is located within the OMEX file.
 
-    file = File(utils.resource_path("unknown_file.txt"))
+    file = loc.File(utils.resource_path("unknown_file.txt"))
     some_contents = utils.text_to_list("Some contents.")
 
     assert file.set_child_file_contents("file.txt", some_contents) is None
 
-    file = File(utils.resource_path("api/file/dataset_135.omex"))
+    file = loc.File(utils.resource_path("api/file/dataset_135.omex"))
 
     assert file.set_child_file_contents("../file.txt", some_contents) is None
     assert file.set_child_file_contents(
@@ -130,20 +134,20 @@ def test_omex_contents():
     # serialisation of a simulation experiment description that was created from it, which is written to its master file
     # or, if its master file is a CellML file, to a new SED-ML file, which becomes its master file.
 
-    file = File(utils.resource_path("unknown_file.txt"))
+    file = loc.File(utils.resource_path("unknown_file.txt"))
 
     assert file.omex_contents() == []
 
-    file = File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
+    file = loc.File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
 
     some_contents = utils.text_to_list("Some contents.")
-    other_file = File(utils.resource_path("cellml_2.omex"))
+    other_file = loc.File(utils.resource_path("cellml_2.omex"))
 
     file.set_child_file_contents("file.txt", some_contents)
 
-    assert file.omex_contents(SedDocument(other_file)) == []
+    assert file.omex_contents(loc.SedDocument(other_file)) == []
 
-    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
 
     omex_file.contents = file.omex_contents()
 
@@ -151,7 +155,7 @@ def test_omex_contents():
     assert omex_file.child_file("file.txt").contents == some_contents
     assert omex_file.master_file == omex_file.child_file("cellml_2.cellml")
 
-    document = SedDocument(file)
+    document = loc.SedDocument(file)
 
     omex_file.contents = file.omex_contents(document)
 
@@ -169,11 +173,11 @@ def test_omex_contents_with_no_master_file():
     # A simulation experiment description that was created from an OMEX file with no master file has no file to be
     # written to, so the OMEX file is rebuilt as if no simulation experiment description had been given.
 
-    file = File(
+    file = loc.File(
         utils.resource_path("api/sed/no_master_file_with_several_cellml_files.omex")
     )
-    document = SedDocument(file)
-    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+    document = loc.SedDocument(file)
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
 
     omex_file.contents = file.omex_contents(document)
 
@@ -186,9 +190,9 @@ def test_omex_contents_with_unknown_master_file():
     # CellML file nor a SED-ML file) cannot be written to it, so the OMEX file is rebuilt as if no simulation experiment
     # description had been given.
 
-    file = File(utils.resource_path("api/sed/unknown_direct_cellml_file.omex"))
-    document = SedDocument(file)
-    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+    file = loc.File(utils.resource_path("api/sed/unknown_direct_cellml_file.omex"))
+    document = loc.SedDocument(file)
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
 
     omex_file.contents = file.omex_contents(document)
 
@@ -203,12 +207,12 @@ def test_omex_contents_with_new_cellml_and_sedml_files():
 
     EXPECTED_ISSUES = [
         [
-            Issue.Type.Error,
+            loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files.",
         ],
     ]
 
-    file = File(
+    file = loc.File(
         utils.resource_path("api/sed/no_master_file_with_several_cellml_files.omex")
     )
     cellml_contents = utils.text_to_list(
@@ -222,11 +226,11 @@ def test_omex_contents_with_new_cellml_and_sedml_files():
     file.set_child_file_contents("cellml_2_a.sedml", sedml_contents)
     file.set_child_file_contents("cellml_2_b.sedml", sedml_contents)
 
-    document = SedDocument(file)
+    document = loc.SedDocument(file)
 
     utils.assert_issues(document, EXPECTED_ISSUES)
 
-    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
 
     omex_file.contents = file.omex_contents()
 
@@ -237,9 +241,9 @@ def test_omex_contents_with_new_cellml_and_sedml_files():
         "cellml_2_a.sedml",
         "cellml_2_b.sedml",
     ]
-    assert omex_file.child_file("cellml_2_c.cellml").type == File.Type.CellmlFile
-    assert omex_file.child_file("cellml_2_a.sedml").type == File.Type.SedmlFile
-    assert omex_file.child_file("cellml_2_b.sedml").type == File.Type.SedmlFile
+    assert omex_file.child_file("cellml_2_c.cellml").type == loc.File.Type.CellmlFile
+    assert omex_file.child_file("cellml_2_a.sedml").type == loc.File.Type.SedmlFile
+    assert omex_file.child_file("cellml_2_b.sedml").type == loc.File.Type.SedmlFile
     assert omex_file.master_file is None
 
 
@@ -253,8 +257,8 @@ def test_updated_omex_file():
     ORIGINAL_OUTPUT_END_TIME = 3.0
     ORIGINAL_MAXIMUM_STEP = 0.0
 
-    file = File(utils.resource_path("api/file/dataset_157.omex"))
-    document = SedDocument(file)
+    file = loc.File(utils.resource_path("api/file/dataset_157.omex"))
+    document = loc.SedDocument(file)
     simulation = document.simulations[0]
     cvode = simulation.ode_solver
     some_contents = utils.text_to_list("Some contents.")
@@ -263,7 +267,7 @@ def test_updated_omex_file():
     cvode.maximum_step = MAXIMUM_STEP
     file.set_child_file_contents("simulation.json", some_contents)
 
-    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
 
     omex_file.contents = file.omex_contents(document)
 
@@ -282,7 +286,7 @@ def test_updated_omex_file():
     assert omex_file.child_file("simulation.json").contents == some_contents
     assert utils.to_string(omex_file.master_file.contents) == document.serialise()
 
-    rebuilt_document = SedDocument(omex_file)
+    rebuilt_document = loc.SedDocument(omex_file)
     rebuilt_simulation = rebuilt_document.simulations[0]
     rebuilt_cvode = rebuilt_simulation.ode_solver
 
@@ -292,7 +296,7 @@ def test_updated_omex_file():
     rebuilt_simulation.output_end_time = ORIGINAL_OUTPUT_END_TIME
     rebuilt_cvode.maximum_step = ORIGINAL_MAXIMUM_STEP
 
-    assert rebuilt_document.serialise() == SedDocument(file).serialise()
+    assert rebuilt_document.serialise() == loc.SedDocument(file).serialise()
 
 
 def test_dataset_135():
@@ -312,8 +316,8 @@ def test_dataset_157():
 def test_remote_virtual_omex_files():
     # Two remote OMEX files that are not downloaded must not share their child files.
 
-    file_135 = File(utils.REMOTE_BASE_PATH + "/api/file/dataset_135.omex", False)
-    file_157 = File(utils.REMOTE_BASE_PATH + "/api/file/dataset_157.omex", False)
+    file_135 = loc.File(utils.REMOTE_BASE_PATH + "/api/file/dataset_135.omex", False)
+    file_157 = loc.File(utils.REMOTE_BASE_PATH + "/api/file/dataset_157.omex", False)
 
     file_135.contents = utils.binary_to_list(
         utils.binary_file_contents(utils.resource_path("api/file/dataset_135.omex"))
@@ -322,8 +326,8 @@ def test_remote_virtual_omex_files():
         utils.binary_file_contents(utils.resource_path("api/file/dataset_157.omex"))
     )
 
-    assert file_135.type == File.Type.OmexFile
-    assert file_157.type == File.Type.OmexFile
+    assert file_135.type == loc.File.Type.OmexFile
+    assert file_157.type == loc.File.Type.OmexFile
 
     simulation_file_135 = file_135.child_file("simulation.json")
     simulation_file_157 = file_157.child_file("simulation.json")
@@ -346,10 +350,10 @@ def test_remote_omex_file():
     # Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
     #       remote file is never downloaded.
 
-    file = File(utils.REMOTE_BASE_PATH + "/api/file/dataset_135.omex")
+    file = loc.File(utils.REMOTE_BASE_PATH + "/api/file/dataset_135.omex")
     simulation_file = file.child_file("simulation.json")
 
-    assert file.type == File.Type.OmexFile
+    assert file.type == loc.File.Type.OmexFile
     assert simulation_file is not None
     assert utils.to_string(simulation_file.contents) == utils.text_file_contents(
         utils.resource_path("api/file/dataset_135.json")
@@ -359,8 +363,8 @@ def test_remote_omex_file():
 def test_omex_file_replaced_with_other_contents():
     # Replacing the contents of an OMEX file with some other contents must release its child files.
 
-    file = File(utils.resource_path("cellml_2.omex"))
-    file_manager = FileManager.instance()
+    file = loc.File(utils.resource_path("cellml_2.omex"))
+    file_manager = loc.FileManager.instance()
 
     assert file_manager.file_count == 3
 
@@ -368,7 +372,7 @@ def test_omex_file_replaced_with_other_contents():
         utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
     )
 
-    assert file.type == File.Type.CellmlFile
+    assert file.type == loc.File.Type.CellmlFile
     assert not file.has_child_files
     assert file_manager.file_count == 1
 
@@ -380,32 +384,32 @@ def test_omex_file_with_files_outside_of_it():
 
     EXPECTED_ISSUES = [
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file '../sibling.cellml' is not located within the OMEX file. It has been ignored.",
         ],
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file '%2E%2E/encoded_sibling.cellml' is not located within the OMEX file. It has been ignored.",
         ],
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file '../entries_outside_of_archive.omex' is not located within the OMEX file. It has been ignored.",
         ],
     ]
 
-    sibling = File(utils.resource_path("api/file/sibling.cellml"), False)
+    sibling = loc.File(utils.resource_path("api/file/sibling.cellml"), False)
     some_contents = utils.text_to_list("Some contents.")
 
     sibling.contents = some_contents
 
-    file = File(utils.resource_path("api/file/entries_outside_of_archive.omex"))
+    file = loc.File(utils.resource_path("api/file/entries_outside_of_archive.omex"))
 
-    assert file.type == File.Type.OmexFile
+    assert file.type == loc.File.Type.OmexFile
     assert file.child_file_count == 1
     assert file.child_file("model.cellml") is not None
     utils.assert_issues(file, EXPECTED_ISSUES)
     assert sibling.contents == some_contents
-    assert FileManager.instance().file_count == 3
+    assert loc.FileManager.instance().file_count == 3
 
 
 @pytest.mark.skipif(
@@ -421,15 +425,15 @@ def test_omex_file_with_files_outside_of_it_through_symbolic_link():
 
     EXPECTED_ISSUES = [
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file '../sibling.cellml' is not located within the OMEX file. It has been ignored.",
         ],
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file '%2E%2E/encoded_sibling.cellml' is not located within the OMEX file. It has been ignored.",
         ],
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file '../entries_outside_of_archive.omex' is not located within the OMEX file. It has been ignored.",
         ],
     ]
@@ -455,15 +459,15 @@ def test_omex_file_with_files_outside_of_it_through_symbolic_link():
 
     os.chdir(os.path.join(dir_path, "cwd"))
 
-    file = File("entries_outside_of_archive.omex")
+    file = loc.File("entries_outside_of_archive.omex")
 
     os.chdir(orig_dir)
 
-    assert file.type == File.Type.OmexFile
+    assert file.type == loc.File.Type.OmexFile
     assert file.child_file_count == 1
     assert file.child_file("model.cellml") is not None
     utils.assert_issues(file, EXPECTED_ISSUES)
-    assert FileManager.instance().file_count == 2
+    assert loc.FileManager.instance().file_count == 2
 
     shutil.rmtree(dir_path)
 
@@ -482,9 +486,9 @@ def test_omex_file_with_percent_encoded_locations():
         ("./other%20file.txt", "other file.txt"),
     ]
 
-    file = File(utils.resource_path("api/file/percent_encoded_locations.omex"))
+    file = loc.File(utils.resource_path("api/file/percent_encoded_locations.omex"))
 
-    assert file.type == File.Type.OmexFile
+    assert file.type == loc.File.Type.OmexFile
     assert not file.has_issues
     assert file.child_file_count == len(LOCATIONS_AND_FILE_NAMES)
 
@@ -510,9 +514,9 @@ def test_omex_file_with_non_utf8_locations():
         ("./%F0%9F%98%80.txt", "\U0001f600.txt"),
     ]
 
-    file = File(utils.resource_path("api/file/non_utf8_locations.omex"))
+    file = loc.File(utils.resource_path("api/file/non_utf8_locations.omex"))
 
-    assert file.type == File.Type.OmexFile
+    assert file.type == loc.File.Type.OmexFile
     assert not file.has_issues
     assert file.child_file_count == len(LOCATIONS_AND_FILE_NAMES)
 
@@ -534,15 +538,15 @@ def test_omex_file_with_duplicate_locations():
 
     EXPECTED_ISSUES = [
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file 'file.txt' is the same as the file './file.txt'. It has been ignored.",
         ],
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file './my file.txt' is the same as the file './my%20file.txt'. It has been ignored.",
         ],
         [
-            Issue.Type.Warning,
+            loc.Issue.Type.Warning,
             "OMEX file: the file './other%20file.txt' is the same as the file './other file.txt'. It has been ignored.",
         ],
     ]
@@ -552,9 +556,9 @@ def test_omex_file_with_duplicate_locations():
         ("./other file.txt", "other file.txt", "./other%20file.txt"),
     ]
 
-    file = File(utils.resource_path("api/file/duplicate_locations.omex"))
+    file = loc.File(utils.resource_path("api/file/duplicate_locations.omex"))
 
-    assert file.type == File.Type.OmexFile
+    assert file.type == loc.File.Type.OmexFile
     utils.assert_issues(file, EXPECTED_ISSUES)
     assert file.child_file_count == len(LOCATIONS_FILE_NAMES_AND_DUPLICATE_LOCATIONS)
 
@@ -570,19 +574,19 @@ def test_omex_file_with_duplicate_locations():
         assert file.child_file(duplicate_location) == child_file
         assert utils.to_string(child_file.contents) == file_name
 
-    assert FileManager.instance().file_count == 4
+    assert loc.FileManager.instance().file_count == 4
 
 
 def test_omex_file_with_self_referencing_locations():
     # Locations that refer to the OMEX file itself (e.g. ".", "./", or "/") are not child files of the OMEX file.
 
-    file = File(utils.resource_path("api/file/self_referencing_locations.omex"))
+    file = loc.File(utils.resource_path("api/file/self_referencing_locations.omex"))
 
-    assert file.type == File.Type.OmexFile
+    assert file.type == loc.File.Type.OmexFile
     assert not file.has_issues
     assert file.child_file_count == 1
     assert file.child_file_names[0] == "./file.txt"
     assert utils.to_string(file.child_file(0).contents) == "file.txt"
     assert file.child_file("./") is None
     assert file.child_file("/") is None
-    assert FileManager.instance().file_count == 2
+    assert loc.FileManager.instance().file_count == 2
