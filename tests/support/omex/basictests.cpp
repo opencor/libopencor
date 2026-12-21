@@ -22,8 +22,8 @@ limitations under the License.
 
 TEST(BasicOmexTest, createOmexFileWithNonOmexFile)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"));
-    auto omexFile = libOpenCOR::OmexFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
 
     EXPECT_EQ(omexFile, nullptr);
 }

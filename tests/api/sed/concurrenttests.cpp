@@ -167,13 +167,13 @@ TEST(ConcurrentSedTest, parallelInstancesWithNlaSystems)
     auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
     auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.sedml"))};
     auto document {libOpenCOR::SedDocument::create(sedmlFile)};
-    auto results = [](const libOpenCOR::SedInstancePtr &pInstance) {
+    auto results {[](const libOpenCOR::SedInstancePtr &pInstance) {
         const auto &instanceTask {pInstance->tasks()[0]};
         const auto state {instanceTask->state(0)};
         const auto algebraicVariable {instanceTask->algebraicVariable(0)};
 
         return std::vector<std::vector<double>> {{state.begin(), state.end()}, {algebraicVariable.begin(), algebraicVariable.end()}};
-    };
+    }};
     auto sequentialInstance {document->instantiate()};
 
     sequentialInstance->run();

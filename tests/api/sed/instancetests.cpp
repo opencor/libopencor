@@ -300,7 +300,7 @@ TEST(InstanceSedTest, asynchronousRunWithoutActiveRun)
 
 TEST(InstanceSedTest, asynchronousRunLifecycle)
 {
-    static const auto WAIT_ITERATIONS = 60000;
+    static const auto WAIT_ITERATIONS {60000};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -341,8 +341,8 @@ TEST(InstanceSedTest, manyAsynchronousRuns)
     // Note: each asynchronous run is done in its own thread, the resources of which must be released once the run has
     //       been waited for. Otherwise, our WASM version would run out of memory after a few hundred runs.
 
-    static const auto RUN_COUNT = 300;
-    static const auto SIMULATION_PROPERTY = 10;
+    static const auto RUN_COUNT {300};
+    static const auto SIMULATION_PROPERTY {10};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -404,7 +404,7 @@ TEST(InstanceSedTest, progressOfOdeModel)
 TEST(InstanceSedTest, stopRun)
 {
     static const auto SIMULATION_PROPERTY {1000000};
-    static const auto WAIT_ITERATIONS = 60000;
+    static const auto WAIT_ITERATIONS {60000};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -442,7 +442,7 @@ TEST(InstanceSedTest, stopRun)
 TEST(InstanceSedTest, stopRunResultsHaveNans)
 {
     static const auto SIMULATION_PROPERTY {1000000};
-    static const auto WAIT_ITERATIONS = 60000;
+    static const auto WAIT_ITERATIONS {60000};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -561,7 +561,7 @@ TEST(InstanceSedTest, stopRunRightAfterStartRun)
 TEST(InstanceSedTest, pauseRunRightAfterStartRun)
 {
     static const auto SIMULATION_PROPERTY {1000000};
-    static const auto PAUSE_SLEEP = 50;
+    static const auto PAUSE_SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -627,11 +627,11 @@ TEST(InstanceSedTest, stopRunBeforeOutputStartTime)
     EXPECT_FALSE(instance->hasIssues());
     EXPECT_EQ(instanceTask->voi().data(), voi.data());
 
-    auto allNan = [](std::span<const double> pValues) {
+    auto allNan {[](std::span<const double> pValues) {
         return !pValues.empty() && std::ranges::all_of(pValues, [](double pValue) {
             return std::isnan(pValue);
         });
-    };
+    }};
 
     EXPECT_TRUE(allNan(instanceTask->voi()));
 
@@ -656,8 +656,8 @@ TEST(InstanceSedTest, stopRunBeforeOutputStartTime)
 TEST(InstanceSedTest, pauseRunAndResumeRun)
 {
     static const auto SIMULATION_PROPERTY {1000000};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto PAUSE_SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto PAUSE_SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -714,8 +714,8 @@ TEST(InstanceSedTest, pauseRunAndResumeRunWhenNotRunning)
 TEST(InstanceSedTest, pauseRunThenStopRun)
 {
     static const auto SIMULATION_PROPERTY {1000000};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto PAUSE_SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto PAUSE_SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -758,7 +758,7 @@ TEST(InstanceSedTest, pauseRunThenStopRun)
 TEST(InstanceSedTest, deletePausedInstance)
 {
     static const auto SIMULATION_PROPERTY {1000000};
-    static const auto WAIT_ITERATIONS = 60000;
+    static const auto WAIT_ITERATIONS {60000};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -794,8 +794,8 @@ TEST(InstanceSedTest, deletePausedInstance)
 TEST(InstanceSedTest, pauseRunAndResumeRunWithNaturalCompletion)
 {
     static const auto MODERATE_STEP_COUNT {50000};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto PAUSE_SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto PAUSE_SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -940,8 +940,8 @@ TEST(InstanceSedTest, delaySlowsDownRun)
 TEST(InstanceSedTest, delayInterruptedByStopRun)
 {
     static const auto LONG_DELAY {3600000U};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -973,8 +973,8 @@ TEST(InstanceSedTest, delayInterruptedByStopRun)
 TEST(InstanceSedTest, delayRemovedWhileRunning)
 {
     static const auto LONG_DELAY {3600000U};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -1009,8 +1009,8 @@ TEST(InstanceSedTest, delaySetWhileRunning)
 {
     static const auto SIMULATION_PROPERTY {1000000};
     static const auto LONG_DELAY {3600000U};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -1077,8 +1077,8 @@ TEST(InstanceSedTest, delaySetWhileRunning)
 TEST(InstanceSedTest, delaySuspendedByPauseRun)
 {
     static const auto DELAY {600U};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -1146,8 +1146,8 @@ TEST(InstanceSedTest, delaySuspendedByPauseRun)
 TEST(InstanceSedTest, delayPausedThenStopped)
 {
     static const auto LONG_DELAY {3600000U};
-    static const auto WAIT_ITERATIONS = 60000;
-    static const auto SLEEP = 50;
+    static const auto WAIT_ITERATIONS {60000};
+    static const auto SLEEP {50};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -1187,7 +1187,7 @@ TEST(InstanceSedTest, delayPausedThenStopped)
 TEST(InstanceSedTest, startRunWhileAlreadyRunning)
 {
     static const auto SIMULATION_PROPERTY {1000000};
-    static const auto WAIT_ITERATIONS = 60000;
+    static const auto WAIT_ITERATIONS {60000};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -1255,7 +1255,7 @@ TEST(InstanceSedTest, startRunRightAfterStatusIsIdle)
 
 TEST(InstanceSedTest, startRunAfterPreviousRunCompleted)
 {
-    static const auto WAIT_ITERATIONS = 60000;
+    static const auto WAIT_ITERATIONS {60000};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
@@ -1324,9 +1324,9 @@ TEST(InstanceSedTest, resultsAllocatedWhenStartingRun)
     // Retrieve our results while our instance is running. They should always be the same arrays and they should never
     // contain any NaN values (our results are either not yet computed, i.e. zeros, or computed).
 
-    auto isNan = [](double pValue) {
+    auto isNan {[](double pValue) {
         return std::isnan(pValue);
-    };
+    }};
 
     while (instance->status() != libOpenCOR::SedInstance::Status::IDLE) {
         EXPECT_EQ(instanceTask->voi().data(), voi.data());
@@ -2264,7 +2264,7 @@ TEST(InstanceSedTest, changesToVariablesUsedToInitialiseOtherVariables)
     const auto &model {document->model(0)};
     const auto &instanceTask {instance->tasks()[0]};
 
-    auto initialValue = [&instanceTask](const std::string &pName) -> double {
+    auto initialValue {[&instanceTask](const std::string &pName) -> double {
         for (size_t i {0}; i < instanceTask->stateCount(); ++i) {
             if (instanceTask->stateName(i) == pName) {
                 return instanceTask->state(i)[0];
@@ -2284,9 +2284,9 @@ TEST(InstanceSedTest, changesToVariablesUsedToInitialiseOtherVariables)
         }
 
         return std::numeric_limits<double>::quiet_NaN();
-    };
+    }};
 
-    auto checkInitialValues = [&](const std::vector<std::pair<std::string, double>> &pExpectedInitialValues) {
+    auto checkInitialValues {[&](const std::vector<std::pair<std::string, double>> &pExpectedInitialValues) {
         instance->run();
 
         EXPECT_FALSE(instance->hasIssues());
@@ -2294,7 +2294,7 @@ TEST(InstanceSedTest, changesToVariablesUsedToInitialiseOtherVariables)
         for (const auto &[name, expectedInitialValue] : pExpectedInitialValues) {
             EXPECT_DOUBLE_EQ(initialValue(name), expectedInitialValue) << name;
         }
-    };
+    }};
 
     // No changes.
 

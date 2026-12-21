@@ -424,9 +424,9 @@ double pointers(S *s, S *t) { return ((s ? s : t)->x) + (!s ? 1.0 : 0.0); }
             EXPECT_TRUE(sameDouble((a > b) ? ((a > 0.0) ? a : minusA) : ((b > 0.0) ? b : ((a < b) ? -b : std::numeric_limits<double>::quiet_NaN())),
                                    function<BinaryFunction>(mCompiler, "nested")(a, b)));
 
-            auto isTrue = [](double pValue) {
+            auto isTrue {[](double pValue) {
                 return pValue != 0.0;
-            };
+            }};
 
             EXPECT_TRUE(sameDouble((isTrue(a) && isTrue(b)) ? a : ((isTrue(a) || isTrue(b)) ? b : ((!isTrue(a)) ? -a : (isTrue(isTrue(a) ? b : a) ? -b : a + b))),
                                    function<BinaryFunction>(mCompiler, "logicalConditions")(a, b)));
@@ -925,13 +925,13 @@ TEST_F(CompilerTest, nestingDepth)
 
     static constexpr size_t MAX_DEPTH {255};
 
-    auto parentheses = [](size_t pDepth) {
+    auto parentheses {[](size_t pDepth) {
         return "double f(double x) { return " + std::string(pDepth, '(') + "x" + std::string(pDepth, ')') + "; }";
-    };
-    auto minuses = [](size_t pDepth) {
+    }};
+    auto minuses {[](size_t pDepth) {
         return "double f(double x) { return " + std::string(pDepth, '-') + "x; }";
-    };
-    auto casts = [](size_t pDepth) {
+    }};
+    auto casts {[](size_t pDepth) {
         std::string res {"double f(double x) { return "};
 
         for (size_t i {0}; i < pDepth; ++i) {
@@ -939,7 +939,7 @@ TEST_F(CompilerTest, nestingDepth)
         }
 
         return res + "x; }";
-    };
+    }};
     static const std::string PREFIX {"double f(double x) { return "};
 
     ASSERT_TRUE(mCompiler->compile(parentheses(MAX_DEPTH)));
@@ -972,7 +972,7 @@ TEST_F(CompilerTest, expressionHeight)
     static constexpr size_t MAX_TERMS {MAX_HEIGHT - 1};
     static constexpr size_t MAX_PIECES {MAX_HEIGHT - 3};
 
-    auto sum = [](size_t pTerms) {
+    auto sum {[](size_t pTerms) {
         std::string res {"double f(double x) { return x"};
 
         for (size_t i {1}; i < pTerms; ++i) {
@@ -980,8 +980,8 @@ TEST_F(CompilerTest, expressionHeight)
         }
 
         return res + "; }";
-    };
-    auto piecewise = [](size_t pPieces) {
+    }};
+    auto piecewise {[](size_t pPieces) {
         std::string res {"double f(double x) { return "};
 
         for (size_t i {0}; i < pPieces; ++i) {
@@ -989,8 +989,8 @@ TEST_F(CompilerTest, expressionHeight)
         }
 
         return res + "x; }";
-    };
-    auto column = [](const std::string &pCode, char pCharacter, size_t pOccurrence) {
+    }};
+    auto column {[](const std::string &pCode, char pCharacter, size_t pOccurrence) {
         size_t res {0};
 
         for (size_t i {0}; i < pOccurrence; ++i) {
@@ -998,7 +998,7 @@ TEST_F(CompilerTest, expressionHeight)
         }
 
         return res;
-    };
+    }};
 
     ASSERT_TRUE(mCompiler->compile(sum(MAX_TERMS)));
     EXPECT_EQ(static_cast<double>(MAX_TERMS), function<UnaryFunction>(mCompiler, "f")(1.0));
@@ -1136,12 +1136,12 @@ double addressOfFunction(double x) { double (*f)(double) = &cos; return f(x); }
         EXPECT_EQ(((i + 1) * 2.0) + (3 * 2.0), function<double (*)(int, double)>(mCompiler, "localArray")(i, 2.0));
     }
 
-    auto twice = [](double pX) {
+    auto twice {[](double pX) {
         return 2.0 * pX; // NOLINT
-    };
-    auto thrice = [](double pX) {
+    }};
+    auto thrice {[](double pX) {
         return 3.0 * pX; // NOLINT
-    };
+    }};
 
     EXPECT_EQ(5.0 * 7.0, function<double (*)(double (*)(double), double (*)(double), double)>(mCompiler, "functionParameters")(twice, thrice, 7.0));
 

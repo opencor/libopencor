@@ -161,9 +161,9 @@ TEST(ReferenceFileTest, cellmlFileWithInMemoryImports)
 
     static const std::string BASE_URL {std::string(libOpenCOR::REMOTE_BASE_PATH) + "/support/cellml/missing_imports/"};
 
-    auto contents = [](const std::string &pFileName) {
+    auto contents {[](const std::string &pFileName) {
         return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
-    };
+    }};
     auto file {libOpenCOR::File::create(BASE_URL + "model.cellml", false)};
     auto modelContents {contents("model.cellml")};
 
@@ -255,9 +255,9 @@ TEST(ReferenceFileTest, sedmlFileWithInMemoryModel)
 
     static const std::string BASE_URL {std::string(libOpenCOR::REMOTE_BASE_PATH) + "/support/cellml/missing_imports/"};
 
-    auto contents = [](const std::string &pFileName) {
+    auto contents {[](const std::string &pFileName) {
         return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
-    };
+    }};
     auto file {libOpenCOR::File::create(BASE_URL + "simulation.sedml", false)};
     auto fileContents {sedmlContents({"model.cellml"})};
 
@@ -327,9 +327,9 @@ TEST(ReferenceFileTest, remoteOmexFileWithInMemoryReferences)
     const auto &componentFileName {unresolvedReferences[0]};
     auto unitsFileName {componentFileName.substr(0, componentFileName.size() - std::string("components/component.cellml").size()) + "units.cellml"};
     const auto &missingModelFileName {unresolvedReferences[1]};
-    auto contents = [](const std::string &pFileName) {
+    auto contents {[](const std::string &pFileName) {
         return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
-    };
+    }};
 
     auto componentFile {libOpenCOR::File::create(componentFileName, false)};
 

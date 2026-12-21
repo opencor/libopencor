@@ -22,24 +22,24 @@ limitations under the License.
 
 TEST(BasicCellmlTest, cellml1xModel)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_1_x.cellml"));
-    auto cellmlFile = libOpenCOR::CellmlFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_1_x.cellml"))};
+    auto cellmlFile {libOpenCOR::CellmlFile::create(file)};
 
     EXPECT_FALSE(cellmlFile->hasIssues());
 }
 
 TEST(BasicCellmlTest, cellml2Model)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"));
-    auto cellmlFile = libOpenCOR::CellmlFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
+    auto cellmlFile {libOpenCOR::CellmlFile::create(file)};
 
     EXPECT_FALSE(cellmlFile->hasIssues());
 }
 
 TEST(BasicCellmlTest, modelWithValidImports)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("support/cellml/model_with_valid_imports/model.cellml"));
-    auto cellmlFile = libOpenCOR::CellmlFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("support/cellml/model_with_valid_imports/model.cellml"))};
+    auto cellmlFile {libOpenCOR::CellmlFile::create(file)};
 
     EXPECT_FALSE(cellmlFile->hasIssues());
     EXPECT_EQ(cellmlFile->type(), libcellml::AnalyserModel::Type::ODE);
@@ -212,16 +212,16 @@ TEST(BasicCellmlTest, modelWithImportCycle)
 
 TEST(BasicCellmlTest, modelWithInvalidImports)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("support/cellml/model_with_invalid_imports.cellml"));
-    auto cellmlFile = libOpenCOR::CellmlFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("support/cellml/model_with_invalid_imports.cellml"))};
+    auto cellmlFile {libOpenCOR::CellmlFile::create(file)};
 
     EXPECT_EQ(cellmlFile->type(), libcellml::AnalyserModel::Type::UNKNOWN);
 }
 
 TEST(BasicCellmlTest, createCellmlFileWithNonCellmlFile)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"));
-    auto cellmlFile = libOpenCOR::CellmlFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"))};
+    auto cellmlFile {libOpenCOR::CellmlFile::create(file)};
 
     EXPECT_EQ(cellmlFile, nullptr);
 }
