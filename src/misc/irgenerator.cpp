@@ -3435,8 +3435,8 @@ std::unique_ptr<llvm::Module> generateIr(const std::string &pCode, llvm::LLVMCon
     res->setTargetTriple(llvm::Triple(pTarget.triple));
     res->setDataLayout(pTarget.dataLayout);
 
-    for (const auto &[behavior, name, value] : pTarget.moduleFlags) {
-        res->addModuleFlag(static_cast<llvm::Module::ModFlagBehavior>(behavior), name, value);
+    for (const auto &[behaviour, name, value] : pTarget.moduleFlags) {
+        res->addModuleFlag(static_cast<llvm::Module::ModFlagBehavior>(behaviour), name, value);
     }
 
     CodeGenerator(*res, pTarget).generate(parser.functions());
