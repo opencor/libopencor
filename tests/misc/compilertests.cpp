@@ -296,47 +296,47 @@ double f12(double a, double b, double c) { return a+b+c; }
 )"));
 
     static const std::vector<std::pair<const char *, double (*)(double, double, double)>> EXPECTED {
-        {"f1", [](double a, double b, double c) {
-             return std::fma(a, b, c);
+        {"f1", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, pC);
          }},
-        {"f2", [](double a, double b, double c) {
-             return std::fma(a, b, c);
+        {"f2", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, pC);
          }},
-        {"f3", [](double a, double b, double c) {
-             return std::fma(a, b, -c);
+        {"f3", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, -pC);
          }},
-        {"f4", [](double a, double b, double c) {
-             return std::fma(-a, b, c);
+        {"f4", [](double pA, double pB, double pC) {
+             return std::fma(-pA, pB, pC);
          }},
-        {"f5", [](double a, double b, double c) {
-             return std::fma(-a, b, c);
+        {"f5", [](double pA, double pB, double pC) {
+             return std::fma(-pA, pB, pC);
          }},
-        {"f6", [](double a, double b, double c) {
-             return std::fma(-a, b, c);
+        {"f6", [](double pA, double pB, double pC) {
+             return std::fma(-pA, pB, pC);
          }},
-        {"f7", [](double a, double b, double c) {
-             return std::fma(a, b, c);
+        {"f7", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, pC);
          }},
-        {"f8", [](double a, double b, double c) {
-             return -(a + b) + c;
+        {"f8", [](double pA, double pB, double pC) {
+             return -(pA + pB) + pC;
          }},
-        {"f9", [](double a, double b, double c) {
-             const volatile double x {a * b};
+        {"f9", [](double pA, double pB, double pC) {
+             const volatile double x {pA * pB};
 
-             return x + c;
+             return x + pC;
          }},
-        {"f10", [](double a, double b, double c) {
-             const volatile double x {-(a * b)};
+        {"f10", [](double pA, double pB, double pC) {
+             const volatile double x {-(pA * pB)};
 
-             return x + c;
+             return x + pC;
          }},
-        {"f11", [](double a, double b, double c) {
-             const volatile double x {a * b};
+        {"f11", [](double pA, double pB, double pC) {
+             const volatile double x {pA * pB};
 
-             return -x + c;
+             return -x + pC;
          }},
-        {"f12", [](double a, double b, double c) {
-             return a + b + c;
+        {"f12", [](double pA, double pB, double pC) {
+             return pA + pB + pC;
          }},
     };
     static constexpr double A {0.1};
@@ -556,79 +556,79 @@ double integer() { return sqrt(4); }
 )"));
 
     static const std::vector<std::pair<const char *, double (*)(double)>> ONE_PARAMETER_FUNCTIONS {
-        {"sqrt_", [](double a) {
-             return std::sqrt(a);
+        {"sqrt_", [](double pA) {
+             return std::sqrt(pA);
          }},
-        {"fabs_", [](double a) {
-             return std::fabs(a);
+        {"fabs_", [](double pA) {
+             return std::fabs(pA);
          }},
-        {"exp_", [](double a) {
-             return std::exp(a);
+        {"exp_", [](double pA) {
+             return std::exp(pA);
          }},
-        {"log_", [](double a) {
-             return std::log(a);
+        {"log_", [](double pA) {
+             return std::log(pA);
          }},
-        {"log10_", [](double a) {
-             return std::log10(a);
+        {"log10_", [](double pA) {
+             return std::log10(pA);
          }},
-        {"ceil_", [](double a) {
-             return std::ceil(a);
+        {"ceil_", [](double pA) {
+             return std::ceil(pA);
          }},
-        {"floor_", [](double a) {
-             return std::floor(a);
+        {"floor_", [](double pA) {
+             return std::floor(pA);
          }},
-        {"sin_", [](double a) {
-             return std::sin(a);
+        {"sin_", [](double pA) {
+             return std::sin(pA);
          }},
-        {"cos_", [](double a) {
-             return std::cos(a);
+        {"cos_", [](double pA) {
+             return std::cos(pA);
          }},
-        {"tan_", [](double a) {
-             return std::tan(a);
+        {"tan_", [](double pA) {
+             return std::tan(pA);
          }},
-        {"sinh_", [](double a) {
-             return std::sinh(a);
+        {"sinh_", [](double pA) {
+             return std::sinh(pA);
          }},
-        {"cosh_", [](double a) {
-             return std::cosh(a);
+        {"cosh_", [](double pA) {
+             return std::cosh(pA);
          }},
-        {"tanh_", [](double a) {
-             return std::tanh(a);
+        {"tanh_", [](double pA) {
+             return std::tanh(pA);
          }},
-        {"asin_", [](double a) {
-             return std::asin(a);
+        {"asin_", [](double pA) {
+             return std::asin(pA);
          }},
-        {"acos_", [](double a) {
-             return std::acos(a);
+        {"acos_", [](double pA) {
+             return std::acos(pA);
          }},
-        {"atan_", [](double a) {
-             return std::atan(a);
+        {"atan_", [](double pA) {
+             return std::atan(pA);
          }},
-        {"asinh_", [](double a) {
-             return std::asinh(a);
+        {"asinh_", [](double pA) {
+             return std::asinh(pA);
          }},
-        {"acosh_", [](double a) {
-             return std::acosh(a);
+        {"acosh_", [](double pA) {
+             return std::acosh(pA);
          }},
-        {"atanh_", [](double a) {
-             return std::atanh(a);
+        {"atanh_", [](double pA) {
+             return std::atanh(pA);
          }},
-        {"pointer", [](double a) {
-             return 2.0 * std::cos(a); // NOLINT
+        {"pointer", [](double pA) {
+             return 2.0 * std::cos(pA); // NOLINT
          }},
     };
     static const std::vector<std::pair<const char *, double (*)(double, double)>> TWO_PARAMETER_FUNCTIONS {
-        {"pow_", [](double a, double b) {
-             return std::pow(a, b);
+        {"pow_", [](double pA, double pB) {
+             return std::pow(pA, pB);
          }},
-        {"fmin_", [](double a, double b) {
-             return std::fmin(a, b);
+        {"fmin_", [](double pA, double pB) {
+             return std::fmin(pA, pB);
          }},
-        {"fmax_", [](double a, double b) {
-             return std::fmax(a, b);
+        {"fmax_", [](double pA, double pB) {
+             return std::fmax(pA, pB);
          }},
-        {"fmod_", [](double a, double b) {
-             return std::fmod(a, b);
+        {"fmod_", [](double pA, double pB) {
+             return std::fmod(pA, pB);
          }},
     };
 
