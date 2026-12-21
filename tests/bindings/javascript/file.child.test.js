@@ -191,6 +191,82 @@ test.describe('File child tests', () => {
     assert.strictEqual(new TextDecoder().decode(omexFile.masterFile.contents()), document.serialise());
   });
 
+  test('OMEX contents with no master file', () => {
+    // A simulation experiment description that was created from an OMEX file with no master file has no file to be
+    // written to, so the OMEX file is rebuilt as if no simulation experiment description had been given.
+
+    const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_several_cellml_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2_a.cellml', 'cellml_2_b.cellml']);
+    assert.strictEqual(omexFile.masterFile, null);
+  });
+
+  test('OMEX contents with unknown master file', () => {
+    // A simulation experiment description that was created from an OMEX file with an unknown master file (i.e. neither
+    // a CellML file nor a SED-ML file) cannot be written to it, so the OMEX file is rebuilt as if no simulation
+    // experiment description had been given.
+
+    const file = new loc.File(utils.resourcePath('api/sed/unknown_direct_cellml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['file.cellml']);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('file.cellml')), true);
+    assert.deepStrictEqual(omexFile.masterFile.contents(), file.masterFile.contents());
+  });
+
+  test('OMEX contents with new CellML and SED-ML files', () => {
+    // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
+    // experiment description from it, and they are part of the rebuilt OMEX file.
+
+    const EXPECTED_ISSUES = [
+      [
+        loc.Issue.Type.ERROR,
+        'A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files.'
+      ]
+    ];
+
+    const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_several_cellml_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const cellmlContents = utils.fileContents(utils.resourcePath('cellml_2.cellml'));
+    const sedmlContents = utils.fileContents(utils.resourcePath('cellml_2.sedml'));
+
+    file.setChildFileContents('cellml_2_c.cellml', cellmlContents);
+    file.setChildFileContents('cellml_2_a.sedml', sedmlContents);
+    file.setChildFileContents('cellml_2_b.sedml', sedmlContents);
+
+    const document = new loc.SedDocument(file);
+
+    utils.assertIssues(loc, document, EXPECTED_ISSUES);
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual(
+      [...omexFile.childFileNames],
+      ['cellml_2_a.cellml', 'cellml_2_b.cellml', 'cellml_2_c.cellml', 'cellml_2_a.sedml', 'cellml_2_b.sedml']
+    );
+    assert.strictEqual(omexFile.childFileFromFileName('cellml_2_c.cellml').type.value, loc.File.Type.CELLML_FILE.value);
+    assert.strictEqual(omexFile.childFileFromFileName('cellml_2_a.sedml').type.value, loc.File.Type.SEDML_FILE.value);
+    assert.strictEqual(omexFile.childFileFromFileName('cellml_2_b.sedml').type.value, loc.File.Type.SEDML_FILE.value);
+    assert.strictEqual(omexFile.masterFile, null);
+  });
+
   test('Updated OMEX file', () => {
     // Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have
     // been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.

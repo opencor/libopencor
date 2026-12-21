@@ -158,6 +158,70 @@ TEST(ChildFileTest, omexContents)
     EXPECT_EQ(libOpenCOR::toString(omexFile->masterFile()->contents()), document->serialise());
 }
 
+TEST(ChildFileTest, omexContentsWithNoMasterFile)
+{
+    // A simulation experiment description that was created from an OMEX file with no master file has no file to be
+    // written to, so the OMEX file is rebuilt as if no simulation experiment description had been given.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_several_cellml_files.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents(document));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2_a.cellml", "cellml_2_b.cellml"}));
+    EXPECT_EQ(omexFile->masterFile(), nullptr);
+}
+
+TEST(ChildFileTest, omexContentsWithUnknownMasterFile)
+{
+    // A simulation experiment description that was created from an OMEX file with an unknown master file (i.e. neither
+    // a CellML file nor a SED-ML file) cannot be written to it, so the OMEX file is rebuilt as if no simulation
+    // experiment description had been given.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/unknown_direct_cellml_file.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents(document));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"file.cellml"}));
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("file.cellml"));
+    EXPECT_EQ(omexFile->masterFile()->contents(), file->masterFile()->contents());
+}
+
+TEST(ChildFileTest, omexContentsWithNewCellmlAndSedmlFiles)
+{
+    // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
+    // experiment description from it, and they are part of the rebuilt OMEX file.
+
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {{
+        {libOpenCOR::Issue::Type::ERROR, "A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files."},
+    }};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_several_cellml_files.omex"))};
+    auto cellmlContents {libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str())};
+    auto sedmlContents {libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.sedml")).c_str())};
+
+    file->setChildFileContents("cellml_2_c.cellml", cellmlContents);
+    file->setChildFileContents("cellml_2_a.sedml", sedmlContents);
+    file->setChildFileContents("cellml_2_b.sedml", sedmlContents);
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2_a.cellml", "cellml_2_b.cellml", "cellml_2_c.cellml", "cellml_2_a.sedml", "cellml_2_b.sedml"}));
+    EXPECT_EQ(omexFile->childFile("cellml_2_c.cellml")->type(), libOpenCOR::File::Type::CELLML_FILE);
+    EXPECT_EQ(omexFile->childFile("cellml_2_a.sedml")->type(), libOpenCOR::File::Type::SEDML_FILE);
+    EXPECT_EQ(omexFile->childFile("cellml_2_b.sedml")->type(), libOpenCOR::File::Type::SEDML_FILE);
+    EXPECT_EQ(omexFile->masterFile(), nullptr);
+}
+
 TEST(ChildFileTest, updatedOmexFile)
 {
     // Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have

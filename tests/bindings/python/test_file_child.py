@@ -165,6 +165,84 @@ def test_omex_contents():
     assert utils.to_string(omex_file.master_file.contents) == document.serialise()
 
 
+def test_omex_contents_with_no_master_file():
+    # A simulation experiment description that was created from an OMEX file with no master file has no file to be
+    # written to, so the OMEX file is rebuilt as if no simulation experiment description had been given.
+
+    file = File(
+        utils.resource_path("api/sed/no_master_file_with_several_cellml_files.omex")
+    )
+    document = SedDocument(file)
+    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents(document)
+
+    assert omex_file.child_file_names == ["cellml_2_a.cellml", "cellml_2_b.cellml"]
+    assert omex_file.master_file is None
+
+
+def test_omex_contents_with_unknown_master_file():
+    # A simulation experiment description that was created from an OMEX file with an unknown master file (i.e. neither a
+    # CellML file nor a SED-ML file) cannot be written to it, so the OMEX file is rebuilt as if no simulation experiment
+    # description had been given.
+
+    file = File(utils.resource_path("api/sed/unknown_direct_cellml_file.omex"))
+    document = SedDocument(file)
+    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents(document)
+
+    assert omex_file.child_file_names == ["file.cellml"]
+    assert omex_file.master_file == omex_file.child_file("file.cellml")
+    assert omex_file.master_file.contents == file.master_file.contents
+
+
+def test_omex_contents_with_new_cellml_and_sedml_files():
+    # CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
+    # experiment description from it, and they are part of the rebuilt OMEX file.
+
+    EXPECTED_ISSUES = [
+        [
+            Issue.Type.Error,
+            "A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files.",
+        ],
+    ]
+
+    file = File(
+        utils.resource_path("api/sed/no_master_file_with_several_cellml_files.omex")
+    )
+    cellml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+    sedml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.sedml"))
+    )
+
+    file.set_child_file_contents("cellml_2_c.cellml", cellml_contents)
+    file.set_child_file_contents("cellml_2_a.sedml", sedml_contents)
+    file.set_child_file_contents("cellml_2_b.sedml", sedml_contents)
+
+    document = SedDocument(file)
+
+    utils.assert_issues(document, EXPECTED_ISSUES)
+
+    omex_file = File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == [
+        "cellml_2_a.cellml",
+        "cellml_2_b.cellml",
+        "cellml_2_c.cellml",
+        "cellml_2_a.sedml",
+        "cellml_2_b.sedml",
+    ]
+    assert omex_file.child_file("cellml_2_c.cellml").type == File.Type.CellmlFile
+    assert omex_file.child_file("cellml_2_a.sedml").type == File.Type.SedmlFile
+    assert omex_file.child_file("cellml_2_b.sedml").type == File.Type.SedmlFile
+    assert omex_file.master_file is None
+
+
 def test_updated_omex_file():
     # Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have
     # been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.
