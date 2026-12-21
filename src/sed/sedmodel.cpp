@@ -122,8 +122,8 @@ bool SedModel::Impl::addChange(const SedChangePtr &pChange)
         return false;
     }
 
-    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &c) {
-        return c == pChange;
+    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &pExistingChange) {
+        return pExistingChange == pChange;
     })};
 
     if (change != mChanges.end()) {
@@ -137,8 +137,8 @@ bool SedModel::Impl::addChange(const SedChangePtr &pChange)
 
 bool SedModel::Impl::removeChange(const SedChangePtr &pChange)
 {
-    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &c) {
-        return c == pChange;
+    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &pExistingChange) {
+        return pExistingChange == pChange;
     })};
 
     if (change != mChanges.end()) {

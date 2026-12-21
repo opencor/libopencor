@@ -69,8 +69,8 @@ FilePtr FileManager::Impl::manage(const FilePtr &pFile)
 
     // Opportunistically remove any expired entries and correct our file count.
 
-    const auto expiredEnd {std::ranges::remove_if(mFiles.begin(), mFiles.end(), [](const auto &file) {
-                               return file.expired();
+    const auto expiredEnd {std::ranges::remove_if(mFiles.begin(), mFiles.end(), [](const auto &pFileEntry) {
+                               return pFileEntry.expired();
                            }).begin()};
 
     mFileCount -= static_cast<size_t>(mFiles.end() - expiredEnd);
@@ -125,8 +125,8 @@ void FileManager::Impl::unmanage(File *pFile)
 
         // Unmanage the current file.
 
-        const auto removeEnd {std::ranges::remove_if(mFiles.begin(), mFiles.end(), [&file, &lockedFiles](const auto &fileEntry) {
-                                  auto managedFilePtr {fileEntry.lock()};
+        const auto removeEnd {std::ranges::remove_if(mFiles.begin(), mFiles.end(), [&file, &lockedFiles](const auto &pFileEntry) {
+                                  auto managedFilePtr {pFileEntry.lock()};
 
                                   if (managedFilePtr == nullptr) {
                                       return true;

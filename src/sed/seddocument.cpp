@@ -647,8 +647,8 @@ bool SedDocument::Impl::addModel(const SedModelPtr &pModel)
         return false;
     }
 
-    auto model {std::ranges::find_if(mModels, [&pModel](const auto &m) {
-        return m == pModel;
+    auto model {std::ranges::find_if(mModels, [&pModel](const auto &pExistingModel) {
+        return pExistingModel == pModel;
     })};
 
     if ((model != mModels.end()) || !reserveId(pModel->pimpl())) {
@@ -662,8 +662,8 @@ bool SedDocument::Impl::addModel(const SedModelPtr &pModel)
 
 bool SedDocument::Impl::removeModel(const SedModelPtr &pModel)
 {
-    auto model {std::ranges::find_if(mModels, [&pModel](const auto &m) {
-        return m == pModel;
+    auto model {std::ranges::find_if(mModels, [&pModel](const auto &pExistingModel) {
+        return pExistingModel == pModel;
     })};
 
     if (model != mModels.end()) {
@@ -721,8 +721,8 @@ bool SedDocument::Impl::addSimulation(const SedSimulationPtr &pSimulation)
         return false;
     }
 
-    auto simulation {std::ranges::find_if(mSimulations, [&pSimulation](const auto &s) {
-        return s == pSimulation;
+    auto simulation {std::ranges::find_if(mSimulations, [&pSimulation](const auto &pExistingSimulation) {
+        return pExistingSimulation == pSimulation;
     })};
 
     if ((simulation != mSimulations.end()) || !reserveId(pSimulation->pimpl())) {
@@ -736,8 +736,8 @@ bool SedDocument::Impl::addSimulation(const SedSimulationPtr &pSimulation)
 
 bool SedDocument::Impl::removeSimulation(const SedSimulationPtr &pSimulation)
 {
-    auto simulation {std::ranges::find_if(mSimulations, [&pSimulation](const auto &s) {
-        return s == pSimulation;
+    auto simulation {std::ranges::find_if(mSimulations, [&pSimulation](const auto &pExistingSimulation) {
+        return pExistingSimulation == pSimulation;
     })};
 
     if (simulation != mSimulations.end()) {
@@ -795,8 +795,8 @@ bool SedDocument::Impl::addTask(const SedAbstractTaskPtr &pTask)
         return false;
     }
 
-    auto task {std::ranges::find_if(mTasks, [&pTask](const auto &t) {
-        return t == pTask;
+    auto task {std::ranges::find_if(mTasks, [&pTask](const auto &pExistingTask) {
+        return pExistingTask == pTask;
     })};
 
     if ((task != mTasks.end()) || !reserveId(pTask->pimpl())) {
@@ -810,8 +810,8 @@ bool SedDocument::Impl::addTask(const SedAbstractTaskPtr &pTask)
 
 bool SedDocument::Impl::removeTask(const SedAbstractTaskPtr &pTask)
 {
-    auto task {std::ranges::find_if(mTasks, [&pTask](const auto &t) {
-        return t == pTask;
+    auto task {std::ranges::find_if(mTasks, [&pTask](const auto &pExistingTask) {
+        return pExistingTask == pTask;
     })};
 
     if (task != mTasks.end()) {

@@ -48,8 +48,8 @@ std::string llvmErrorMessage(llvm::Error pError)
 {
     std::string res;
 
-    llvm::handleAllErrors(std::move(pError), [&res](const llvm::ErrorInfoBase &errorInfo) {
-        res = errorInfo.message();
+    llvm::handleAllErrors(std::move(pError), [&res](const llvm::ErrorInfoBase &pErrorInfo) {
+        res = pErrorInfo.message();
     });
 
     res[0] = static_cast<char>(toupper(res[0]));
@@ -156,12 +156,12 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
 
     // Helper to decode ULEB128.
 
-    auto decodeULEB128 {[](const unsigned char *data, size_t &pos) -> size_t {
+    auto decodeULEB128 {[](const unsigned char *pData, size_t &pPos) -> size_t {
         size_t res {0};
         unsigned shift {0};
 
         while (true) {
-            auto byte {data[pos++]};
+            auto byte {pData[pPos++]};
 
             res |= static_cast<size_t>(byte & 0x7f) << shift;
 
@@ -175,20 +175,20 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
 
     // Helper to encode ULEB128 into a buffer and return the number of bytes written.
 
-    auto encodeULEB128 {[](unsigned char *buffer, size_t value) -> size_t {
+    auto encodeULEB128 {[](unsigned char *pBuffer, size_t pValue) -> size_t {
         size_t res {0};
 
         do {
-            auto byte {value & 0x7f};
+            auto byte {pValue & 0x7f};
 
-            value >>= 7;
+            pValue >>= 7;
 
-            if (value != 0) {
+            if (pValue != 0) {
                 byte |= 0x80;
             }
 
-            buffer[res++] = byte;
-        } while (value != 0);
+            pBuffer[res++] = byte;
+        } while (pValue != 0);
 
         return res;
     }};
@@ -198,15 +198,15 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
     // overflows when the base value exceeds 125, corrupting the multi-byte decode. This helper propagates the carry
     // through all 5 bytes.
 
-    auto addToLeb128Size {[](unsigned char *bytes, size_t delta) {
-        for (int i {0}; i < 5 && delta != 0; ++i) {
-            auto val {bytes[i] & 0x7F};
+    auto addToLeb128Size {[](unsigned char *pBytes, size_t pDelta) {
+        for (int i {0}; i < 5 && pDelta != 0; ++i) {
+            auto val {pBytes[i] & 0x7F};
 
-            val += delta;
+            val += pDelta;
 
-            bytes[i] = static_cast<unsigned char>((val & 0x7F) | (bytes[i] & 0x80));
+            pBytes[i] = static_cast<unsigned char>((val & 0x7F) | (pBytes[i] & 0x80));
 
-            delta = val >> 7;
+            pDelta = val >> 7;
         }
     }};
 

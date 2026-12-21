@@ -158,8 +158,8 @@ void sedApi(nb::module_ &m)
         .def_prop_ro("tasks", &libOpenCOR::SedInstance::tasks, "Return all the tasks.")
         .def("task", &libOpenCOR::SedInstance::task, "Return the task at the given index.", nb::arg("index"))
         .def("__len__", &libOpenCOR::SedInstance::taskCount)
-        .def("__iter__", [](const libOpenCOR::SedInstance &self) {
-            return nb::iter(nb::cast(self.tasks()));
+        .def("__iter__", [](const libOpenCOR::SedInstance &pThis) {
+            return nb::iter(nb::cast(pThis.tasks()));
         });
 
     // SedInstanceTask API.
@@ -167,61 +167,61 @@ void sedApi(nb::module_ &m)
     nb::class_<libOpenCOR::SedInstanceTask, libOpenCOR::Logger> sedInstanceTask(m, "SedInstanceTask");
 
     sedInstanceTask.def_prop_ro("progress", &libOpenCOR::SedInstanceTask::progress, "Return the progress of this task.")
-        .def_prop_ro("voi", [](const libOpenCOR::SedInstanceTask &self) {
-            const auto &data {self.voi()};
+        .def_prop_ro("voi", [](const libOpenCOR::SedInstanceTask &pThis) {
+            const auto &data {pThis.voi()};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
                      "Return the values of the variable of integration as a zero-copy NumPy array.")
         .def_prop_ro("voi_name", &libOpenCOR::SedInstanceTask::voiName, "Return the name of the variable of integration.")
         .def_prop_ro("voi_unit", &libOpenCOR::SedInstanceTask::voiUnit, "Return the unit of the variable of integration.")
         .def_prop_ro("state_count", &libOpenCOR::SedInstanceTask::stateCount, "Return the number of states.")
-        .def("state", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data {self.state(pIndex)};
+        .def("state", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.state(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the state at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("state_name", &libOpenCOR::SedInstanceTask::stateName, "Return the name of the state at the given index.", nb::arg("index"))
         .def("state_unit", &libOpenCOR::SedInstanceTask::stateUnit, "Return the unit of the state at the given index.", nb::arg("index"))
         .def_prop_ro("rate_count", &libOpenCOR::SedInstanceTask::rateCount, "Return the number of rates.")
-        .def("rate", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data {self.rate(pIndex)};
+        .def("rate", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.rate(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the rate at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("rate_name", &libOpenCOR::SedInstanceTask::rateName, "Return the name of the rate at the given index.", nb::arg("index"))
         .def("rate_unit", &libOpenCOR::SedInstanceTask::rateUnit, "Return the unit of the rate at the given index.", nb::arg("index"))
         .def_prop_ro("constant_count", &libOpenCOR::SedInstanceTask::constantCount, "Return the number of constants.")
-        .def("constant", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data {self.constant(pIndex)};
+        .def("constant", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.constant(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the constant at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("constant_name", &libOpenCOR::SedInstanceTask::constantName, "Return the name of the constant at the given index.", nb::arg("index"))
         .def("constant_unit", &libOpenCOR::SedInstanceTask::constantUnit, "Return the unit of the constant at the given index.", nb::arg("index"))
         .def_prop_ro("computed_constant_count", &libOpenCOR::SedInstanceTask::computedConstantCount, "Return the number of computed constants.")
-        .def("computed_constant", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data {self.computedConstant(pIndex)};
+        .def("computed_constant", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.computedConstant(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the computed constant at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("computed_constant_name", &libOpenCOR::SedInstanceTask::computedConstantName, "Return the name of the computed constant at the given index.", nb::arg("index"))
         .def("computed_constant_unit", &libOpenCOR::SedInstanceTask::computedConstantUnit, "Return the unit of the computed constant at the given index.", nb::arg("index"))
         .def_prop_ro("algebraic_variable_count", &libOpenCOR::SedInstanceTask::algebraicVariableCount, "Return the number of algebraic variables.")
-        .def("algebraic_variable", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data {self.algebraicVariable(pIndex)};
+        .def("algebraic_variable", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.algebraicVariable(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the algebraic variable at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("algebraic_variable_name", &libOpenCOR::SedInstanceTask::algebraicVariableName, "Return the name of the algebraic variable at the given index.", nb::arg("index"))

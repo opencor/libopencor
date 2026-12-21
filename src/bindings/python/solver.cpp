@@ -35,8 +35,8 @@ void solverApi(nb::module_ &m)
     solver.def_prop_ro("type", &libOpenCOR::Solver::type, "Return the type.")
         .def_prop_ro("id", &libOpenCOR::Solver::id, "Return the (KiSAO) id.")
         .def_prop_ro("name", &libOpenCOR::Solver::name, "Return the name.")
-        .def("__repr__", [](const libOpenCOR::Solver &self) {
-            return "Solver(name=\"" + self.name() + "\")";
+        .def("__repr__", [](const libOpenCOR::Solver &pThis) {
+            return "Solver(name=\"" + pThis.name() + "\")";
         });
 
     // SolverOde API.

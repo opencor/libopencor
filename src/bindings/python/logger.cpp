@@ -53,10 +53,10 @@ void loggerApi(nb::module_ &m)
     issue.def_prop_ro("type", &libOpenCOR::Issue::type, "Return the type.")
         .def_prop_ro("type_as_string", &libOpenCOR::Issue::typeAsString, "Return the type as a string.")
         .def_prop_ro("description", &libOpenCOR::Issue::description, "Return the description.")
-        .def("__repr__", [](const libOpenCOR::Issue &self) {
-            return "Issue(" + self.typeAsString() + ": \"" + self.description() + "\")";
+        .def("__repr__", [](const libOpenCOR::Issue &pThis) {
+            return "Issue(" + pThis.typeAsString() + ": \"" + pThis.description() + "\")";
         })
-        .def("__str__", [](const libOpenCOR::Issue &self) {
-            return self.description();
+        .def("__str__", [](const libOpenCOR::Issue &pThis) {
+            return pThis.description();
         });
 }
