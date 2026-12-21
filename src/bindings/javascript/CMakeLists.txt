@@ -13,8 +13,8 @@
 # limitations under the License.
 
 # JavaScript source files.
-# Note: this is always set so that we can those files to GIT_SOURCE_FILES whether or not we are building our JavaScript
-#       bindings.
+# Note: this is always set so that we can add those files to GIT_SOURCE_FILES whether or not we are building our
+#       JavaScript bindings.
 
 set(JAVASCRIPT_SOURCE_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/file.cpp

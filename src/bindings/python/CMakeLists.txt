@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # Python source files.
-# Note: this is always set so that we can those files to GIT_SOURCE_FILES whether or not we are building our Python
+# Note: this is always set so that we can add those files to GIT_SOURCE_FILES whether or not we are building our Python
 #       bindings.
 
 set(PYTHON_SOURCE_FILES
