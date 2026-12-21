@@ -924,6 +924,7 @@ TEST_F(CompilerTest, nestingDepth)
     // an error is reported (rather than risking a stack overflow).
 
     static constexpr size_t MAX_DEPTH {255};
+    static const std::string PREFIX {"double f(double x) { return "};
 
     auto parentheses {[](size_t pDepth) {
         return "double f(double x) { return " + std::string(pDepth, '(') + "x" + std::string(pDepth, ')') + "; }";
@@ -940,7 +941,6 @@ TEST_F(CompilerTest, nestingDepth)
 
         return res + "x; }";
     }};
-    static const std::string PREFIX {"double f(double x) { return "};
 
     ASSERT_TRUE(mCompiler->compile(parentheses(MAX_DEPTH)));
     EXPECT_EQ(3.0, function<UnaryFunction>(mCompiler, "f")(3.0));

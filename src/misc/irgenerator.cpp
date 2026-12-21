@@ -2850,8 +2850,6 @@ private:
         }
 
         if (type->kind == Type::Kind::DOUBLE) {
-            auto lhs {pLhs.doubleValue};
-            auto rhs {pRhs.doubleValue};
             static const std::map<std::string_view, double (*)(double, double)> OPERATIONS {
                 {"+", [](double pX, double pY) {
                      return pX + pY;
@@ -2866,6 +2864,9 @@ private:
                      return pX / pY;
                  }},
             };
+
+            auto lhs {pLhs.doubleValue};
+            auto rhs {pRhs.doubleValue};
             auto res {OPERATIONS.at(op)(lhs, rhs)};
 
             if (std::isnan(res)) {
@@ -3180,6 +3181,7 @@ private:
             {"-", llvm::Instruction::Sub},
             {"*", llvm::Instruction::Mul},
         };
+
         auto *res {mBuilder.CreateBinOp(OPERATIONS.at(op), lhs, rhs)};
 
         if (auto *instruction {llvm::dyn_cast<llvm::BinaryOperator>(res)}; instruction != nullptr) {

@@ -147,6 +147,10 @@ int main(int pArgC, char *pArgV[])
         return 1;
     }
 
+    // Pre-allocate a large output buffer (64 KB) shared across all member writes to reduce write syscalls.
+
+    constexpr size_t OUTPUT_BUFFER_SIZE {65536};
+
     // GNU/Linux ar stores long names in a string table ('//' member). Member headers reference string table entries via
     // /N notation.
 
@@ -154,10 +158,6 @@ int main(int pArgC, char *pArgV[])
     int memberIndex {0};
     std::string stringTable;
     auto outputDir {std::filesystem::current_path()};
-
-    // Pre-allocate a large output buffer (64 KB) shared across all member writes to reduce write syscalls.
-
-    constexpr size_t OUTPUT_BUFFER_SIZE {65536};
     std::vector<char> outputBuffer(OUTPUT_BUFFER_SIZE);
 
     while (pos + AR_HEADER_SIZE <= dataSize) {

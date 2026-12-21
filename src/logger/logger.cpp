@@ -130,6 +130,7 @@ void Logger::Impl::addIssue(Issue::Type pType, const std::string &pDescription, 
     const std::scoped_lock<std::mutex> lock {mMutex};
 
     auto issue {IssuePtr {new Issue {pType, pDescription, pContext}}};
+
     mIssues.push_back(issue);
 
     mIssueCount.fetch_add(1, std::memory_order_release);
