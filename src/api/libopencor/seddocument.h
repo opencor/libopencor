@@ -66,6 +66,16 @@ public:
     static SedDocumentPtr create(const FilePtr &pFile = {});
 
 #ifdef __EMSCRIPTEN__
+    /**
+     * @brief Create a @ref SedDocument object with no file.
+     *
+     * Factory method to create a @ref SedDocument object with no file, i.e. the same as calling @ref create() with no
+     * argument. It is only meant for our JavaScript bindings, which ignore default arguments, so that a document can be
+     * created there without passing a file.
+     *
+     * @return A smart pointer to a @ref SedDocument object.
+     */
+
     static SedDocumentPtr defaultCreate();
 #endif
 
