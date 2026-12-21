@@ -1804,7 +1804,7 @@ private:
         //       subscript, an argument, and the second operand of the conditional operator are all parsed from here,
         //       and since our unary operators and casts are nested in one another.
 
-        DepthGuard depthGuard(mDepth);
+        DepthGuard depthGuard {mDepth};
 
         if (depthGuard.deeper()) {
             return failExpr(current(), "Expression is too deeply nested");
@@ -2104,7 +2104,7 @@ private:
         ++mPosition;
 
         if (token.text.find_first_of(".eE") != std::string_view::npos) {
-            llvm::APFloat value(llvm::APFloat::IEEEdouble());
+            llvm::APFloat value {llvm::APFloat::IEEEdouble()};
 
             llvm::cantFail(value.convertFromString(token.text, llvm::APFloat::rmNearestTiesToEven));
 
@@ -3420,7 +3420,7 @@ std::unique_ptr<llvm::Module> generateIr(const std::string &pCode, llvm::LLVMCon
 {
     // Parse the given code.
 
-    Parser parser(pCode, pTarget.longBits);
+    Parser parser {pCode, pTarget.longBits};
 
     if (!parser.parse()) {
         pError = parser.error();
@@ -3451,7 +3451,7 @@ std::string generateIrText(const std::string &pCode, const IrGeneratorTarget &pT
     std::string res;
 
     if (module != nullptr) {
-        llvm::raw_string_ostream stream(res);
+        llvm::raw_string_ostream stream {res};
 
         module->print(stream, nullptr);
     }

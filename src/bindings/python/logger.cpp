@@ -27,7 +27,7 @@ void loggerApi(nb::module_ &m)
 {
     // Logger API.
 
-    nb::class_<libOpenCOR::Logger> logger(m, "Logger");
+    nb::class_<libOpenCOR::Logger> logger {m, "Logger"};
 
     logger.def_prop_ro("has_issues", &libOpenCOR::Logger::hasIssues, "Return whether there are some issues.")
         .def_prop_ro("issue_count", &libOpenCOR::Logger::issueCount, "Return the number of issues.")
@@ -44,7 +44,7 @@ void loggerApi(nb::module_ &m)
 
     // Issue API.
 
-    nb::class_<libOpenCOR::Issue> issue(m, "Issue");
+    nb::class_<libOpenCOR::Issue> issue {m, "Issue"};
 
     nb::enum_<libOpenCOR::Issue::Type>(issue, "Type")
         .value("Error", libOpenCOR::Issue::Type::ERROR)

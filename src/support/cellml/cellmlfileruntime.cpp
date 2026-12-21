@@ -267,7 +267,7 @@ extern void nlaSolve(uintptr_t nlaSolverAddress, void (*objectiveFunction)(doubl
         mWasmStackSize = WASM_STACK_MARGIN_SIZE + wasmStackSize;
 
         {
-            const std::scoped_lock lock(sLiveWasmModuleIdsMutex);
+            const std::scoped_lock lock {sLiveWasmModuleIdsMutex};
 
             sLiveWasmModuleIds.insert(mWasmModuleId);
         }
@@ -356,7 +356,7 @@ CellmlFileRuntime::Impl::~Impl()
     // Our WebAssembly code is not live anymore, so our JavaScript workers can remove its compiled version from their
     // cache (see initialiseWorkerWasmJS()).
 
-    const std::scoped_lock lock(sLiveWasmModuleIdsMutex);
+    const std::scoped_lock lock {sLiveWasmModuleIdsMutex};
 
     sLiveWasmModuleIds.erase(mWasmModuleId);
 }
@@ -538,7 +538,7 @@ void CellmlFileRuntime::Impl::initialiseWorkerWasm() const
     std::vector<int> liveWasmModuleIds;
 
     {
-        const std::scoped_lock lock(sLiveWasmModuleIdsMutex);
+        const std::scoped_lock lock {sLiveWasmModuleIdsMutex};
 
         liveWasmModuleIds.assign(sLiveWasmModuleIds.begin(), sLiveWasmModuleIds.end());
     }

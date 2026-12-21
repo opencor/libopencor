@@ -443,7 +443,7 @@ CellmlFileRuntimePtr CellmlFile::Impl::runtime(const CellmlFilePtr &pCellmlFile,
     // Check whether we already have a compiled runtime and if so then return it.
 
     {
-        const std::scoped_lock<std::mutex> lock(sRuntimesMutex);
+        const std::scoped_lock<std::mutex> lock {sRuntimesMutex};
         const auto it {sRuntimes.find(pCellmlFile.get())};
 
         if (it != sRuntimes.end()) {
@@ -456,7 +456,7 @@ CellmlFileRuntimePtr CellmlFile::Impl::runtime(const CellmlFilePtr &pCellmlFile,
     auto runtime {CellmlFileRuntime::create(pCellmlFile, pNlaSolver)};
 
     {
-        const std::scoped_lock<std::mutex> lock(sRuntimesMutex);
+        const std::scoped_lock<std::mutex> lock {sRuntimesMutex};
 
         sRuntimes.try_emplace(pCellmlFile.get(), runtime);
     }
@@ -474,7 +474,7 @@ CellmlFile::~CellmlFile()
     // Stop tracking our compiled runtime.
 
     {
-        const std::scoped_lock<std::mutex> lock(sRuntimesMutex);
+        const std::scoped_lock<std::mutex> lock {sRuntimesMutex};
 
         sRuntimes.erase(this);
     }

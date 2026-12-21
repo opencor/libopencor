@@ -90,23 +90,23 @@ TEST(ConcurrentSedTest, parallelSharedDocument)
     std::atomic<bool> instance2Done {false};
     std::atomic<bool> instance3Done {false};
 
-    std::thread thread1([&instance1, &instance1Done]() {
+    std::thread thread1 {[&instance1, &instance1Done]() {
         instance1->run();
 
         instance1Done.store(true);
-    });
+    }};
 
-    std::thread thread2([&instance2, &instance2Done]() {
+    std::thread thread2 {[&instance2, &instance2Done]() {
         instance2->run();
 
         instance2Done.store(true);
-    });
+    }};
 
-    std::thread thread3([&instance3, &instance3Done]() {
+    std::thread thread3 {[&instance3, &instance3Done]() {
         instance3->run();
 
         instance3Done.store(true);
-    });
+    }};
 
     thread1.join();
     thread2.join();

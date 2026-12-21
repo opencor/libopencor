@@ -27,7 +27,7 @@ void fileApi(nb::module_ &m)
 {
     // File API.
 
-    nb::class_<libOpenCOR::File, libOpenCOR::Logger> file(m, "File");
+    nb::class_<libOpenCOR::File, libOpenCOR::Logger> file {m, "File"};
 
     nb::enum_<libOpenCOR::File::Type>(file, "Type")
         .value("UnknownFile", libOpenCOR::File::Type::UNKNOWN_FILE)
@@ -73,7 +73,7 @@ void fileApi(nb::module_ &m)
 
     // FileManager API.
 
-    nb::class_<libOpenCOR::FileManager> fileManager(m, "FileManager");
+    nb::class_<libOpenCOR::FileManager> fileManager {m, "FileManager"};
 
     fileManager.def_static("instance", &libOpenCOR::FileManager::instance, "Return the file manager instance.")
         .def("manage", &libOpenCOR::FileManager::manage, "Manage the given file.", nb::arg("file"))

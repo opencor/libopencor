@@ -65,7 +65,7 @@ FilePtr FileManager::Impl::managedFile(bool pIsLocalFile, const std::string &pFi
 FilePtr FileManager::Impl::manage(const FilePtr &pFile)
 {
     FilePtrs lockedFiles; // Note: it must be declared before our lock (see managedFile()).
-    const std::unique_lock<std::shared_mutex> lock(mMutex);
+    const std::unique_lock<std::shared_mutex> lock {mMutex};
 
     // Opportunistically remove any expired entries and correct our file count.
 
@@ -101,7 +101,7 @@ FilePtr FileManager::Impl::manage(const FilePtr &pFile)
 void FileManager::Impl::unmanage(File *pFile)
 {
     FilePtrs lockedFiles; // Note: it must be declared before our lock (see managedFile()).
-    const std::unique_lock<std::shared_mutex> lock(mMutex);
+    const std::unique_lock<std::shared_mutex> lock {mMutex};
 
     // Iteratively unmanage the file and all its child files.
     // Note: it would be much simpler to use recursion, but Clang-Tidy does not like it.
@@ -145,7 +145,7 @@ void FileManager::Impl::unmanage(File *pFile)
 
 void FileManager::Impl::reset()
 {
-    const std::unique_lock<std::shared_mutex> lock(mMutex);
+    const std::unique_lock<std::shared_mutex> lock {mMutex};
 
     mFiles.clear();
 
@@ -170,7 +170,7 @@ size_t FileManager::Impl::fileCount() const
 FilePtrs FileManager::Impl::files() const
 {
     FilePtrs res; // Note: it must be declared before our lock (see managedFile()).
-    const std::shared_lock<std::shared_mutex> lock(mMutex);
+    const std::shared_lock<std::shared_mutex> lock {mMutex};
 
     // Note: a file may expire at any time, so we ignore it (see managedFile()).
 
@@ -185,7 +185,7 @@ FilePtrs FileManager::Impl::files() const
 
 FilePtr FileManager::Impl::file(size_t pIndex) const
 {
-    const std::shared_lock<std::shared_mutex> lock(mMutex);
+    const std::shared_lock<std::shared_mutex> lock {mMutex};
 
     size_t index {0};
 
@@ -214,7 +214,7 @@ FilePtr FileManager::Impl::file(const std::string &pFileNameOrUrl) const
     auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(pFileNameOrUrl)};
 #endif
     FilePtrs lockedFiles; // Note: it must be declared before our lock (see managedFile()).
-    const std::shared_lock<std::shared_mutex> lock(mMutex);
+    const std::shared_lock<std::shared_mutex> lock {mMutex};
 
     return managedFile(isLocalFile, fileNameOrUrl, lockedFiles);
 }

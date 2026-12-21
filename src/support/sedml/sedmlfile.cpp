@@ -145,7 +145,7 @@ NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *pSedSimu
                     hasLocalNlaAlgorithm = true;
 
                     auto *kisaoId {xmlGetProp(child, toConstXmlCharPtr("kisaoID"))};
-                    const std::string kisaoIdValue((kisaoId != nullptr) ? reinterpret_cast<const char *>(kisaoId) : "");
+                    const std::string kisaoIdValue {(kisaoId != nullptr) ? reinterpret_cast<const char *>(kisaoId) : ""};
 
                     if (kisaoId != nullptr) {
                         xmlFree(kisaoId);
@@ -466,7 +466,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                 if (componentName.empty() || variableName.empty()) {
                     canAddChange = false;
 
-                    const std::string targetString(changeAttribute->getTarget());
+                    const std::string targetString {changeAttribute->getTarget()};
                     std::string error;
 
                     error.reserve(targetString.size() + 111); // NOLINT
@@ -526,7 +526,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                     model->addChange(sedChangeAttribute);
                 }
             } else {
-                const std::string changeElementName(change->getElementName());
+                const std::string changeElementName {change->getElementName()};
                 std::string warning;
 
                 warning.reserve(changeElementName.size() + 92); // NOLINT

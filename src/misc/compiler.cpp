@@ -87,7 +87,7 @@ void optimise(llvm::Module &pModule, llvm::TargetMachine &pTargetMachine)
         return pPassId != "DSEPass";
     });
 
-    llvm::PassBuilder passBuilder(&pTargetMachine, pipelineTuningOptions, std::nullopt, &passInstrumentationCallbacks);
+    llvm::PassBuilder passBuilder {&pTargetMachine, pipelineTuningOptions, std::nullopt, &passInstrumentationCallbacks};
     llvm::LoopAnalysisManager loopAnalysisManager;
     llvm::FunctionAnalysisManager functionAnalysisManager;
     llvm::CGSCCAnalysisManager cgsccAnalysisManager;
@@ -238,7 +238,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
             // Look for the target_features custom section to check if it contains the shared-mem feature.
 
             auto nameSize {decodeULEB128(pWasmModule.data(), pos)};
-            std::string_view sectionName(reinterpret_cast<const char *>(pWasmModule.data()) + pos, nameSize);
+            std::string_view sectionName {reinterpret_cast<const char *>(pWasmModule.data()) + pos, nameSize};
 
             pos += nameSize;
 
@@ -304,7 +304,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                 // Decode and skip the field name.
 
                 auto fieldNameSize {decodeULEB128(pWasmModule.data(), pos)};
-                std::string_view fieldName(reinterpret_cast<const char *>(pWasmModule.data()) + pos, fieldNameSize);
+                std::string_view fieldName {reinterpret_cast<const char *>(pWasmModule.data()) + pos, fieldNameSize};
 
                 pos += fieldNameSize;
 
@@ -744,7 +744,7 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
 
     llvm::legacy::PassManager passManager;
     llvm::SmallVector<char, 0> outputBuffer;
-    llvm::raw_svector_ostream output(outputBuffer);
+    llvm::raw_svector_ostream output {outputBuffer};
 
     if (targetMachine->addPassesToEmitFile(passManager, output, nullptr, llvm::CodeGenFileType::ObjectFile)) {
         addError("The target machine cannot emit some WebAssembly code.");

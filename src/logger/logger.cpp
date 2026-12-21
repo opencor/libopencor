@@ -31,14 +31,14 @@ size_t Logger::Impl::issueCount() const
 
 IssuePtrs Logger::Impl::issues() const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     return mIssues;
 }
 
 IssuePtr Logger::Impl::issue(size_t pIndex) const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     if (pIndex >= mIssues.size()) {
         return nullptr;
@@ -59,14 +59,14 @@ size_t Logger::Impl::errorCount() const
 
 IssuePtrs Logger::Impl::errors() const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     return mErrors;
 }
 
 IssuePtr Logger::Impl::error(size_t pIndex) const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     if (pIndex >= mErrors.size()) {
         return nullptr;
@@ -87,14 +87,14 @@ size_t Logger::Impl::warningCount() const
 
 IssuePtrs Logger::Impl::warnings() const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     return mWarnings;
 }
 
 IssuePtr Logger::Impl::warning(size_t pIndex) const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     if (pIndex >= mWarnings.size()) {
         return nullptr;
@@ -127,7 +127,7 @@ void Logger::Impl::addIssues(const libcellml::LoggerPtr &pLogger, const std::str
 
 void Logger::Impl::addIssue(Issue::Type pType, const std::string &pDescription, const std::string &pContext)
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     auto issue {IssuePtr {new Issue {pType, pDescription, pContext}}};
     mIssues.push_back(issue);
@@ -157,7 +157,7 @@ void Logger::Impl::addWarning(const std::string &pDescription)
 
 void Logger::Impl::removeAllIssues()
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     mIssues.clear();
     mErrors.clear();

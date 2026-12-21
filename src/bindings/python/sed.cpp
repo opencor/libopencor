@@ -28,7 +28,7 @@ void sedApi(nb::module_ &m)
 {
     // SedBase API.
 
-    nb::class_<libOpenCOR::SedBase, libOpenCOR::Logger> sedBase(m, "SedBase");
+    nb::class_<libOpenCOR::SedBase, libOpenCOR::Logger> sedBase {m, "SedBase"};
 
     auto setId {[](libOpenCOR::SedBase &pThis, const std::string &pId) {
         // Note: a property setter cannot return whether the value was set, so we raise a ValueError if it wasn't.
@@ -48,17 +48,17 @@ void sedApi(nb::module_ &m)
 
     // SedAbstractTask API.
 
-    nb::class_<libOpenCOR::SedAbstractTask, libOpenCOR::SedBase> sedAbstractTask(m, "SedAbstractTask");
+    nb::class_<libOpenCOR::SedAbstractTask, libOpenCOR::SedBase> sedAbstractTask {m, "SedAbstractTask"};
 
     // SedChange API.
 
-    nb::class_<libOpenCOR::SedChange, libOpenCOR::SedBase> sedChange(m, "SedChange");
+    nb::class_<libOpenCOR::SedChange, libOpenCOR::SedBase> sedChange {m, "SedChange"};
 
     sedChange.def_prop_ro("target", &libOpenCOR::SedChange::target, "Get the target.");
 
     // SedChangeAttribute API.
 
-    nb::class_<libOpenCOR::SedChangeAttribute, libOpenCOR::SedChange> sedChangeAttribute(m, "SedChangeAttribute");
+    nb::class_<libOpenCOR::SedChangeAttribute, libOpenCOR::SedChange> sedChangeAttribute {m, "SedChangeAttribute"};
 
     auto create {[](const std::string &pComponent, const std::string &pVariable, const std::string &pNewValue) {
         // Note: a constructor cannot return nullptr and a property setter cannot return whether the value was set, so
@@ -95,15 +95,15 @@ void sedApi(nb::module_ &m)
 
     // SedDataDescription API.
 
-    nb::class_<libOpenCOR::SedDataDescription, libOpenCOR::SedBase> sedDataDescription(m, "SedDataDescription");
+    nb::class_<libOpenCOR::SedDataDescription, libOpenCOR::SedBase> sedDataDescription {m, "SedDataDescription"};
 
     // SedDataGenerator API.
 
-    nb::class_<libOpenCOR::SedDataGenerator, libOpenCOR::SedBase> sedDataGenerator(m, "SedDataGenerator");
+    nb::class_<libOpenCOR::SedDataGenerator, libOpenCOR::SedBase> sedDataGenerator {m, "SedDataGenerator"};
 
     // SedDocument API.
 
-    nb::class_<libOpenCOR::SedDocument, libOpenCOR::Logger> sedDocument(m, "SedDocument");
+    nb::class_<libOpenCOR::SedDocument, libOpenCOR::Logger> sedDocument {m, "SedDocument"};
 
     sedDocument.def(nb::new_([]() {
                         return libOpenCOR::SedDocument::create();
@@ -137,7 +137,7 @@ void sedApi(nb::module_ &m)
 
     // SedInstance API.
 
-    nb::class_<libOpenCOR::SedInstance, libOpenCOR::Logger> sedInstance(m, "SedInstance");
+    nb::class_<libOpenCOR::SedInstance, libOpenCOR::Logger> sedInstance {m, "SedInstance"};
 
     nb::enum_<libOpenCOR::SedInstance::Status>(sedInstance, "Status")
         .value("Idle", libOpenCOR::SedInstance::Status::IDLE)
@@ -164,7 +164,7 @@ void sedApi(nb::module_ &m)
 
     // SedInstanceTask API.
 
-    nb::class_<libOpenCOR::SedInstanceTask, libOpenCOR::Logger> sedInstanceTask(m, "SedInstanceTask");
+    nb::class_<libOpenCOR::SedInstanceTask, libOpenCOR::Logger> sedInstanceTask {m, "SedInstanceTask"};
 
     sedInstanceTask.def_prop_ro("progress", &libOpenCOR::SedInstanceTask::progress, "Return the progress of this task.")
         .def_prop_ro("voi", [](const libOpenCOR::SedInstanceTask &pThis) {
@@ -229,7 +229,7 @@ void sedApi(nb::module_ &m)
 
     // SedModel API.
 
-    nb::class_<libOpenCOR::SedModel, libOpenCOR::SedBase> sedModel(m, "SedModel");
+    nb::class_<libOpenCOR::SedModel, libOpenCOR::SedBase> sedModel {m, "SedModel"};
 
     sedModel.def(nb::new_(&libOpenCOR::SedModel::create), "Create a SedModel object.", nb::arg("document"), nb::arg("file"))
         .def_prop_ro("file", &libOpenCOR::SedModel::file, "Return the file.")
@@ -244,7 +244,7 @@ void sedApi(nb::module_ &m)
     // SedOutput API.
 
     nb::class_<libOpenCOR::SedOutput, libOpenCOR::SedBase>
-        sedOutput(m, "SedOutput");
+        sedOutput {m, "SedOutput"};
 
     // SedRepeatedTask API.
 
@@ -256,33 +256,33 @@ void sedApi(nb::module_ &m)
 
     // SedSimulation API.
 
-    nb::class_<libOpenCOR::SedSimulation, libOpenCOR::SedBase> sedSimulation(m, "SedSimulation");
+    nb::class_<libOpenCOR::SedSimulation, libOpenCOR::SedBase> sedSimulation {m, "SedSimulation"};
 
     sedSimulation.def_prop_rw("ode_solver", &libOpenCOR::SedSimulation::odeSolver, &libOpenCOR::SedSimulation::setOdeSolver, "The ODE solver.", nb::arg("ode_solver").none())
         .def_prop_rw("nla_solver", &libOpenCOR::SedSimulation::nlaSolver, &libOpenCOR::SedSimulation::setNlaSolver, "The NLA solver.", nb::arg("nla_solver").none());
 
     // SedAnalysis API.
 
-    nb::class_<libOpenCOR::SedAnalysis, libOpenCOR::SedSimulation> sedAnalysis(m, "SedAnalysis");
+    nb::class_<libOpenCOR::SedAnalysis, libOpenCOR::SedSimulation> sedAnalysis {m, "SedAnalysis"};
 
     sedAnalysis.def(nb::new_(&libOpenCOR::SedAnalysis::create), "Create a SedAnalysis object.", nb::arg("document"));
 
     // SedOneStep API.
 
-    nb::class_<libOpenCOR::SedOneStep, libOpenCOR::SedSimulation> sedOneStep(m, "SedOneStep");
+    nb::class_<libOpenCOR::SedOneStep, libOpenCOR::SedSimulation> sedOneStep {m, "SedOneStep"};
 
     sedOneStep.def(nb::new_(&libOpenCOR::SedOneStep::create), "Create a SedOneStep object.", nb::arg("document"))
         .def_prop_rw("step", &libOpenCOR::SedOneStep::step, &libOpenCOR::SedOneStep::setStep, "The step.");
 
     // SedSteadyState API.
 
-    nb::class_<libOpenCOR::SedSteadyState, libOpenCOR::SedSimulation> sedSteadyState(m, "SedSteadyState");
+    nb::class_<libOpenCOR::SedSteadyState, libOpenCOR::SedSimulation> sedSteadyState {m, "SedSteadyState"};
 
     sedSteadyState.def(nb::new_(&libOpenCOR::SedSteadyState::create), "Create a SedSteadyState object.", nb::arg("document"));
 
     // SedUniformTimeCourse API.
 
-    nb::class_<libOpenCOR::SedUniformTimeCourse, libOpenCOR::SedSimulation> sedUniformTimeCourse(m, "SedUniformTimeCourse");
+    nb::class_<libOpenCOR::SedUniformTimeCourse, libOpenCOR::SedSimulation> sedUniformTimeCourse {m, "SedUniformTimeCourse"};
 
     sedUniformTimeCourse.def(nb::new_(&libOpenCOR::SedUniformTimeCourse::create), "Create a SedUniformTimeCourse object.", nb::arg("document"))
         .def_prop_rw("initial_time", &libOpenCOR::SedUniformTimeCourse::initialTime, &libOpenCOR::SedUniformTimeCourse::setInitialTime, "The initial time.")
@@ -292,11 +292,11 @@ void sedApi(nb::module_ &m)
 
     // SedStyle API.
 
-    nb::class_<libOpenCOR::SedStyle, libOpenCOR::SedBase> sedStyle(m, "SedStyle");
+    nb::class_<libOpenCOR::SedStyle, libOpenCOR::SedBase> sedStyle {m, "SedStyle"};
 
     // SedTask API.
 
-    nb::class_<libOpenCOR::SedTask, libOpenCOR::SedAbstractTask> sedTask(m, "SedTask");
+    nb::class_<libOpenCOR::SedTask, libOpenCOR::SedAbstractTask> sedTask {m, "SedTask"};
 
     sedTask.def(nb::new_(&libOpenCOR::SedTask::create), "Create a SedTask object.", nb::arg("document"), nb::arg("model"), nb::arg("simulation"))
         .def_prop_rw("model", &libOpenCOR::SedTask::model, &libOpenCOR::SedTask::setModel, "The model.", nb::arg("model").none())

@@ -156,7 +156,7 @@ void SedInstance::Impl::setDelay(double pDelay)
                           std::llround(std::min(pDelay, MAX_DELAY) * NANOSECONDS_PER_MILLISECOND)};
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mDelay.store(delay, std::memory_order_relaxed);
     }
@@ -178,7 +178,7 @@ void SedInstance::Impl::prepareRun()
     //          std::memory_order_acquire never see an updated count before the corresponding issue vectors are visible.
 
     {
-        const std::scoped_lock<std::mutex> lock(mMutex);
+        const std::scoped_lock<std::mutex> lock {mMutex};
 
         mIssues.clear();
         mErrors.clear();
@@ -322,7 +322,7 @@ double SedInstance::Impl::joinRun()
 
 double SedInstance::Impl::run()
 {
-    const std::scoped_lock<std::mutex> runLock(mRunMutex);
+    const std::scoped_lock<std::mutex> runLock {mRunMutex};
 
     // Wait for any asynchronous run to complete since our tasks cannot be run while they are already being run.
 
@@ -351,7 +351,7 @@ double SedInstance::Impl::run()
 
 bool SedInstance::Impl::startRun()
 {
-    const std::scoped_lock<std::mutex> runLock(mRunMutex);
+    const std::scoped_lock<std::mutex> runLock {mRunMutex};
 
     // Make sure that no run is in progress and, if a previous run is done, retrieve its elapsed time.
     // Note: our previous run is flagged as not running anymore just before its future becomes ready (see below), so we
@@ -420,7 +420,7 @@ bool SedInstance::Impl::startRun()
 
 double SedInstance::Impl::waitForRun()
 {
-    const std::scoped_lock<std::mutex> runLock(mRunMutex);
+    const std::scoped_lock<std::mutex> runLock {mRunMutex};
 
     if (!mRunFuture.valid()) {
         return mLastRunElapsedTime.load(std::memory_order_relaxed);
@@ -438,7 +438,7 @@ void SedInstance::Impl::pauseRun()
     //       paused straight away, hence we notify our pause condition variable (see the note in resumeRun()).
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mRunControl.fetch_or(INSTANCE_RUN_CONTROL_PAUSE, std::memory_order_relaxed);
     }
@@ -453,7 +453,7 @@ void SedInstance::Impl::resumeRun()
     //       only then would the task start waiting on our pause condition variable, i.e. it would never be woken up.
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mRunControl.fetch_and(~INSTANCE_RUN_CONTROL_PAUSE, std::memory_order_relaxed);
     }
@@ -466,7 +466,7 @@ void SedInstance::Impl::stopRun()
     // Note: see the note in resumeRun().
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mRunControl.fetch_or(INSTANCE_RUN_CONTROL_STOP, std::memory_order_relaxed);
     }

@@ -29,14 +29,14 @@ TEST(VersionTest, libOpenCOR)
     static const uint64_t HUNDRED {100};
     static const uint64_t TEN {10};
 
-    std::ifstream versionFile("../../VERSION.txt");
+    std::ifstream versionFile {"../../VERSION.txt"};
     std::string versionString;
 
     std::getline(versionFile, versionString);
 
     versionFile.close();
 
-    static const std::regex VERSION_REGEX(R"((\d+)\.(\d{8})\.(\d+))");
+    static const std::regex VERSION_REGEX {R"((\d+)\.(\d{8})\.(\d+))"};
 
     std::smatch match;
 

@@ -295,7 +295,7 @@ bool SedInstanceTask::Impl::waitForDelay()
     std::optional<std::chrono::steady_clock::time_point> deadline;
 
     {
-        std::unique_lock<std::mutex> pauseLock(*mPauseMutex);
+        std::unique_lock<std::mutex> pauseLock {*mPauseMutex};
 
         for (;;) {
             const auto runControl {mRunControl->load(std::memory_order_relaxed)};
@@ -613,7 +613,7 @@ void SedInstanceTask::Impl::run(double pVoiStart, double pVoiEnd, double pVoiInt
         const auto runControl {mRunControl->load(std::memory_order_relaxed)};
 
         if ((runControl & INSTANCE_RUN_CONTROL_PAUSE) != 0) {
-            std::unique_lock<std::mutex> pauseLock(*mPauseMutex);
+            std::unique_lock<std::mutex> pauseLock {*mPauseMutex};
 
             waitForResume(pauseLock);
 

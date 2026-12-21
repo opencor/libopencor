@@ -481,7 +481,7 @@ TEST(BasicFileTest, concurrentFileCreations)
     auto origDir {std::filesystem::current_path()};
     std::atomic<bool> done {false};
     std::atomic<bool> workingDirectoryChanged {false};
-    std::thread checker([&] {
+    std::thread checker {[&] {
         auto &fileManager {libOpenCOR::FileManager::instance()};
 
         while (!done) {
@@ -492,15 +492,15 @@ TEST(BasicFileTest, concurrentFileCreations)
             fileManager.file("https://example.com/model.cellml");
             fileManager.files();
         }
-    });
+    }};
     auto createFiles {[] {
         for (int i {0}; i < FILE_CREATION_COUNT; ++i) {
             libOpenCOR::File::create("https://example.com/model.cellml", false);
             libOpenCOR::File::create("non_existing_dir/../non_existing_file.txt", false);
         }
     }};
-    std::thread thread1(createFiles);
-    std::thread thread2(createFiles);
+    std::thread thread1 {createFiles};
+    std::thread thread2 {createFiles};
 
     thread1.join();
     thread2.join();

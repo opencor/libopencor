@@ -1236,7 +1236,7 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     std::ofstream file;
 
     {
-        const std::scoped_lock<std::mutex> lock(uniqueFilePathMutex);
+        const std::scoped_lock<std::mutex> lock {uniqueFilePathMutex};
 
         filePath = uniqueFilePath();
 
@@ -1304,7 +1304,7 @@ UnsignedChars fileContents(const std::filesystem::path &pFilePath)
         return NO_UNSIGNED_CHARS;
     }
 
-    std::ifstream file(pFilePath, std::ios_base::binary);
+    std::ifstream file {pFilePath, std::ios_base::binary};
 
     if (!file.is_open()) {
         return NO_UNSIGNED_CHARS;
