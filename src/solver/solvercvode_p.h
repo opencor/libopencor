@@ -39,8 +39,6 @@ struct SolverCvodeUserData
 class SolverCvode::Impl final: public SolverOde::Impl
 {
 public:
-    std::string mErrorMessage;
-
     static constexpr auto DEFAULT_MAXIMUM_STEP {0.0};
     static constexpr auto DEFAULT_MAXIMUM_NUMBER_OF_STEPS {500};
     static constexpr auto DEFAULT_INTEGRATION_METHOD {IntegrationMethod::BDF};
@@ -52,6 +50,8 @@ public:
     static constexpr auto DEFAULT_RELATIVE_TOLERANCE {1e-07};
     static constexpr auto DEFAULT_ABSOLUTE_TOLERANCE {1e-07};
     static constexpr auto DEFAULT_INTERPOLATE_SOLUTION {true};
+
+    std::string mErrorMessage;
 
     double mMaximumStep {DEFAULT_MAXIMUM_STEP};
     int mMaximumNumberOfSteps {DEFAULT_MAXIMUM_NUMBER_OF_STEPS};

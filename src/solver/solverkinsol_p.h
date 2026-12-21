@@ -32,12 +32,12 @@ namespace libOpenCOR {
 class SolverKinsol::Impl final: public SolverNla::Impl
 {
 public:
-    std::string mErrorMessage;
-
     static constexpr auto DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS {200};
     static constexpr auto DEFAULT_LINEAR_SOLVER {LinearSolver::DENSE};
     static constexpr auto DEFAULT_UPPER_HALF_BANDWIDTH {0};
     static constexpr auto DEFAULT_LOWER_HALF_BANDWIDTH {0};
+
+    std::string mErrorMessage;
 
     int mMaximumNumberOfIterations {DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS};
     LinearSolver mLinearSolver {DEFAULT_LINEAR_SOLVER};
