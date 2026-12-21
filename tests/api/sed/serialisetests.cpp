@@ -231,6 +231,22 @@ TEST(SerialiseSedTest, relativeLocalCellmlFileInDirectoryWithoutBasePath)
     libOpenCOR::FileManager::instance().unmanage(sedmlFile);
 }
 
+TEST(SerialiseSedTest, localCellmlFileWithRemoteBasePath)
+{
+    // A model source relative to a remote base path cannot refer to a local model, so the "file" URL of the model is
+    // used instead.
+
+    auto filePath {libOpenCOR::resourcePath("cellml_2.cellml")};
+    auto file {libOpenCOR::File::create(filePath)};
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+#ifdef BUILDING_ON_WINDOWS
+    EXPECT_EQ(document->serialise("https://example.com/"), cvodeExpectedSerialisation(std::string("file:///").append(libOpenCOR::forwardSlashPath(filePath))));
+#else
+    EXPECT_EQ(document->serialise("https://example.com/"), cvodeExpectedSerialisation(std::string("file://").append(filePath)));
+#endif
+}
+
 TEST(SerialiseSedTest, localCellmlFileWithPercentSigns)
 {
     // A model source is a URI reference, so the percent signs in the file name of a local model must be percent-encoded
@@ -468,13 +484,20 @@ TEST(SerialiseSedTest, localCellmlFileWithNonXmlCharacter)
     }
 
     // A null character is also percent-encoded, so that the model source doesn't get truncated (and refer to another
-    // file).
+    // file). It doesn't get decoded back, though, so a relative model source cannot refer to the model, hence the model
+    // source is a "file" URL.
 
     auto nullFile {libOpenCOR::File::create(libOpenCOR::resourcePath("model") + std::string(1, '\0') + ".cellml", false)};
 
     nullFile->setContents(cellmlContents);
 
-    EXPECT_EQ(libOpenCOR::SedDocument::create(nullFile)->serialise(libOpenCOR::RESOURCE_LOCATION), cvodeExpectedSerialisation("model%00.cellml"));
+#ifdef BUILDING_ON_WINDOWS
+    auto encodedNullFileUrl {std::string("file:///").append(libOpenCOR::forwardSlashPath(libOpenCOR::resourcePath("model%00.cellml")))};
+#else
+    auto encodedNullFileUrl {std::string("file://").append(libOpenCOR::resourcePath("model%00.cellml"))};
+#endif
+
+    EXPECT_EQ(libOpenCOR::SedDocument::create(nullFile)->serialise(libOpenCOR::RESOURCE_LOCATION), cvodeExpectedSerialisation(encodedNullFileUrl));
 }
 
 TEST(SerialiseSedTest, remoteCellmlFileWithNonUtf8Character)
@@ -563,6 +586,22 @@ TEST(SerialiseSedTest, relativeRemoteCellmlFileWithBasePath)
     auto document {libOpenCOR::SedDocument::create(file)};
 
     EXPECT_EQ(document->serialise(std::string(libOpenCOR::REMOTE_BASE_PATH).append("/../..")), cvodeExpectedSerialisation("tests/res/cellml_2.cellml"));
+}
+
+TEST(SerialiseSedTest, remoteCellmlFileWithOtherBasePath)
+{
+    // A model source relative to a base path with another scheme or host, or to a local base path, cannot refer to a
+    // remote model, so the URL of the model is used instead.
+
+    auto file {libOpenCOR::File::create("https://example.com/cellml_2.cellml", false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    for (const auto &basePath : std::vector<std::string> {"http://example.com/", "https://other.example.com/", libOpenCOR::RESOURCE_LOCATION}) {
+        EXPECT_EQ(document->serialise(basePath), cvodeExpectedSerialisation("https://example.com/cellml_2.cellml"));
+    }
 }
 
 TEST(SerialiseSedTest, daeModel)
@@ -1401,6 +1440,28 @@ TEST(SerialiseSedTest, roundTripWithModelSource)
 
     EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
     EXPECT_EQ(document->serialise(libOpenCOR::resourcePath("api")), roundTripSedmlWithModel("../cellml_2.cellml", {}));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithRemoteModelSource)
+{
+    // Check that a model source that still refers to a remote model, when resolved against the base path, is serialised
+    // as is and that it is otherwise serialised as the URL of the model (e.g. when it gets resolved to a local file).
+
+    auto cellmlFile {libOpenCOR::File::create("https://example.com/cellml_2.cellml", false)};
+
+    cellmlFile->setContents(libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str()));
+
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create("https://example.com/my_round_trip.sedml", false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise("https://example.com/"), sedml);
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithModel("https://example.com/cellml_2.cellml", {}));
 
     libOpenCOR::FileManager::instance().unmanage(file);
 }

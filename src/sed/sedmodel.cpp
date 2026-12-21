@@ -168,14 +168,14 @@ void SedModel::Impl::setBasePath(const std::string &pBasePath)
     mBasePath = pBasePath;
 }
 
-std::string SedModel::Impl::source() const
+std::string SedModel::Impl::source(const std::string &pBasePath) const
 {
-    auto res {mBasePath.empty() ?
+    auto res {pBasePath.empty() ?
                   urlPath(mFile->path()) :
 #ifdef BUILDING_ON_WINDOWS
-                  forwardSlashPath(relativePath(mFile->path(), mBasePath))};
+                  forwardSlashPath(relativePath(mFile->path(), pBasePath))};
 #else
-                  relativePath(mFile->path(), mBasePath)};
+                  relativePath(mFile->path(), pBasePath)};
 #endif
 
     // A model source is a URI reference, which gets decoded when it is for a local file and which query and fragment
@@ -211,7 +211,7 @@ std::string SedModel::Impl::source() const
     //       model is relative (see urlPath()). An absolute file name, including one with the drive letter of a Windows
     //       file name (e.g. "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
 
-    if ((!mBasePath.empty() || (mFile->url().empty() && !stringToPath(mFile->path()).is_absolute()))
+    if ((!pBasePath.empty() || (mFile->url().empty() && !stringToPath(mFile->path()).is_absolute()))
         && (res.find(':') < res.find('/'))) {
         res.insert(0, "./");
     }
@@ -229,6 +229,23 @@ std::string SedModel::Impl::source() const
     //          anyway.
 
     return percentEncodeNonXmlCharacters(res);
+}
+
+std::string SedModel::Impl::source() const
+{
+    // Return our model source relative to our base path, if we have one and if that model source refers to our file
+    // when resolved against our base path, or our absolute model source otherwise (e.g. if our file is remote and our
+    // base path is local, or if they don't have the same scheme or host).
+
+    if (!mBasePath.empty()) {
+        auto res {source(mBasePath)};
+
+        if (isSourceOfFile(res)) {
+            return res;
+        }
+    }
+
+    return source({});
 }
 
 void SedModel::Impl::serialise(xmlNodePtr pNode) const

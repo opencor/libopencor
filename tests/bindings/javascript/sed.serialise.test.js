@@ -244,6 +244,20 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(sedmlFile);
   });
 
+  test('Local CellML file with remote base path', () => {
+    // A model source relative to a remote base path cannot refer to a local model, so the "file" URL of the model is
+    // used instead.
+
+    const filePath = utils.resourcePath('cellml_2.cellml');
+    const file = new loc.File(filePath);
+
+    file.setContents(utils.fileContents(filePath));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise('https://example.com/'), cvodeExpectedSerialisation(`file://${filePath}`));
+  });
+
   test('Local CellML file with percent signs', () => {
     // A model source is a URI reference, so the percent signs in the file name of a local model must be percent-encoded
     // for the model source to refer to that model when the SED-ML file is loaded back.
@@ -457,15 +471,18 @@ test.describe('Sed serialise tests', () => {
     }
 
     // A null character is also percent-encoded, so that the model source doesn't get truncated (and refer to another
-    // file).
+    // file). It doesn't get decoded back, though, so a relative model source cannot refer to the model, hence the model
+    // source is a "file" URL.
 
     const nullFile = new loc.File(`${utils.resourcePath('model')}\0.cellml`);
 
     nullFile.setContents(cellmlContents);
 
+    const encodedNullFileUrl = `file://${utils.resourcePath('model%00.cellml')}`;
+
     assert.strictEqual(
       new loc.SedDocument(nullFile).serialise(utils.RESOURCE_LOCATION),
-      cvodeExpectedSerialisation('model%00.cellml')
+      cvodeExpectedSerialisation(encodedNullFileUrl)
     );
   });
 
@@ -567,6 +584,24 @@ test.describe('Sed serialise tests', () => {
       document.serialise(`${utils.REMOTE_BASE_PATH}/../..`),
       cvodeExpectedSerialisation('tests/res/cellml_2.cellml')
     );
+  });
+
+  test('Remote CellML file with other base path', () => {
+    // A model source relative to a base path with another scheme or host, or to a local base path, cannot refer to a
+    // remote model, so the URL of the model is used instead.
+
+    const file = new loc.File('https://example.com/cellml_2.cellml');
+
+    file.setContents(utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+
+    const document = new loc.SedDocument(file);
+
+    for (const basePath of ['http://example.com/', 'https://other.example.com/', utils.RESOURCE_LOCATION]) {
+      assert.strictEqual(
+        document.serialise(basePath),
+        cvodeExpectedSerialisation('https://example.com/cellml_2.cellml')
+      );
+    }
   });
 
   test('DAE model', () => {
@@ -1586,6 +1621,30 @@ test.describe('Sed serialise tests', () => {
     assert.strictEqual(
       document.serialise(utils.resourcePath('api')),
       roundTripSedmlWithModel('../cellml_2.cellml', '')
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with remote model source', () => {
+    // Check that a model source that still refers to a remote model, when resolved against the base path, is serialised
+    // as is and that it is otherwise serialised as the URL of the model (e.g. when it gets resolved to a local file).
+
+    const cellmlFile = new loc.File('https://example.com/cellml_2.cellml');
+
+    cellmlFile.setContents(utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+
+    const sedml = roundTripSedml(4);
+    const file = new loc.File('https://example.com/my_round_trip.sedml');
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise('https://example.com/'), sedml);
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      roundTripSedmlWithModel('https://example.com/cellml_2.cellml', '')
     );
 
     loc.FileManager.instance().unmanage(file);

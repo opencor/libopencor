@@ -275,6 +275,26 @@ def test_relative_local_cellml_file_in_directory_without_base_path():
     loc.FileManager.instance().unmanage(sedml_file)
 
 
+def test_local_cellml_file_with_remote_base_path():
+    # A model source relative to a remote base path cannot refer to a local model, so the "file" URL of the model is
+    # used instead.
+
+    file_path = utils.resource_path("cellml_2.cellml")
+    file = loc.File(file_path)
+    document = loc.SedDocument(file)
+
+    if platform.system() == "Windows":
+        assert document.serialise(
+            "https://example.com/"
+        ) == cvode_expected_serialisation(
+            "file:///" + utils.forward_slash_path(file_path)
+        )
+    else:
+        assert document.serialise(
+            "https://example.com/"
+        ) == cvode_expected_serialisation("file://" + file_path)
+
+
 def test_local_cellml_file_with_percent_signs():
     # A model source is a URI reference, so the percent signs in the file name of a local model must be percent-encoded
     # for the model source to refer to that model when the SED-ML file is loaded back.
@@ -551,15 +571,23 @@ def test_local_cellml_file_with_non_xml_character():
         loc.FileManager.instance().unmanage(sedml_file)
 
     # A null character is also percent-encoded, so that the model source doesn't get truncated (and refer to another
-    # file).
+    # file). It doesn't get decoded back, though, so a relative model source cannot refer to the model, hence the model
+    # source is a "file" URL.
 
     null_file = loc.File(utils.resource_path("model") + "\0.cellml", False)
 
     null_file.contents = cellml_contents
 
+    if platform.system() == "Windows":
+        encoded_null_file_url = "file:///" + utils.forward_slash_path(
+            utils.resource_path("model%00.cellml")
+        )
+    else:
+        encoded_null_file_url = "file://" + utils.resource_path("model%00.cellml")
+
     assert loc.SedDocument(null_file).serialise(
         utils.RESOURCE_LOCATION
-    ) == cvode_expected_serialisation("model%00.cellml")
+    ) == cvode_expected_serialisation(encoded_null_file_url)
 
 
 def test_remote_cellml_file_with_non_utf8_character():
@@ -659,6 +687,28 @@ def test_relative_remote_cellml_file_with_base_path():
     assert document.serialise(
         utils.REMOTE_BASE_PATH + "/../.."
     ) == cvode_expected_serialisation("tests/res/cellml_2.cellml")
+
+
+def test_remote_cellml_file_with_other_base_path():
+    # A model source relative to a base path with another scheme or host, or to a local base path, cannot refer to a
+    # remote model, so the URL of the model is used instead.
+
+    file = loc.File("https://example.com/cellml_2.cellml", False)
+
+    file.contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+
+    document = loc.SedDocument(file)
+
+    for base_path in [
+        "http://example.com/",
+        "https://other.example.com/",
+        utils.RESOURCE_LOCATION,
+    ]:
+        assert document.serialise(base_path) == cvode_expected_serialisation(
+            "https://example.com/cellml_2.cellml"
+        )
 
 
 def test_dae_model():
@@ -1597,6 +1647,31 @@ def test_round_trip_with_model_source():
     assert document.serialise(
         utils.resource_path("api")
     ) == round_trip_sedml_with_model("../cellml_2.cellml", "")
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_remote_model_source():
+    # Check that a model source that still refers to a remote model, when resolved against the base path, is serialised
+    # as is and that it is otherwise serialised as the URL of the model (e.g. when it gets resolved to a local file).
+
+    cellml_file = loc.File("https://example.com/cellml_2.cellml", False)
+
+    cellml_file.contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+
+    sedml = round_trip_sedml(4)
+    file = loc.File("https://example.com/my_round_trip.sedml", False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise("https://example.com/") == sedml
+    assert document.serialise(utils.RESOURCE_LOCATION) == round_trip_sedml_with_model(
+        "https://example.com/cellml_2.cellml", ""
+    )
 
     loc.FileManager.instance().unmanage(file)
 
