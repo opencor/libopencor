@@ -301,6 +301,43 @@ TEST(BasicOmexTest, omexFileWithDocument)
     libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
 }
 
+TEST(BasicOmexTest, omexFileWithImplicitSedmlMasterFileAndDocument)
+{
+    // Rebuild an OMEX file, which master file is not flagged as such in its manifest, but is its only SED-ML file,
+    // using a document that was created from it, but after having changed that document, and check that the master file
+    // of the rebuilt OMEX file is still that SED-ML file, which is the serialisation of that document, while the other
+    // child files and the original OMEX file are unchanged.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_sedml_file.omex"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+    GTEST_ASSERT_EQ(file->masterFile(), file->childFile(0));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto masterFileContents {file->masterFile()->contents()};
+
+    EXPECT_TRUE(document->addModel(libOpenCOR::SedModel::create(document, file->childFile(1))));
+
+    auto rebuiltFile {rebuiltOmexFile("api/sed/no_master_file_with_one_sedml_file.omex", omexFile->contents(document))};
+    auto serialisation {document->serialise()};
+
+    EXPECT_EQ(rebuiltFile->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(rebuiltFile->childFileNames(), file->childFileNames());
+    EXPECT_EQ(rebuiltFile->masterFile(), rebuiltFile->childFile(0));
+    EXPECT_EQ(rebuiltFile->childFile(0)->contents(), libOpenCOR::UnsignedChars(serialisation.begin(), serialisation.end()));
+    EXPECT_EQ(rebuiltFile->childFile(1)->contents(), file->childFile(1)->contents());
+    EXPECT_EQ(file->masterFile()->contents(), masterFileContents);
+
+    auto rebuiltDocument {libOpenCOR::SedDocument::create(rebuiltFile)};
+
+    EXPECT_FALSE(rebuiltDocument->hasIssues());
+    EXPECT_EQ(rebuiltDocument->modelCount(), 2);
+    EXPECT_EQ(rebuiltDocument->serialise(), serialisation);
+
+    libOpenCOR::FileManager::instance().unmanage(rebuiltFile);
+}
+
 namespace {
 
 void doTestOmexFileWithCellmlMasterFileAndDocument(const std::string &pFileName, const libOpenCOR::Strings &pFileNames,
