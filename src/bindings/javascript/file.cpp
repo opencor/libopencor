@@ -121,9 +121,11 @@ void fileApi()
     }); // clang-format on
 
     // FileManager API.
+    // Note: our file manager cannot be copied, so FileManager::instance() must return a reference to it rather than a
+    //       copy of it, which is what Embind does by default.
 
     emscripten::class_<libOpenCOR::FileManager>("FileManager")
-        .class_function("instance", &libOpenCOR::FileManager::instance)
+        .class_function("instance", &libOpenCOR::FileManager::instance, emscripten::return_value_policy::reference())
         .function("manage", &libOpenCOR::FileManager::manage)
         .function("unmanage", &libOpenCOR::FileManager::unmanage)
         .function("reset", &libOpenCOR::FileManager::reset)

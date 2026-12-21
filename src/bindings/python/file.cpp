@@ -72,10 +72,12 @@ void fileApi(nb::module_ &m)
         });
 
     // FileManager API.
+    // Note: our file manager cannot be copied, so FileManager::instance() must return a reference to it rather than a
+    //       copy of it, which is what nanobind does by default.
 
     nb::class_<libOpenCOR::FileManager> fileManager {m, "FileManager"};
 
-    fileManager.def_static("instance", &libOpenCOR::FileManager::instance, "Return the file manager instance.")
+    fileManager.def_static("instance", &libOpenCOR::FileManager::instance, "Return the file manager instance.", nb::rv_policy::reference)
         .def("manage", &libOpenCOR::FileManager::manage, "Manage the given file.", nb::arg("file"))
         .def("unmanage", &libOpenCOR::FileManager::unmanage, "Unmanage the given file.", nb::arg("file"))
         .def("reset", &libOpenCOR::FileManager::reset, "Reset the file manager.")
