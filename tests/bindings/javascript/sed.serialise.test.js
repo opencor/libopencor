@@ -1481,14 +1481,16 @@ test.describe('Sed serialise tests', () => {
   test('Round trip with legacy NLA solver', () => {
     // Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
     // nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
-    // it becomes empty.
+    // it becomes empty, and that the legacy NLA solver also gets removed if we don't have an NLA solver anymore.
 
     const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
     const LEGACY_NLA_SOLVER = `        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
           <solverProperty id="MaximumNumberOfIterations" value="123"/>
         </nlaSolver>
 `;
-    const OTHER_ANNOTATION = '        <test xmlns="https://opencor.ws/test">Some annotation.</test>\n';
+    const OTHER_ANNOTATION = `        <test xmlns="https://opencor.ws/test">Some annotation.</test>
+        <test xmlns="http://www.opencor.ws/">Some OpenCOR annotation.</test>
+`;
     const NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369;
 
     for (const otherAnnotation of ['', OTHER_ANNOTATION]) {
@@ -1503,17 +1505,23 @@ test.describe('Sed serialise tests', () => {
 
       assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
-      const kinsol = document.simulation(0).nlaSolver;
+      const simulation = document.simulation(0);
+      const kinsol = simulation.nlaSolver;
+      const annotation =
+        otherAnnotation === '' ? '' : '      <annotation>\n' + otherAnnotation + '      </annotation>\n';
 
       kinsol.maximumNumberOfIterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS;
 
       assert.strictEqual(
         document.serialise(utils.RESOURCE_LOCATION),
-        roundTripSedmlWithAlgorithm(
-          (otherAnnotation === '' ? '' : '      <annotation>\n' + otherAnnotation + '      </annotation>\n') +
-            ALGORITHM +
-            nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)
-        )
+        roundTripSedmlWithAlgorithm(annotation + ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS))
+      );
+
+      simulation.nlaSolver = null;
+
+      assert.strictEqual(
+        document.serialise(utils.RESOURCE_LOCATION),
+        roundTripSedmlWithAlgorithm(annotation + ALGORITHM)
       );
 
       loc.FileManager.instance().unmanage(file);

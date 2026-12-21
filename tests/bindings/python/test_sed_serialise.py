@@ -1489,16 +1489,16 @@ def test_round_trip_with_nla_algorithm():
 def test_round_trip_with_legacy_nla_solver():
     # Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
     # nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
-    # it becomes empty.
+    # it becomes empty, and that the legacy NLA solver also gets removed if we don't have an NLA solver anymore.
 
     ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
     LEGACY_NLA_SOLVER = """        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
           <solverProperty id="MaximumNumberOfIterations" value="123"/>
         </nlaSolver>
 """
-    OTHER_ANNOTATION = (
-        '        <test xmlns="https://opencor.ws/test">Some annotation.</test>\n'
-    )
+    OTHER_ANNOTATION = """        <test xmlns="https://opencor.ws/test">Some annotation.</test>
+        <test xmlns="http://www.opencor.ws/">Some OpenCOR annotation.</test>
+"""
     NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369
 
     for other_annotation in ["", OTHER_ANNOTATION]:
@@ -1517,21 +1517,27 @@ def test_round_trip_with_legacy_nla_solver():
 
         assert document.serialise(utils.RESOURCE_LOCATION) == sedml
 
-        kinsol = document.simulation(0).nla_solver
+        simulation = document.simulation(0)
+        kinsol = simulation.nla_solver
+        annotation = (
+            ""
+            if other_annotation == ""
+            else "      <annotation>\n" + other_annotation + "      </annotation>\n"
+        )
 
         kinsol.maximum_number_of_iterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS
 
         assert document.serialise(
             utils.RESOURCE_LOCATION
         ) == round_trip_sedml_with_algorithm(
-            (
-                ""
-                if other_annotation == ""
-                else "      <annotation>\n" + other_annotation + "      </annotation>\n"
-            )
-            + ALGORITHM
-            + nla_algorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)
+            annotation + ALGORITHM + nla_algorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)
         )
+
+        simulation.nla_solver = None
+
+        assert document.serialise(
+            utils.RESOURCE_LOCATION
+        ) == round_trip_sedml_with_algorithm(annotation + ALGORITHM)
 
         loc.FileManager.instance().unmanage(file)
 

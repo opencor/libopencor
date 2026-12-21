@@ -1293,7 +1293,7 @@ TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
 {
     // Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
     // nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
-    // it becomes empty.
+    // it becomes empty, and that the legacy NLA solver also gets removed if we don't have an NLA solver anymore.
 
     static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
 )"};
@@ -1302,6 +1302,7 @@ TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
         </nlaSolver>
 )"};
     static const std::string OTHER_ANNOTATION {R"(        <test xmlns="https://opencor.ws/test">Some annotation.</test>
+        <test xmlns="http://www.opencor.ws/">Some OpenCOR annotation.</test>
 )"};
     static const auto NEW_MAXIMUM_NUMBER_OF_ITERATIONS {369};
 
@@ -1315,15 +1316,19 @@ TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
 
         EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
 
-        auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(0)->nlaSolver())};
+        auto simulation {document->simulation(0)};
+        auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(simulation->nlaSolver())};
+        auto annotation {std::string(otherAnnotation).empty() ?
+                             std::string {} :
+                             "      <annotation>\n" + std::string(otherAnnotation) + "      </annotation>\n"};
 
         kinsol->setMaximumNumberOfIterations(NEW_MAXIMUM_NUMBER_OF_ITERATIONS);
 
-        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION),
-                  roundTripSedmlWithAlgorithm((std::string(otherAnnotation).empty() ?
-                                                   std::string {} :
-                                                   "      <annotation>\n" + std::string(otherAnnotation) + "      </annotation>\n")
-                                              + ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)));
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(annotation + ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)));
+
+        simulation->setNlaSolver(nullptr);
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(annotation + ALGORITHM));
 
         libOpenCOR::FileManager::instance().unmanage(file);
     }
