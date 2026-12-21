@@ -30,12 +30,11 @@ test.describe('Version tests', () => {
     const TEN_THOUSAND = 10000n;
     const HUNDRED = 100n;
     const TEN = 10n;
+    const VERSION_REGEX = /^(\d+)\.(\d{8})\.(\d+)$/;
 
     const versionString = fs
       .readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../VERSION.txt'), 'utf8')
       .split(/\r?\n/)[0];
-
-    const VERSION_REGEX = /^(\d+)\.(\d{8})\.(\d+)$/;
 
     const match = versionString.match(VERSION_REGEX);
 
