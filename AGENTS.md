@@ -5,6 +5,7 @@
 - Never commit or push anything. Instead, at the end of each step, provide a short commit message in a code block, based on what is actually uncommitted (check `git status` and `git diff`). It is one sentence, prefixed with the area (e.g. `File: ...`, `SED document: ...`, `JavaScript: ...`, `Python: ...`, `Tests: ...`).
 - Never edit `prebuilt` or generated code (`build`). In `extern` and `src/3rdparty`, only edit our own files (e.g. `CMakeLists.txt` and `README.md`), not upstream code, unless asked to (e.g. to upgrade a library).
 - When upgrading libcurl, also update Mozilla's list of trusted certificate authorities (see `src/3rdparty/cacert/README.md`).
+- When adding, upgrading, or removing a third-party library, also update `NOTICE.txt` (its licence and that of any code bundled in it, copied verbatim from its source code). If codespell complains about a licence, add the line to `.codespellexclude` rather than alter it.
 - Only change the version (`VERSION.txt`, i.e. `X.YYYYMMDD.Z`) with `./newversion`, never by hand.
 
 # Building and testing
