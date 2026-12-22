@@ -2106,6 +2106,161 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with unmodelled ids', () => {
+    // Check that the id of an element that we don't model (e.g. an ignored model, a task, a data generator, or an
+    // output) is not given to an added object, be it by us or by the user.
+
+    const MODEL_END = '    </model>\n';
+    const IGNORED_MODEL =
+      '    <model id="model1" language="urn:sedml:language:cellml" source="urn:miriam:biomodels.db:BIOMD0000000012"/>\n';
+    const NEW_MODEL = '    <model id="model2" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+    const TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n';
+    const OTHER_TASK = '    <task id="task1" modelReference="otherModel" simulationReference="simulation"/>\n';
+    const NEW_TASK = '    <task id="task2" modelReference="model2" simulationReference="simulation"/>\n';
+
+    let sedml = roundTripSedml(4).replaceAll(MODEL_END, MODEL_END + IGNORED_MODEL);
+
+    sedml = sedml.replaceAll(TASK, TASK + OTHER_TASK);
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const model = new loc.SedModel(document, document.model(0).file);
+    const task = new loc.SedTask(document, model, document.simulation(0));
+
+    assert.strictEqual(model.id, 'model2');
+    assert.strictEqual(task.id, 'task2');
+
+    for (const id of ['model1', 'task', 'task1', 'dataGenerator', 'variable', 'report', 'dataSet']) {
+      assert.strictEqual(model.isDuplicateId(id), true);
+      assert.throws(
+        () => {
+          model.id = id;
+        },
+        { name: 'RangeError', message: 'The id is already used.' }
+      );
+      assert.strictEqual(model.id, 'model2');
+    }
+
+    assert.strictEqual(document.addModel(model), true);
+    assert.strictEqual(document.addTask(task), true);
+
+    sedml = sedml.replaceAll(IGNORED_MODEL, IGNORED_MODEL + NEW_MODEL);
+    sedml = sedml.replaceAll(OTHER_TASK, OTHER_TASK + NEW_TASK);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with implicit task and unmodelled id', () => {
+    // Check that the task that we create when there is no task to populate it from is not given the id of a task that
+    // we don't model.
+
+    const TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n';
+    const OTHER_TASK = '    <task id="task1" modelReference="otherModel" simulationReference="simulation"/>\n';
+    const NEW_TASK = '    <task id="task2" modelReference="model"/>\n';
+
+    const sedml = roundTripSedml(4).replaceAll(TASK, OTHER_TASK);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const task = document.task(0);
+
+    assert.strictEqual(task.id, 'task2');
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    task.simulation = null;
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedml.replaceAll(OTHER_TASK, OTHER_TASK + NEW_TASK)
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with linked task id', () => {
+    // Check that the id of the task to which our task is linked can only be given to our task, even though our task has
+    // another id.
+
+    const sedml = roundTripSedml(4);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const task = document.task(0);
+    const otherTask = new loc.SedTask(document, document.model(0), document.simulation(0));
+
+    assert.strictEqual(task.id, 'task1');
+    assert.strictEqual(otherTask.isDuplicateId('task'), true);
+    assert.throws(
+      () => {
+        otherTask.id = 'task';
+      },
+      { name: 'RangeError', message: 'The id is already used.' }
+    );
+    assert.strictEqual(task.isDuplicateId('task'), false);
+
+    task.id = 'task';
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with duplicate ids', () => {
+    // Check that a duplicate id, which we couldn't use, cannot be given to another object for as long as it is
+    // serialised as is, i.e. until the object to which it belongs is given another id.
+
+    const MODEL_END = '    </model>\n';
+    const DUPLICATE_MODEL = '    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+    const SIMULATION_END = '    </uniformTimeCourse>\n';
+    const DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n';
+
+    let sedml = roundTripSedml(4).replaceAll(MODEL_END, MODEL_END + DUPLICATE_MODEL);
+
+    sedml = sedml.replaceAll(SIMULATION_END, SIMULATION_END + DUPLICATE_SIMULATION);
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const model = new loc.SedModel(document, document.model(0).file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    document.model(0).id = 'myModel';
+    document.simulation(0).id = 'mySimulation';
+
+    for (const id of ['model', 'simulation']) {
+      assert.strictEqual(model.isDuplicateId(id), true);
+      assert.throws(
+        () => {
+          model.id = id;
+        },
+        { name: 'RangeError', message: 'The id is already used.' }
+      );
+    }
+
+    document.model(1).id = 'otherModel';
+    document.simulation(1).id = 'otherSimulation';
+
+    for (const id of ['model', 'simulation']) {
+      assert.strictEqual(model.isDuplicateId(id), false);
+
+      model.id = id;
+    }
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('OMEX file with SED-ML master file', () => {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     // OMEX file, which is here in a folder of its own.

@@ -50,6 +50,11 @@ public:
     std::unordered_set<std::string> mIds;
     std::unordered_set<std::string> mImportedIds;
 
+    // Note: the ids of the elements of our SED-ML file, if any, that we don't model (e.g. data generators and outputs),
+    //       so that we don't give them to our objects since those elements are kept when we are serialised.
+
+    std::unordered_set<std::string> mUnmodelledIds;
+
     SedDataDescriptionPtrs mDataDescriptions;
     SedModelPtrs mModels;
     SedSimulationPtrs mSimulations;
@@ -65,6 +70,7 @@ public:
     SedSimulationPtrs mSedmlSimulations;
     SedAbstractTaskPtrs mSedmlTasks;
 
+    bool isSedmlFileId(const std::string &pId, const SedBase::Impl *pSedBase = nullptr) const;
     std::string uniqueId(const std::string &pPrefix);
     bool reserveId(SedBase::Impl *pSedBase);
     void releaseId(SedBase::Impl *pSedBase);
@@ -76,6 +82,7 @@ public:
 
     void serialise(xmlNodePtr pNode) const;
 
+    void keepTrackOfUnmodelledIds();
     void keepTrackOfSedmlObjects();
 
     std::string serialiseSedmlFile(const std::string &pBasePath) const;

@@ -36,15 +36,39 @@ limitations under the License.
 
 namespace libOpenCOR {
 
+bool SedDocument::Impl::isSedmlFileId(const std::string &pId, const SedBase::Impl *pSedBase) const
+{
+    // Determine whether the given id is used in our SED-ML file, if any, by something other than the given object, and
+    // would therefore still be used once we are serialised (see serialiseSedmlFile()), i.e. whether it is the id of an
+    // element that we don't model or the id of a libSEDML object to which one of our objects is linked and which id
+    // differs from that of our object (e.g. because it is a duplicate), but gets serialised as is since the id of our
+    // object hasn't changed.
+
+    if (mUnmodelledIds.contains(pId)) {
+        return true;
+    }
+
+    auto isUsedBy {[&pId, pSedBase](const auto &pObjects) {
+        return std::ranges::any_of(pObjects, [&pId, pSedBase](const auto &pObject) {
+            const auto *impl {pObject->pimpl()};
+
+            return (impl != pSedBase) && (impl->mSedmlObject != nullptr) && (impl->mId == impl->mSedmlId)
+                   && (impl->mSedmlObject->getId() == pId);
+        });
+    }};
+
+    return isUsedBy(mModels) || isUsedBy(mSimulations) || isUsedBy(mTasks);
+}
+
 std::string SedDocument::Impl::uniqueId(const std::string &pPrefix)
 {
-    // Return an id that is neither used by an object of this document nor the id of a model or simulation of the SED-ML
-    // file that is being imported, if any (see initialiseFromSedmlFile()).
+    // Return an id that is neither used by an object of this document nor in our SED-ML file, if any, nor the id of a
+    // model or simulation of the SED-ML file that is being imported, if any (see initialiseFromSedmlFile()).
 
     size_t counter {0};
     auto res {pPrefix + std::format("{}", ++counter)};
 
-    while (mIds.contains(res) || mImportedIds.contains(res)) {
+    while (mIds.contains(res) || mImportedIds.contains(res) || isSedmlFileId(res)) {
         res = pPrefix + std::format("{}", ++counter);
     }
 
@@ -144,9 +168,47 @@ void SedDocument::Impl::initialiseFromSedmlFile(const SedDocumentPtr &pOwner, co
 
     mSedmlFile = sedmlFile;
 
+    keepTrackOfUnmodelledIds();
     keepTrackOfSedmlObjects();
 
     addIssues(sedmlFile, "SED-ML file");
+}
+
+void SedDocument::Impl::keepTrackOfUnmodelledIds()
+{
+    // Keep track of the ids of the elements of our SED-ML file that we don't model, i.e. those to which none of our
+    // models, simulations, and tasks is linked.
+
+    std::unordered_set<const libsedml::SedBase *> modelledElements;
+    auto addModelledElements {[&modelledElements](const auto &pObjects) {
+        for (const auto &object : pObjects) {
+            modelledElements.insert(object->pimpl()->mSedmlObject);
+        }
+    }};
+
+    addModelledElements(mModels);
+    addModelledElements(mSimulations);
+    addModelledElements(mTasks);
+
+    for (const auto *element : mSedmlFile->elements()) {
+        if (!modelledElements.contains(element)) {
+            mUnmodelledIds.insert(element->getId());
+        }
+    }
+
+    // Our task is not populated from a task of our SED-ML file (see SedmlFile::Impl::populateDocument()), so make sure
+    // that the id that we gave it is not that of an element that we don't model (e.g. a repeated task).
+
+    for (const auto &task : mTasks) {
+        auto *taskImpl {task->pimpl()};
+
+        if (mUnmodelledIds.contains(taskImpl->mId)) {
+            releaseId(taskImpl);
+
+            taskImpl->mId = uniqueId("task");
+            taskImpl->mHasReservedId = true;
+        }
+    }
 }
 
 void SedDocument::Impl::keepTrackOfSedmlObjects()

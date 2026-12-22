@@ -733,6 +733,22 @@ Strings SedmlFile::Impl::ids() const
     return res;
 }
 
+std::vector<const libsedml::SedBase *> SedmlFile::Impl::elements() const
+{
+    // Return all the elements of our libSEDML document.
+
+    std::vector<const libsedml::SedBase *> res;
+    std::unique_ptr<List> elements {mDocument->getAllElements()};
+
+    res.reserve(elements->getSize());
+
+    for (unsigned int i {0}; i < elements->getSize(); ++i) {
+        res.push_back(static_cast<const libsedml::SedBase *>(elements->get(i)));
+    }
+
+    return res;
+}
+
 Strings SedmlFile::Impl::modelSources() const
 {
     // Return the file name or URL of the model sources, except those with an unsupported scheme since they cannot be
@@ -908,6 +924,11 @@ void SedmlFile::populateDocument(const SedDocumentPtr &pDocument)
 Strings SedmlFile::ids() const
 {
     return pimpl()->ids();
+}
+
+std::vector<const libsedml::SedBase *> SedmlFile::elements() const
+{
+    return pimpl()->elements();
 }
 
 Strings SedmlFile::unresolvedReferences() const

@@ -2126,6 +2126,157 @@ def test_round_trip_with_several_tasks():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_unmodelled_ids():
+    # Check that the id of an element that we don't model (e.g. an ignored model, a task, a data generator, or an
+    # output) is not given to an added object, be it by us or by the user.
+
+    MODEL_END = "    </model>\n"
+    IGNORED_MODEL = '    <model id="model1" language="urn:sedml:language:cellml" source="urn:miriam:biomodels.db:BIOMD0000000012"/>\n'
+    NEW_MODEL = '    <model id="model2" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n'
+    OTHER_TASK = '    <task id="task1" modelReference="otherModel" simulationReference="simulation"/>\n'
+    NEW_TASK = '    <task id="task2" modelReference="model2" simulationReference="simulation"/>\n'
+
+    sedml = round_trip_sedml(4).replace(MODEL_END, MODEL_END + IGNORED_MODEL)
+
+    sedml = sedml.replace(TASK, TASK + OTHER_TASK)
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    model = loc.SedModel(document, document.model(0).file)
+    task = loc.SedTask(document, model, document.simulation(0))
+
+    assert model.id == "model2"
+    assert task.id == "task2"
+
+    for id in [
+        "model1",
+        "task",
+        "task1",
+        "dataGenerator",
+        "variable",
+        "report",
+        "dataSet",
+    ]:
+        assert model.is_duplicate_id(id)
+
+        with pytest.raises(ValueError, match=r"^The id is already used\.$"):
+            model.id = id
+
+        assert model.id == "model2"
+
+    assert document.add_model(model)
+    assert document.add_task(task)
+
+    sedml = sedml.replace(IGNORED_MODEL, IGNORED_MODEL + NEW_MODEL)
+    sedml = sedml.replace(OTHER_TASK, OTHER_TASK + NEW_TASK)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_implicit_task_and_unmodelled_id():
+    # Check that the task that we create when there is no task to populate it from is not given the id of a task that we
+    # don't model.
+
+    TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n'
+    OTHER_TASK = '    <task id="task1" modelReference="otherModel" simulationReference="simulation"/>\n'
+    NEW_TASK = '    <task id="task2" modelReference="model"/>\n'
+
+    sedml = round_trip_sedml(4).replace(TASK, OTHER_TASK)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    task = document.task(0)
+
+    assert task.id == "task2"
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    task.simulation = None
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(
+        OTHER_TASK, OTHER_TASK + NEW_TASK
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_linked_task_id():
+    # Check that the id of the task to which our task is linked can only be given to our task, even though our task has
+    # another id.
+
+    sedml = round_trip_sedml(4)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    task = document.task(0)
+    other_task = loc.SedTask(document, document.model(0), document.simulation(0))
+
+    assert task.id == "task1"
+    assert other_task.is_duplicate_id("task")
+
+    with pytest.raises(ValueError, match=r"^The id is already used\.$"):
+        other_task.id = "task"
+
+    assert not task.is_duplicate_id("task")
+
+    task.id = "task"
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_duplicate_ids():
+    # Check that a duplicate id, which we couldn't use, cannot be given to another object for as long as it is
+    # serialised as is, i.e. until the object to which it belongs is given another id.
+
+    MODEL_END = "    </model>\n"
+    DUPLICATE_MODEL = '    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    SIMULATION_END = "    </uniformTimeCourse>\n"
+    DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n'
+
+    sedml = round_trip_sedml(4).replace(MODEL_END, MODEL_END + DUPLICATE_MODEL)
+
+    sedml = sedml.replace(SIMULATION_END, SIMULATION_END + DUPLICATE_SIMULATION)
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    model = loc.SedModel(document, document.model(0).file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    document.model(0).id = "myModel"
+    document.simulation(0).id = "mySimulation"
+
+    for id in ["model", "simulation"]:
+        assert model.is_duplicate_id(id)
+
+        with pytest.raises(ValueError, match=r"^The id is already used\.$"):
+            model.id = id
+
+    document.model(1).id = "otherModel"
+    document.simulation(1).id = "otherSimulation"
+
+    for id in ["model", "simulation"]:
+        assert not model.is_duplicate_id(id)
+
+        model.id = id
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_omex_file_with_sedml_master_file():
     # Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     # OMEX file, which is here in a folder of its own.

@@ -49,13 +49,17 @@ SedBase::Impl::~Impl()
 
 bool SedBase::Impl::isDuplicateId(const std::string &pId) const
 {
-    // Check whether the given id is used by another object of our document, if we still have one. Our own id is not a
-    // duplicate unless it is not reserved in our document (i.e. we have been removed from it) and another object has
-    // since been given it.
+    // Check whether the given id is used by another object of our document, if we still have one, or by something else
+    // in the SED-ML file from which our document was created, if any. Our own id is not a duplicate unless it is not
+    // reserved in our document (i.e. we have been removed from it) and another object has since been given it.
 
     auto document {mDocument.lock()};
 
-    return (document != nullptr) && document->pimpl()->mIds.contains(pId) && ((pId != mId) || !mHasReservedId);
+    if ((document == nullptr) || ((pId == mId) && mHasReservedId)) {
+        return false;
+    }
+
+    return document->pimpl()->mIds.contains(pId) || document->pimpl()->isSedmlFileId(pId, this);
 }
 
 const std::string &SedBase::Impl::id() const

@@ -52,6 +52,7 @@ public:
     void populateDocument(const SedDocumentPtr &pDocument);
 
     Strings ids() const;
+    std::vector<const libsedml::SedBase *> elements() const;
 
     Strings modelSources() const;
 
