@@ -150,6 +150,48 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.childFileCount, 3);
   });
 
+  test('Set child file contents with unusable location', () => {
+    // A child file cannot be added using the location of a directory or a location that is not normalised, but such a
+    // location can be used to set the contents of an existing child file, as long as it is not that of a directory.
+
+    const file = new loc.File(utils.resourcePath('cellml_2.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    for (const fileName of [
+      'new/',
+      'new%2F',
+      'new/.',
+      'a/../b.txt',
+      'a/%2E%2E/b.txt',
+      'a/./b.txt',
+      '././b.txt',
+      'a//b.txt',
+      '//b.txt'
+    ]) {
+      assert.strictEqual(file.setChildFileContents(fileName, someContents), null);
+    }
+
+    assert.strictEqual(file.setChildFileContents('cellml_2.cellml/', someContents), null);
+    assert.strictEqual(file.childFileCount, 2);
+
+    assert.strictEqual(
+      file
+        .setChildFileContents('a/../cellml_2.cellml', someContents)
+        .isAliasOf(file.childFileFromFileName('cellml_2.cellml')),
+      true
+    );
+    assert.strictEqual(file.childFileCount, 2);
+
+    for (const fileName of ['a.txt', './b.txt', '/c.txt', 'd/e%20f.txt', '..g.txt']) {
+      assert.notStrictEqual(file.setChildFileContents(fileName, someContents), null);
+    }
+
+    assert.strictEqual(file.childFileCount, 7);
+  });
+
   test('Set child file contents of imported file', () => {
     // Setting the contents of a child file that is imported, be it directly or indirectly, by some other child files
     // results in those other child files using its new contents.

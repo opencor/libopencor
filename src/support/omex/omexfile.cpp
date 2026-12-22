@@ -117,6 +117,24 @@ std::string zipEntryFileName(const std::string &pName)
     return pathToString(stringToPath(pName).relative_path().lexically_normal());
 }
 
+bool isNormalisedFileLocation(const std::string &pLocation)
+{
+    // Determine whether the given location is that of a file, rather than of a directory (e.g. "folder/"), and is
+    // normalised, i.e. whether it has no "." segment, ".." segment, or empty segment (e.g. "folder/../file.txt"),
+    // except for a leading "./" or "/", which libCOMBINE removes when naming a ZIP entry.
+    // Note: the location is a URI reference, so it must be percent-decoded (e.g. "folder/%2E%2E/file.txt").
+
+    auto location {decodeUrl(pLocation)};
+
+    if (location.starts_with("./")) {
+        location.erase(0, 2);
+    } else if (location.starts_with('/')) {
+        location.erase(0, 1);
+    }
+
+    return !location.ends_with('/') && (location == zipEntryFileName(location));
+}
+
 std::unique_ptr<zipper::Unzipper> createUnzipper(UnsignedChars &pContents)
 {
     // Create an unzipper for the given contents, if they are those of a ZIP file.
@@ -966,6 +984,15 @@ FilePtr OmexFile::Impl::setFileContents(const std::string &pFileName, const Unsi
     }
 
     if (res == nullptr) {
+        // Make sure that the location is that of a file and that it is normalised since it is used to name the entry of
+        // the file when rebuilding our OMEX file. Otherwise, the file might be lost when that OMEX file is extracted
+        // using another tool.
+        // Note: this doesn't matter for a file that we already have since we don't use the given location for it.
+
+        if (!isNormalisedFileLocation(pFileName)) {
+            return res;
+        }
+
         res = File::create(fileNameOrUrl);
 
         mFiles.push_back(res);

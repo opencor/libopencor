@@ -122,6 +122,31 @@ TEST(ChildFileTest, setChildFileContents)
     EXPECT_EQ(file->childFileCount(), 3U);
 }
 
+TEST(ChildFileTest, setChildFileContentsWithUnusableLocation)
+{
+    // A child file cannot be added using the location of a directory or a location that is not normalised, but such a
+    // location can be used to set the contents of an existing child file, as long as it is not that of a directory.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    for (const auto &fileName : {"new/", "new%2F", "new/.", "a/../b.txt", "a/%2E%2E/b.txt", "a/./b.txt", "././b.txt", "a//b.txt", "//b.txt"}) {
+        EXPECT_EQ(file->setChildFileContents(fileName, someContents), nullptr);
+    }
+
+    EXPECT_EQ(file->setChildFileContents("cellml_2.cellml/", someContents), nullptr);
+    EXPECT_EQ(file->childFileCount(), 2U);
+
+    EXPECT_EQ(file->setChildFileContents("a/../cellml_2.cellml", someContents), file->childFile("cellml_2.cellml"));
+    EXPECT_EQ(file->childFileCount(), 2U);
+
+    for (const auto &fileName : {"a.txt", "./b.txt", "/c.txt", "d/e%20f.txt", "..g.txt"}) {
+        EXPECT_NE(file->setChildFileContents(fileName, someContents), nullptr);
+    }
+
+    EXPECT_EQ(file->childFileCount(), 7U);
+}
+
 TEST(ChildFileTest, setChildFileContentsOfImportedFile)
 {
     // Setting the contents of a child file that is imported, be it directly or indirectly, by some other child files

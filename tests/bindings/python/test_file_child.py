@@ -130,6 +130,40 @@ def test_set_child_file_contents():
     assert file.child_file_count == 3
 
 
+def test_set_child_file_contents_with_unusable_location():
+    # A child file cannot be added using the location of a directory or a location that is not normalised, but such a
+    # location can be used to set the contents of an existing child file, as long as it is not that of a directory.
+
+    file = loc.File(utils.resource_path("cellml_2.omex"))
+    some_contents = utils.text_to_list("Some contents.")
+
+    for file_name in [
+        "new/",
+        "new%2F",
+        "new/.",
+        "a/../b.txt",
+        "a/%2E%2E/b.txt",
+        "a/./b.txt",
+        "././b.txt",
+        "a//b.txt",
+        "//b.txt",
+    ]:
+        assert file.set_child_file_contents(file_name, some_contents) is None
+
+    assert file.set_child_file_contents("cellml_2.cellml/", some_contents) is None
+    assert file.child_file_count == 2
+
+    assert file.set_child_file_contents(
+        "a/../cellml_2.cellml", some_contents
+    ) == file.child_file("cellml_2.cellml")
+    assert file.child_file_count == 2
+
+    for file_name in ["a.txt", "./b.txt", "/c.txt", "d/e%20f.txt", "..g.txt"]:
+        assert file.set_child_file_contents(file_name, some_contents) is not None
+
+    assert file.child_file_count == 7
+
+
 def test_set_child_file_contents_of_imported_file():
     # Setting the contents of a child file that is imported, be it directly or indirectly, by some other child files
     # results in those other child files using its new contents.
