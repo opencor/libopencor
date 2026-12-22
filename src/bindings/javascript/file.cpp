@@ -121,11 +121,18 @@ void fileApi()
     }); // clang-format on
 
     // FileManager API.
-    // Note: our file manager cannot be copied, so FileManager::instance() must return a reference to it rather than a
-    //       copy of it, which is what Embind does by default.
+    // Note #1: our file manager is a static object, so it must never be deleted. However, any JavaScript object can be
+    //          deleted (using its delete() method), in which case Embind deletes the C++ object to which it refers,
+    //          even if it was returned by reference. So, we return a smart pointer that doesn't own our file manager,
+    //          which means that only that smart pointer gets deleted.
+    // Note #2: a smart pointer may be null, hence we use emscripten::nonnull to let TypeScript know that ours never is.
 
     emscripten::class_<libOpenCOR::FileManager>("FileManager")
-        .class_function("instance", &libOpenCOR::FileManager::instance, emscripten::return_value_policy::reference())
+        .smart_ptr<std::shared_ptr<libOpenCOR::FileManager>>("FileManager")
+        // clang-format off
+        .class_function("instance", emscripten::optional_override([]() {
+            return std::shared_ptr<libOpenCOR::FileManager> {&libOpenCOR::FileManager::instance(), [](libOpenCOR::FileManager *) {}};
+        }), emscripten::nonnull<emscripten::ret_val>()) // clang-format on
         .function("manage", &libOpenCOR::FileManager::manage)
         .function("unmanage", &libOpenCOR::FileManager::unmanage)
         .function("reset", &libOpenCOR::FileManager::reset)

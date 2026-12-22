@@ -561,4 +561,24 @@ test.describe('File basic tests', () => {
     assert.strictEqual(fileManager.fileFromFileNameOrUrl(utils.REMOTE_FILE), null);
     assert.strictEqual(fileManager.fileFromFileNameOrUrl(utils.resourcePath('unknown_file.txt')), null);
   });
+
+  test('Deleted file manager', () => {
+    // Deleting a file manager object only deletes that object, i.e. neither the file manager itself nor another object
+    // that refers to it.
+    // Note: this has no C++ or Python equivalent since a file manager cannot be deleted in C++ or Python.
+
+    const file = new loc.File(utils.resourcePath('file.txt'));
+    const fileManager = loc.FileManager.instance();
+    const deletedFileManager = loc.FileManager.instance();
+
+    deletedFileManager.delete();
+
+    assert.strictEqual(deletedFileManager.isDeleted(), true);
+    assert.throws(() => deletedFileManager.fileCount, { name: 'BindingError' });
+    assert.strictEqual(fileManager.isDeleted(), false);
+    assert.strictEqual(fileManager.fileCount, 1);
+    assert.strictEqual(fileManager.file(0).isAliasOf(file), true);
+    assert.strictEqual(loc.FileManager.instance().isAliasOf(fileManager), true);
+    assert.strictEqual(loc.FileManager.instance().fileCount, 1);
+  });
 });
