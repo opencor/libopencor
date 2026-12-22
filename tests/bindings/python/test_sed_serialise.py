@@ -2819,6 +2819,92 @@ def test_round_trip_with_task_referencing_duplicate_ids():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_reordered_duplicate_ids():
+    # Check that the existing references to a duplicate id still refer to the same object, i.e. the first one that has
+    # that id, once the objects have been reordered or that first object has been removed.
+
+    MODEL = """    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+"""
+    DUPLICATE_MODEL = '    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    RENAMED_DUPLICATE_MODEL = '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    SIMULATION = """    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+"""
+    DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n'
+    RENAMED_DUPLICATE_SIMULATION = '    <steadyState id="simulation1"/>\n'
+
+    original_sedml = round_trip_sedml(4).replace(MODEL, MODEL + DUPLICATE_MODEL)
+
+    original_sedml = original_sedml.replace(
+        SIMULATION, SIMULATION + DUPLICATE_SIMULATION
+    )
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(original_sedml)
+
+    document = loc.SedDocument(file)
+    model = document.model(0)
+    simulation = document.simulation(0)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == original_sedml
+
+    assert document.remove_model(model)
+    assert document.add_model(model)
+    assert document.remove_simulation(simulation)
+    assert document.add_simulation(simulation)
+
+    sedml = original_sedml.replace(
+        MODEL + DUPLICATE_MODEL, RENAMED_DUPLICATE_MODEL + MODEL
+    )
+
+    sedml = sedml.replace(
+        SIMULATION + DUPLICATE_SIMULATION, RENAMED_DUPLICATE_SIMULATION + SIMULATION
+    )
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    assert document.remove_model(model)
+    assert document.remove_simulation(simulation)
+
+    sedml = sedml.replace(MODEL, "")
+    sedml = sedml.replace(SIMULATION, "")
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+    # Check that this is also the case when the duplicate id is not a valid SED-ML identifier, in which case it is the
+    # first object that is given a unique id.
+
+    original_sedml = original_sedml.replace('"model"', '"my model"')
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(original_sedml)
+
+    document = loc.SedDocument(file)
+    model = document.model(0)
+
+    assert document.remove_model(model)
+    assert document.add_model(model)
+
+    sedml = original_sedml.replace(
+        (MODEL + DUPLICATE_MODEL).replace('"model"', '"my model"'),
+        DUPLICATE_MODEL.replace('"model"', '"my model"')
+        + MODEL.replace('"model"', '"model1"'),
+    )
+    sedml = sedml.replace('modelReference="my model"', 'modelReference="model1"')
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_omex_file_with_sedml_master_file():
     # Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     # OMEX file, which is here in a folder of its own.

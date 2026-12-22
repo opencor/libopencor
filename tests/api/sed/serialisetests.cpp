@@ -2567,6 +2567,88 @@ TEST(SerialiseSedTest, roundTripWithTaskReferencingDuplicateIds)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithReorderedDuplicateIds)
+{
+    // Check that the existing references to a duplicate id still refer to the same object, i.e. the first one that has
+    // that id, once the objects have been reordered or that first object has been removed.
+
+    static const std::string MODEL {R"(    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+)"};
+    static const std::string DUPLICATE_MODEL {R"(    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+)"};
+    static const std::string RENAMED_DUPLICATE_MODEL {R"(    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+)"};
+    static const std::string SIMULATION {R"(    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+)"};
+    static const std::string DUPLICATE_SIMULATION {R"(    <steadyState id="simulation"/>
+)"};
+    static const std::string RENAMED_DUPLICATE_SIMULATION {R"(    <steadyState id="simulation1"/>
+)"};
+
+    auto originalSedml {replaceAll(roundTripSedml(4), MODEL, MODEL + DUPLICATE_MODEL)};
+
+    originalSedml = replaceAll(originalSedml, SIMULATION, SIMULATION + DUPLICATE_SIMULATION);
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(originalSedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto model {document->model(0)};
+    auto simulation {document->simulation(0)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), originalSedml);
+
+    EXPECT_TRUE(document->removeModel(model));
+    EXPECT_TRUE(document->addModel(model));
+    EXPECT_TRUE(document->removeSimulation(simulation));
+    EXPECT_TRUE(document->addSimulation(simulation));
+
+    auto sedml {replaceAll(originalSedml, MODEL + DUPLICATE_MODEL, RENAMED_DUPLICATE_MODEL + MODEL)};
+
+    sedml = replaceAll(sedml, SIMULATION + DUPLICATE_SIMULATION, RENAMED_DUPLICATE_SIMULATION + SIMULATION);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->removeModel(model));
+    EXPECT_TRUE(document->removeSimulation(simulation));
+
+    sedml = replaceAll(sedml, MODEL, {});
+    sedml = replaceAll(sedml, SIMULATION, {});
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+
+    // Check that this is also the case when the duplicate id is not a valid SED-ML identifier, in which case it is the
+    // first object that is given a unique id.
+
+    originalSedml = replaceAll(originalSedml, R"("model")", R"("my model")");
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false);
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(originalSedml.c_str()));
+
+    document = libOpenCOR::SedDocument::create(file);
+    model = document->model(0);
+
+    EXPECT_TRUE(document->removeModel(model));
+    EXPECT_TRUE(document->addModel(model));
+
+    sedml = replaceAll(originalSedml, replaceAll(MODEL + DUPLICATE_MODEL, R"("model")", R"("my model")"),
+                       replaceAll(DUPLICATE_MODEL, R"("model")", R"("my model")") + replaceAll(MODEL, R"("model")", R"("model1")"));
+    sedml = replaceAll(sedml, R"(modelReference="my model")", R"(modelReference="model1")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, omexFileWithSedmlMasterFile)
 {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that

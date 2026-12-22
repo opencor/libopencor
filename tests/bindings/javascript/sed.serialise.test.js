@@ -2773,6 +2773,86 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with reordered duplicate ids', () => {
+    // Check that the existing references to a duplicate id still refer to the same object, i.e. the first one that has
+    // that id, once the objects have been reordered or that first object has been removed.
+
+    const MODEL = `    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+`;
+    const DUPLICATE_MODEL = '    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+    const RENAMED_DUPLICATE_MODEL =
+      '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+    const SIMULATION = `    <uniformTimeCourse id="simulation" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+    </uniformTimeCourse>
+`;
+    const DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n';
+    const RENAMED_DUPLICATE_SIMULATION = '    <steadyState id="simulation1"/>\n';
+
+    let originalSedml = roundTripSedml(4).replaceAll(MODEL, MODEL + DUPLICATE_MODEL);
+
+    originalSedml = originalSedml.replaceAll(SIMULATION, SIMULATION + DUPLICATE_SIMULATION);
+
+    let file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(originalSedml));
+
+    let document = new loc.SedDocument(file);
+    let model = document.model(0);
+    const simulation = document.simulation(0);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), originalSedml);
+
+    assert.strictEqual(document.removeModel(model), true);
+    assert.strictEqual(document.addModel(model), true);
+    assert.strictEqual(document.removeSimulation(simulation), true);
+    assert.strictEqual(document.addSimulation(simulation), true);
+
+    let sedml = originalSedml.replaceAll(MODEL + DUPLICATE_MODEL, RENAMED_DUPLICATE_MODEL + MODEL);
+
+    sedml = sedml.replaceAll(SIMULATION + DUPLICATE_SIMULATION, RENAMED_DUPLICATE_SIMULATION + SIMULATION);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    assert.strictEqual(document.removeModel(model), true);
+    assert.strictEqual(document.removeSimulation(simulation), true);
+
+    sedml = sedml.replaceAll(MODEL, '');
+    sedml = sedml.replaceAll(SIMULATION, '');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+
+    // Check that this is also the case when the duplicate id is not a valid SED-ML identifier, in which case it is the
+    // first object that is given a unique id.
+
+    originalSedml = originalSedml.replaceAll('"model"', '"my model"');
+    file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(originalSedml));
+
+    document = new loc.SedDocument(file);
+    model = document.model(0);
+
+    assert.strictEqual(document.removeModel(model), true);
+    assert.strictEqual(document.addModel(model), true);
+
+    sedml = originalSedml.replaceAll(
+      (MODEL + DUPLICATE_MODEL).replaceAll('"model"', '"my model"'),
+      DUPLICATE_MODEL.replaceAll('"model"', '"my model"') + MODEL.replaceAll('"model"', '"model1"')
+    );
+    sedml = sedml.replaceAll('modelReference="my model"', 'modelReference="model1"');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('OMEX file with SED-ML master file', () => {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     // OMEX file, which is here in a folder of its own.

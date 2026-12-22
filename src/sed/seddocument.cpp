@@ -540,6 +540,33 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         }
     }
 
+    // Do the same for the models and simulations that have a duplicate id if the first libSEDML object that has that id
+    // is not going to be the first one anymore, be it because our objects have been reordered or because some of them
+    // have been removed, since the existing references to that id would otherwise refer to another object.
+
+    auto addReorderedIds {[&linkedSedmlObject, &addReferenceableIds](const auto &pObjects, const auto &pSedmlObjects) {
+        for (const auto &object : pSedmlObjects) {
+            auto *sedmlObject {linkedSedmlObject(object->pimpl())};
+
+            if (!isReferencedSedmlObject(sedmlObject)) {
+                continue;
+            }
+
+            auto firstObject {std::ranges::find_if(pObjects, [&linkedSedmlObject, sedmlObject](const auto &pObject) {
+                const auto *otherSedmlObject {linkedSedmlObject(pObject->pimpl())};
+
+                return (otherSedmlObject != nullptr) && (otherSedmlObject->getId() == sedmlObject->getId());
+            })};
+
+            if ((firstObject != pObjects.end()) && (*firstObject != object)) {
+                addReferenceableIds(object, pSedmlObjects);
+            }
+        }
+    }};
+
+    addReorderedIds(mModels, mSedmlModels);
+    addReorderedIds(mSimulations, mSedmlSimulations);
+
     renameSedmlIds(document.get(), referenceableIds);
 
     // Update or add the libSEDML models and simulations for our models and simulations, keeping track of the libSEDML
