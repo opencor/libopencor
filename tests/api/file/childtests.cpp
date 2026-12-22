@@ -533,6 +533,51 @@ TEST(ChildFileTest, omexContentsWithInvalidZipFile)
     EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml"}));
 }
 
+TEST(ChildFileTest, omexContentsWithNestedOmexFiles)
+{
+    // The changes made to the child files of a nested OMEX file, whatever its level, are part of the rebuilt OMEX file,
+    // while a nested OMEX file that has not changed is kept as is.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+
+    file->setChildFileContents("nested.omex", file->contents());
+    file->setChildFileContents("nested.omex", file->omexContents());
+
+    auto nestedFile {file->childFile("nested.omex")};
+    auto innerNestedFile {nestedFile->childFile("nested.omex")};
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFile("nested.omex")->contents(), nestedFile->contents());
+
+    // Directly set the contents of an existing child file.
+
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    innerNestedFile->childFile("cellml_2.cellml")->setContents(someContents);
+
+    omexFile->setContents(file->omexContents());
+
+    auto rebuiltNestedFile {omexFile->childFile("nested.omex")};
+    auto rebuiltInnerNestedFile {rebuiltNestedFile->childFile("nested.omex")};
+
+    EXPECT_EQ(rebuiltNestedFile->childFile("cellml_2.cellml")->contents(), nestedFile->childFile("cellml_2.cellml")->contents());
+    EXPECT_EQ(rebuiltInnerNestedFile->childFile("cellml_2.cellml")->contents(), someContents);
+    EXPECT_EQ(rebuiltInnerNestedFile->childFile("file.txt"), nullptr);
+
+    // Add a new child file.
+
+    innerNestedFile->setChildFileContents("file.txt", someContents);
+
+    omexFile->setContents(file->omexContents());
+
+    rebuiltInnerNestedFile = omexFile->childFile("nested.omex")->childFile("nested.omex");
+
+    EXPECT_EQ(rebuiltInnerNestedFile->childFile("cellml_2.cellml")->contents(), someContents);
+    EXPECT_EQ(rebuiltInnerNestedFile->childFile("file.txt")->contents(), someContents);
+}
+
 TEST(ChildFileTest, omexContentsWithNewCellmlAndSedmlFiles)
 {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation

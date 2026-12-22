@@ -37,10 +37,12 @@ public:
     std::unordered_map<std::string, size_t> mIgnoredFileNameIndexes;
     bool mHasUnreadableManifest {false};
 
-    // Note: the format, as specified in the manifest, of the files with which our OMEX file was loaded, and the master
-    //       file that it had then, if any. The files that were added since then come after those original files.
+    // Note: the format, as specified in the manifest, and the version of the contents of the files with which our OMEX
+    //       file was loaded, and the master file that it had then, if any. The files that were added since then come
+    //       after those original files.
 
     Strings mOriginalFileFormats;
+    std::vector<size_t> mOriginalFileContentsVersions;
     FilePtr mOriginalMasterFile;
     bool mHasFlaggedMasterFile {false};
 
@@ -59,6 +61,7 @@ public:
     void updateMasterFile() const;
     std::string newSedmlFileName(const std::string &pCellmlFileName) const;
 
+    bool hasModifiedFiles() const;
     UnsignedChars contents(const SedDocumentPtr &pDocument) const;
 
     const FilePtr &masterFile() const;

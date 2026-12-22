@@ -631,6 +631,55 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml']);
   });
 
+  test('OMEX contents with nested OMEX files', () => {
+    // The changes made to the child files of a nested OMEX file, whatever its level, are part of the rebuilt OMEX file,
+    // while a nested OMEX file that has not changed is kept as is.
+
+    const file = new loc.File(utils.resourcePath('cellml_2.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    file.setChildFileContents('nested.omex', file.contents());
+    file.setChildFileContents('nested.omex', file.omexContents());
+
+    const nestedFile = file.childFileFromFileName('nested.omex');
+    const innerNestedFile = nestedFile.childFileFromFileName('nested.omex');
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual(omexFile.childFileFromFileName('nested.omex').contents(), nestedFile.contents());
+
+    // Directly set the contents of an existing child file.
+
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    innerNestedFile.childFileFromFileName('cellml_2.cellml').setContents(someContents);
+
+    omexFile.setContents(file.omexContents());
+
+    const rebuiltNestedFile = omexFile.childFileFromFileName('nested.omex');
+    let rebuiltInnerNestedFile = rebuiltNestedFile.childFileFromFileName('nested.omex');
+
+    assert.deepStrictEqual(
+      rebuiltNestedFile.childFileFromFileName('cellml_2.cellml').contents(),
+      nestedFile.childFileFromFileName('cellml_2.cellml').contents()
+    );
+    assert.deepStrictEqual(rebuiltInnerNestedFile.childFileFromFileName('cellml_2.cellml').contents(), someContents);
+    assert.strictEqual(rebuiltInnerNestedFile.childFileFromFileName('file.txt'), null);
+
+    // Add a new child file.
+
+    innerNestedFile.setChildFileContents('file.txt', someContents);
+
+    omexFile.setContents(file.omexContents());
+
+    rebuiltInnerNestedFile = omexFile.childFileFromFileName('nested.omex').childFileFromFileName('nested.omex');
+
+    assert.deepStrictEqual(rebuiltInnerNestedFile.childFileFromFileName('cellml_2.cellml').contents(), someContents);
+    assert.deepStrictEqual(rebuiltInnerNestedFile.childFileFromFileName('file.txt').contents(), someContents);
+  });
+
   test('OMEX contents with new CellML and SED-ML files', () => {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     // experiment description from it, and they are part of the rebuilt OMEX file.

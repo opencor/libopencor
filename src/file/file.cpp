@@ -186,6 +186,8 @@ void File::Impl::setContents(const UnsignedChars &pContents)
 {
     mContents = pContents;
 
+    ++mContentsVersion;
+
     mTypeChecked = false;
     mContentsRetrieved = true;
 }

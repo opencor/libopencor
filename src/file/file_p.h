@@ -42,6 +42,7 @@ public:
     bool mRetrieveContents {true};
     bool mContentsRetrieved {false};
     UnsignedChars mContents;
+    size_t mContentsVersion {0};
     bool mDownloaded {false};
 
     CellmlFilePtr mCellmlFile;

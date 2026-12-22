@@ -297,16 +297,17 @@ public:
     /**
      * @brief Return the OMEX contents.
      *
-     * Return the contents of the OMEX file, rebuilt using the current contents of its child files. If a simulation
-     * experiment description is given, then it must have been created from the OMEX file and its serialisation is
-     * written to the file that was the master file when it was created, which becomes the master file (again), or, if
-     * that file was a CellML file, to a new SED-ML file (e.g. "model.sedml" for "model.cellml"), which becomes the
-     * master file. The files that are not child files, be it because they are not listed in the manifest of the OMEX
-     * file or because they were ignored when it was loaded (e.g. "../file.txt"), are kept, unless they cannot be read.
-     * A child file that could not be read when the OMEX file was loaded has no contents, so it is written as an empty
-     * file, unless its contents were set since then. If the OMEX file has no manifest, or one that cannot be read, then
-     * its contents are returned as is, unless some child files were added to it, in which case a manifest is created
-     * for them. This method is only relevant for OMEX files.
+     * Return the contents of the OMEX file, rebuilt using the current contents of its child files. A child file that is
+     * itself an OMEX file is also rebuilt, if some of its own child files were added or had their contents set. If a
+     * simulation experiment description is given, then it must have been created from the OMEX file and its
+     * serialisation is written to the file that was the master file when it was created, which becomes the master file
+     * (again), or, if that file was a CellML file, to a new SED-ML file (e.g. "model.sedml" for "model.cellml"), which
+     * becomes the master file. The files that are not child files, be it because they are not listed in the manifest of
+     * the OMEX file or because they were ignored when it was loaded (e.g. "../file.txt"), are kept, unless they cannot
+     * be read. A child file that could not be read when the OMEX file was loaded has no contents, so it is written as
+     * an empty file, unless its contents were set since then. If the OMEX file has no manifest, or one that cannot be
+     * read, then its contents are returned as is, unless some child files were added to it, in which case a manifest is
+     * created for them. This method is only relevant for OMEX files.
      *
      * @sa setChildFileContents()
      *

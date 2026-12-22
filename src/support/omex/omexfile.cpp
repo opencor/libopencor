@@ -331,6 +331,7 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
     std::unordered_map<std::string, size_t> fileIndexes;
 
     mOriginalFileFormats.reserve(fileCount);
+    mOriginalFileContentsVersions.reserve(fileCount);
 
     for (int i {0}; i < mArchive->getNumEntries(); ++i) {
         const auto *entry {mArchive->getEntry(i)};
@@ -429,6 +430,7 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         mFiles.push_back(file);
         mFileNames.push_back(location);
         mOriginalFileFormats.push_back(entry->getFormat());
+        mOriginalFileContentsVersions.push_back(file->pimpl()->mContentsVersion);
 
         if (entry->getMaster()) {
             mMasterFile = file;
@@ -585,6 +587,28 @@ std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName)
     }
 }
 
+// NOLINTBEGIN(misc-no-recursion)
+bool OmexFile::Impl::hasModifiedFiles() const
+{
+    // Return whether some files were added, or had their contents set, since our OMEX file was loaded, be it directly or
+    // in an OMEX file that is one of our files.
+
+    if (mFiles.size() > mOriginalFileContentsVersions.size()) {
+        return true;
+    }
+
+    for (size_t i {0}; i < mFiles.size(); ++i) {
+        const auto *fileImpl {mFiles[i]->pimpl()};
+
+        if ((fileImpl->mContentsVersion != mOriginalFileContentsVersions[i])
+            || ((fileImpl->mOmexFile != nullptr) && fileImpl->mOmexFile->pimpl()->hasModifiedFiles())) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 {
     // Make sure that our master file is up to date.
@@ -665,6 +689,9 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     //          file of our original OMEX file that is not listed in our manifest (e.g. "my%20file.txt" and "my
     //          file.txt"), in which case libCOMBINE would use the contents of the latter. So, we also set the contents
     //          of its entry, which results in libCOMBINE replacing the contents of the latter.
+    // Note #5: a file may itself be an OMEX file, in which case its contents don't account for the changes made to its
+    //          own files. So, if there are such changes, we use its rebuilt contents. Otherwise, we use its contents as
+    //          is, so that it doesn't get needlessly modified.
 
     std::string masterFileName;
     libcombine::CombineArchive archive;
@@ -676,7 +703,15 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     for (size_t i {0}; i < mFiles.size(); ++i) {
         const auto &file {mFiles[i]};
         const auto &fileName {mFileNames[i]};
-        const auto &fileContents {(file == documentFile) ? documentContents : file->contents()};
+        const auto &omexFile {file->pimpl()->mOmexFile};
+        UnsignedChars rebuiltContents;
+
+        if ((omexFile != nullptr) && omexFile->pimpl()->hasModifiedFiles()) {
+            rebuiltContents = omexFile->pimpl()->contents({});
+        }
+
+        const auto &currentContents {rebuiltContents.empty() ? file->contents() : rebuiltContents};
+        const auto &fileContents {(file == documentFile) ? documentContents : currentContents};
 
         if (i >= mOriginalFileFormats.size()) {
             archive.addFileFromBuffer(fileContents, fileName, fileFormat(file, fileName));
@@ -733,6 +768,7 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 
     return res;
 }
+// NOLINTEND(misc-no-recursion)
 
 const FilePtr &OmexFile::Impl::masterFile() const
 {

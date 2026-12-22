@@ -594,6 +594,61 @@ def test_omex_contents_with_invalid_zip_file():
     assert omex_file.child_file_names == ["cellml_2.cellml", "cellml_2.sedml"]
 
 
+def test_omex_contents_with_nested_omex_files():
+    # The changes made to the child files of a nested OMEX file, whatever its level, are part of the rebuilt OMEX file,
+    # while a nested OMEX file that has not changed is kept as is.
+
+    file = loc.File(utils.resource_path("cellml_2.omex"))
+
+    file.set_child_file_contents("nested.omex", file.contents)
+    file.set_child_file_contents("nested.omex", file.omex_contents())
+
+    nested_file = file.child_file("nested.omex")
+    inner_nested_file = nested_file.child_file("nested.omex")
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file("nested.omex").contents == nested_file.contents
+
+    # Directly set the contents of an existing child file.
+
+    some_contents = utils.text_to_list("Some contents.")
+
+    inner_nested_file.child_file("cellml_2.cellml").contents = some_contents
+
+    omex_file.contents = file.omex_contents()
+
+    rebuilt_nested_file = omex_file.child_file("nested.omex")
+    rebuilt_inner_nested_file = rebuilt_nested_file.child_file("nested.omex")
+
+    assert (
+        rebuilt_nested_file.child_file("cellml_2.cellml").contents
+        == nested_file.child_file("cellml_2.cellml").contents
+    )
+    assert (
+        rebuilt_inner_nested_file.child_file("cellml_2.cellml").contents
+        == some_contents
+    )
+    assert rebuilt_inner_nested_file.child_file("file.txt") is None
+
+    # Add a new child file.
+
+    inner_nested_file.set_child_file_contents("file.txt", some_contents)
+
+    omex_file.contents = file.omex_contents()
+
+    rebuilt_inner_nested_file = omex_file.child_file("nested.omex").child_file(
+        "nested.omex"
+    )
+
+    assert (
+        rebuilt_inner_nested_file.child_file("cellml_2.cellml").contents
+        == some_contents
+    )
+    assert rebuilt_inner_nested_file.child_file("file.txt").contents == some_contents
+
+
 def test_omex_contents_with_new_cellml_and_sedml_files():
     # CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     # experiment description from it, and they are part of the rebuilt OMEX file.
