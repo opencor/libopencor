@@ -2326,6 +2326,109 @@ TEST(SerialiseSedTest, roundTripWithDuplicateIds)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithRenamedDuplicateIds)
+{
+    // Check that renaming an object that has a duplicate id only renames the references to that id if that object is
+    // the first one, of its type, to have that id.
+
+    static const std::string MODEL_END {"    </model>\n"};
+    static const std::string DUPLICATE_MODEL {R"(    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+    <model id="derivedModel" language="urn:sedml:language:cellml" source="#model"/>
+)"};
+    static const std::string SIMULATION_END {"    </uniformTimeCourse>\n"};
+    static const std::string DUPLICATE_SIMULATION {R"(    <steadyState id="simulation"/>
+)"};
+
+    auto sedml {replaceAll(roundTripSedml(4), MODEL_END, MODEL_END + DUPLICATE_MODEL)};
+
+    sedml = replaceAll(sedml, SIMULATION_END, SIMULATION_END + DUPLICATE_SIMULATION);
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_TRUE(document->model(1)->setId("otherModel"));
+    EXPECT_TRUE(document->simulation(1)->setId("otherSimulation"));
+
+    sedml = replaceAll(sedml, R"(id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>)", R"(id="otherModel" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>)");
+    sedml = replaceAll(sedml, R"(steadyState id="simulation")", R"(steadyState id="otherSimulation")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->model(0)->setId("myModel"));
+    EXPECT_TRUE(document->simulation(0)->setId("mySimulation"));
+
+    sedml = replaceAll(sedml, R"("model")", R"("myModel")");
+    sedml = replaceAll(sedml, R"("#model")", R"("#myModel")");
+    sedml = replaceAll(sedml, R"("simulation")", R"("mySimulation")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithRenamedDuplicateIdsOfDifferentTypes)
+{
+    // Check that renaming an object that has the same id as an object of another type only renames the references to an
+    // object of its type.
+
+    static const std::string MODEL_END {"    </model>\n"};
+    static const std::string OTHER_MODEL {R"(    <model id="otherModel" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+)"};
+
+    auto sedml {replaceAll(roundTripSedml(4), MODEL_END, MODEL_END + OTHER_MODEL)};
+
+    sedml = replaceAll(sedml, R"("simulation")", R"("model")");
+    sedml = replaceAll(sedml, R"(variable id="variable")", R"(variable id="model")");
+    sedml = replaceAll(sedml, "<ci> variable </ci>", "<ci> model </ci>");
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->simulation(0)->setId("mySimulation"));
+
+    sedml = replaceAll(sedml, R"(uniformTimeCourse id="model")", R"(uniformTimeCourse id="mySimulation")");
+    sedml = replaceAll(sedml, R"(simulationReference="model")", R"(simulationReference="mySimulation")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->model(0)->setId("myModel"));
+
+    sedml = replaceAll(sedml, R"(<model id="model")", R"(<model id="myModel")");
+    sedml = replaceAll(sedml, R"(modelReference="model")", R"(modelReference="myModel")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithRenamedMissingId)
+{
+    // Check that giving an id to an object that has none doesn't rename any reference, be it a missing one or not.
+
+    auto sedml {replaceAll(roundTripSedml(4), R"(<model id="model")", "<model")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->model(0)->setId("myModel"));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedml, "<model", R"(<model id="myModel")"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, omexFileWithSedmlMasterFile)
 {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that

@@ -2540,6 +2540,107 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with renamed duplicate ids', () => {
+    // Check that renaming an object that has a duplicate id only renames the references to that id if that object is
+    // the first one, of its type, to have that id.
+
+    const MODEL_END = '    </model>\n';
+    const DUPLICATE_MODEL = `    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+    <model id="derivedModel" language="urn:sedml:language:cellml" source="#model"/>
+`;
+    const SIMULATION_END = '    </uniformTimeCourse>\n';
+    const DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n';
+
+    let sedml = roundTripSedml(4).replaceAll(MODEL_END, MODEL_END + DUPLICATE_MODEL);
+
+    sedml = sedml.replaceAll(SIMULATION_END, SIMULATION_END + DUPLICATE_SIMULATION);
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    document.model(1).id = 'otherModel';
+    document.simulation(1).id = 'otherSimulation';
+
+    sedml = sedml.replaceAll(
+      'id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>',
+      'id="otherModel" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>'
+    );
+    sedml = sedml.replaceAll('steadyState id="simulation"', 'steadyState id="otherSimulation"');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    document.model(0).id = 'myModel';
+    document.simulation(0).id = 'mySimulation';
+
+    sedml = sedml.replaceAll('"model"', '"myModel"');
+    sedml = sedml.replaceAll('"#model"', '"#myModel"');
+    sedml = sedml.replaceAll('"simulation"', '"mySimulation"');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with renamed duplicate ids of different types', () => {
+    // Check that renaming an object that has the same id as an object of another type only renames the references to an
+    // object of its type.
+
+    const MODEL_END = '    </model>\n';
+    const OTHER_MODEL = '    <model id="otherModel" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+
+    let sedml = roundTripSedml(4).replaceAll(MODEL_END, MODEL_END + OTHER_MODEL);
+
+    sedml = sedml.replaceAll('"simulation"', '"model"');
+    sedml = sedml.replaceAll('variable id="variable"', 'variable id="model"');
+    sedml = sedml.replaceAll('<ci> variable </ci>', '<ci> model </ci>');
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    document.simulation(0).id = 'mySimulation';
+
+    sedml = sedml.replaceAll('uniformTimeCourse id="model"', 'uniformTimeCourse id="mySimulation"');
+    sedml = sedml.replaceAll('simulationReference="model"', 'simulationReference="mySimulation"');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    document.model(0).id = 'myModel';
+
+    sedml = sedml.replaceAll('<model id="model"', '<model id="myModel"');
+    sedml = sedml.replaceAll('modelReference="model"', 'modelReference="myModel"');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with renamed missing id', () => {
+    // Check that giving an id to an object that has none doesn't rename any reference, be it a missing one or not.
+
+    const sedml = roundTripSedml(4).replaceAll('<model id="model"', '<model');
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    document.model(0).id = 'myModel';
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml.replaceAll('<model', '<model id="myModel"'));
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('OMEX file with SED-ML master file', () => {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     // OMEX file, which is here in a folder of its own.

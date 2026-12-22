@@ -274,64 +274,122 @@ void SedDocument::Impl::serialise(xmlNodePtr pNode) const
 
 namespace {
 
-template<typename... TSedmlClasses>
-void renameSedmlIdReferences(libsedml::SedBase *pSedmlObject, const std::string &pOldId, const std::string &pNewId)
+template<typename TSedmlClass>
+void renameSedmlReference(libsedml::SedBase *pSedmlObject, const std::string &(TSedmlClass::*pReference)() const,
+                          int (TSedmlClass::*pSetReference)(const std::string &), const std::string &pOldReference,
+                          const std::string &pNewReference)
 {
-    // Rename the references to the given old id in the given libSEDML object, if that object is of one of the given
-    // libSEDML classes, so that they refer to the given new id.
-    // Note: libSEDML's SedBase class doesn't declare renameSIdRefs(), so we try each libSEDML class that declares it.
+    // Rename the given reference of the given libSEDML object, if that object is of the given libSEDML class and if its
+    // reference is the given old one.
 
-    (
-        [&]() {
-            auto *sedmlObject {dynamic_cast<TSedmlClasses *>(pSedmlObject)};
+    auto *sedmlObject {dynamic_cast<TSedmlClass *>(pSedmlObject)};
 
-            if (sedmlObject != nullptr) {
-                sedmlObject->renameSIdRefs(pOldId, pNewId);
-            }
-        }(),
-        ...);
+    if ((sedmlObject != nullptr) && ((sedmlObject->*pReference)() == pOldReference)) {
+        (sedmlObject->*pSetReference)(pNewReference);
+    }
+}
+
+void renameSedmlModelReferences(libsedml::SedBase *pSedmlObject, const std::string &pOldId, const std::string &pNewId)
+{
+    // Rename the references to a model in the given libSEDML object, including the source of a model that is derived
+    // from another model (e.g. "#model").
+
+    renameSedmlReference(pSedmlObject, &libsedml::SedAdjustableParameter::getModelReference,
+                         &libsedml::SedAdjustableParameter::setModelReference, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedModel::getSource,
+                         &libsedml::SedModel::setSource, "#" + pOldId, "#" + pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedSetValue::getModelReference,
+                         &libsedml::SedSetValue::setModelReference, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedTask::getModelReference,
+                         &libsedml::SedTask::setModelReference, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedVariable::getModelReference,
+                         &libsedml::SedVariable::setModelReference, pOldId, pNewId);
+}
+
+void renameSedmlSimulationReferences(libsedml::SedBase *pSedmlObject, const std::string &pOldId,
+                                     const std::string &pNewId)
+{
+    // Rename the references to a simulation in the given libSEDML object.
+
+    renameSedmlReference(pSedmlObject, &libsedml::SedTask::getSimulationReference,
+                         &libsedml::SedTask::setSimulationReference, pOldId, pNewId);
+}
+
+void renameSedmlTaskReferences(libsedml::SedBase *pSedmlObject, const std::string &pOldId, const std::string &pNewId)
+{
+    // Rename the references to a task in the given libSEDML object.
+
+    renameSedmlReference(pSedmlObject, &libsedml::SedAppliedDimension::getTarget,
+                         &libsedml::SedAppliedDimension::setTarget, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedParameterEstimationReport::getTaskReference,
+                         &libsedml::SedParameterEstimationReport::setTaskReference, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedParameterEstimationResultPlot::getTaskReference,
+                         &libsedml::SedParameterEstimationResultPlot::setTaskReference, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedSubTask::getTask,
+                         &libsedml::SedSubTask::setTask, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedVariable::getTaskReference,
+                         &libsedml::SedVariable::setTaskReference, pOldId, pNewId);
+    renameSedmlReference(pSedmlObject, &libsedml::SedWaterfallPlot::getTaskReference,
+                         &libsedml::SedWaterfallPlot::setTaskReference, pOldId, pNewId);
+}
+
+bool isReferencedSedmlObject(libsedml::SedBase *pSedmlObject)
+{
+    // Determine whether the given libSEDML object is the one to which its id refers, i.e. whether it has an id and is
+    // the first object in its libSEDML list to have that id.
+
+    const auto &id {pSedmlObject->getId()};
+
+    if (id.empty()) {
+        return false;
+    }
+
+    auto *sedmlList {static_cast<libsedml::SedListOf *>(pSedmlObject->getParentSedObject())};
+    unsigned int index {0};
+
+    while (sedmlList->get(index)->getId() != id) {
+        ++index;
+    }
+
+    return sedmlList->get(index) == pSedmlObject;
 }
 
 void renameSedmlIds(libsedml::SedDocument *pSedmlDocument,
                     const std::vector<std::tuple<libsedml::SedBase *, std::string>> &pNewIds)
 {
-    // Rename the given libSEDML objects using the given new ids, as well as the references to them.
+    // Rename the given libSEDML models, simulations, and tasks using the given new ids, as well as the references to
+    // them.
     // Note #1: we first rename the ids to temporary ids and only then to their new ids, so that swapping the ids of two
     //          objects works as expected.
-    // Note #2: the source of a model may reference another model (e.g. "#model"), but libSEDML's SedModel class doesn't
-    //          declare renameSIdRefs(), so we rename such a reference ourselves.
+    // Note #2: an id may be used by several objects even though this is not valid. A reference is to an object of a
+    //          given type (e.g. a model) and it is the first object of that type with that id that is referenced, so we
+    //          only rename the references of that type, and only if we are renaming that first object. This is why we
+    //          don't use libSEDML's renameSIdRefs(), which renames anything that uses that id (e.g. a variable in some
+    //          math).
 
     if (pNewIds.empty()) {
         return;
     }
 
     std::unique_ptr<List> sedmlObjects {pSedmlDocument->getAllElements()};
-    auto renameId {[&pSedmlDocument, &sedmlObjects](libsedml::SedBase *pSedmlObject, const std::string &pNewId) {
+    auto renameId {[&sedmlObjects](libsedml::SedBase *pSedmlObject, const std::string &pNewId) {
         const auto oldId {pSedmlObject->getId()};
+        const auto isReferenced {isReferencedSedmlObject(pSedmlObject)};
 
         pSedmlObject->setId(pNewId);
 
-        for (unsigned int i {0}; i < sedmlObjects->getSize(); ++i) {
-            renameSedmlIdReferences<libsedml::SedAbstractCurve, libsedml::SedAdjustableParameter,
-                                    libsedml::SedAppliedDimension, libsedml::SedAxis, libsedml::SedComputeChange,
-                                    libsedml::SedCurve, libsedml::SedDataGenerator, libsedml::SedDataRange,
-                                    libsedml::SedDataSet, libsedml::SedDataSource, libsedml::SedExperimentReference,
-                                    libsedml::SedFitMapping, libsedml::SedFunctionalRange,
-                                    libsedml::SedParameterEstimationReport,
-                                    libsedml::SedParameterEstimationResultPlot, libsedml::SedRepeatedTask,
-                                    libsedml::SedSetValue, libsedml::SedShadedArea, libsedml::SedSlice,
-                                    libsedml::SedStyle, libsedml::SedSubPlot, libsedml::SedSubTask,
-                                    libsedml::SedSurface, libsedml::SedTask, libsedml::SedVariable,
-                                    libsedml::SedWaterfallPlot>(static_cast<libsedml::SedBase *>(sedmlObjects->get(i)),
-                                                                oldId, pNewId);
+        if (!isReferenced) {
+            return;
         }
 
-        for (unsigned int i {0}; i < pSedmlDocument->getNumModels(); ++i) {
-            auto *sedmlModel {pSedmlDocument->getModel(i)};
+        auto *renameReferences {(dynamic_cast<libsedml::SedModel *>(pSedmlObject) != nullptr) ?
+                                    renameSedmlModelReferences :
+                                (dynamic_cast<libsedml::SedSimulation *>(pSedmlObject) != nullptr) ?
+                                    renameSedmlSimulationReferences :
+                                    renameSedmlTaskReferences};
 
-            if (sedmlModel->getSource() == "#" + oldId) {
-                sedmlModel->setSource("#" + pNewId);
-            }
+        for (unsigned int i {0}; i < sedmlObjects->getSize(); ++i) {
+            renameReferences(static_cast<libsedml::SedBase *>(sedmlObjects->get(i)), oldId, pNewId);
         }
     }};
 

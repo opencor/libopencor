@@ -2569,6 +2569,115 @@ def test_round_trip_with_duplicate_ids():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_renamed_duplicate_ids():
+    # Check that renaming an object that has a duplicate id only renames the references to that id if that object is
+    # the first one, of its type, to have that id.
+
+    MODEL_END = "    </model>\n"
+    DUPLICATE_MODEL = """    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+    <model id="derivedModel" language="urn:sedml:language:cellml" source="#model"/>
+"""
+    SIMULATION_END = "    </uniformTimeCourse>\n"
+    DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n'
+
+    sedml = round_trip_sedml(4).replace(MODEL_END, MODEL_END + DUPLICATE_MODEL)
+
+    sedml = sedml.replace(SIMULATION_END, SIMULATION_END + DUPLICATE_SIMULATION)
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    document.model(1).id = "otherModel"
+    document.simulation(1).id = "otherSimulation"
+
+    sedml = sedml.replace(
+        'id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>',
+        'id="otherModel" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>',
+    )
+    sedml = sedml.replace(
+        'steadyState id="simulation"', 'steadyState id="otherSimulation"'
+    )
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    document.model(0).id = "myModel"
+    document.simulation(0).id = "mySimulation"
+
+    sedml = sedml.replace('"model"', '"myModel"')
+    sedml = sedml.replace('"#model"', '"#myModel"')
+    sedml = sedml.replace('"simulation"', '"mySimulation"')
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_renamed_duplicate_ids_of_different_types():
+    # Check that renaming an object that has the same id as an object of another type only renames the references to an
+    # object of its type.
+
+    MODEL_END = "    </model>\n"
+    OTHER_MODEL = '    <model id="otherModel" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+
+    sedml = round_trip_sedml(4).replace(MODEL_END, MODEL_END + OTHER_MODEL)
+
+    sedml = sedml.replace('"simulation"', '"model"')
+    sedml = sedml.replace('variable id="variable"', 'variable id="model"')
+    sedml = sedml.replace("<ci> variable </ci>", "<ci> model </ci>")
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    document.simulation(0).id = "mySimulation"
+
+    sedml = sedml.replace(
+        'uniformTimeCourse id="model"', 'uniformTimeCourse id="mySimulation"'
+    )
+    sedml = sedml.replace(
+        'simulationReference="model"', 'simulationReference="mySimulation"'
+    )
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    document.model(0).id = "myModel"
+
+    sedml = sedml.replace('<model id="model"', '<model id="myModel"')
+    sedml = sedml.replace('modelReference="model"', 'modelReference="myModel"')
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_renamed_missing_id():
+    # Check that giving an id to an object that has none doesn't rename any reference, be it a missing one or not.
+
+    sedml = round_trip_sedml(4).replace('<model id="model"', "<model")
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    document.model(0).id = "myModel"
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(
+        "<model", '<model id="myModel"'
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_omex_file_with_sedml_master_file():
     # Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     # OMEX file, which is here in a folder of its own.
