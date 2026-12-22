@@ -303,26 +303,37 @@ void SedSimulation::Impl::updateSedmlAlgorithm(libsedml::SedSimulation *pSedmlSi
 
 void SedSimulation::Impl::updateSedmlLegacyNlaSolver(libsedml::SedSimulation *pSedmlSimulation) const
 {
-    // Remove the legacy NLA solver from the annotation of the given libSEDML simulation, if our NLA solver was
-    // populated from it and has since changed, so that it doesn't override our NLA solver when the SED-ML file is
-    // loaded again.
-    // Note: our NLA solver, if any, gets serialised as an nlaAlgorithm element (see sedmlNlaAlgorithm()).
+    // Remove the legacy NLA solver from the annotation of the given libSEDML simulation, if it would otherwise result
+    // in the wrong NLA solver being used when the SED-ML file is loaded again, i.e. if:
+    //  - our NLA solver was populated from it and has since changed; or
+    //  - it was ignored when the SED-ML file was loaded (because the NLA solver was specified elsewhere or because
+    //    there was no algorithm), but it wouldn't be anymore since we have an ODE solver, but no NLA solver.
+    // Note #1: our NLA solver, if any, gets serialised as an nlaAlgorithm element (see sedmlNlaAlgorithm()) or as the
+    //          algorithm (see updateSedmlAlgorithm()).
+    // Note #2: an annotation that was already empty is kept as is.
 
-    if ((mSedmlLegacyNlaSolver == nullptr) || hasUnchangedSedmlLegacyNlaSolver()) {
+    const auto needsRemoving {(mSedmlLegacyNlaSolver != nullptr) ?
+                                  !hasUnchangedSedmlLegacyNlaSolver() :
+                                  (mOdeSolver != nullptr) && (mNlaSolver == nullptr)};
+    auto *annotation {pSedmlSimulation->getAnnotation()};
+
+    if (!needsRemoving || (annotation == nullptr)) {
         return;
     }
 
-    auto *annotation {pSedmlSimulation->getAnnotation()};
+    auto hasRemovedLegacyNlaSolver {false};
 
     for (auto i {annotation->getNumChildren()}; i-- > 0;) {
         const auto &child {annotation->getChild(i)};
 
         if ((child.getURI() == OPENCOR_NAMESPACE) && (child.getName() == "nlaSolver")) {
             delete annotation->removeChild(i);
+
+            hasRemovedLegacyNlaSolver = true;
         }
     }
 
-    if (annotation->getNumChildren() == 0) {
+    if (hasRemovedLegacyNlaSolver && (annotation->getNumChildren() == 0)) {
         pSedmlSimulation->unsetAnnotation();
     }
 }

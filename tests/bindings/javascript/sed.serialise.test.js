@@ -1651,6 +1651,107 @@ test.describe('Sed serialise tests', () => {
     }
   });
 
+  test('Round trip with ignored legacy NLA solver', () => {
+    // Check that a legacy NLA solver that is ignored, because there is an nlaAlgorithm element, is serialised as is
+    // unless we don't have an NLA solver anymore, in which case it gets removed.
+
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const ANNOTATION = `      <annotation>
+        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
+          <solverProperty id="MaximumNumberOfIterations" value="77"/>
+        </nlaSolver>
+      </annotation>
+`;
+    const MAXIMUM_NUMBER_OF_ITERATIONS = 123;
+    const NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369;
+
+    const sedml = roundTripSedmlWithAlgorithm(ANNOTATION + ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS));
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    const simulation = document.simulation(0);
+    const kinsol = simulation.nlaSolver;
+
+    kinsol.maximumNumberOfIterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS;
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      roundTripSedmlWithAlgorithm(ANNOTATION + ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS))
+    );
+
+    simulation.nlaSolver = null;
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(ALGORITHM));
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Ignored legacy NLA solver and ODE solver', () => {
+    // Check that a legacy NLA solver that is ignored, because the algorithm is an NLA solver or because there is no
+    // algorithm, is not used when loading a serialised document that has an ODE solver, but no NLA solver.
+
+    const ANNOTATION = `      <annotation>
+        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL"/>
+      </annotation>
+`;
+    const NLA_ALGORITHM = '      <algorithm kisaoID="KISAO:0000282"/>\n';
+
+    for (const algorithm of ['', NLA_ALGORITHM]) {
+      const sedml = roundTripSedmlWithAlgorithm(ANNOTATION + algorithm);
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      let document = new loc.SedDocument(file);
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+      let simulation = document.simulation(0);
+
+      simulation.odeSolver = new loc.SolverCvode();
+      simulation.nlaSolver = null;
+
+      file.setContents(new TextEncoder().encode(document.serialise(utils.RESOURCE_LOCATION)));
+
+      document = new loc.SedDocument(file);
+      simulation = document.simulation(0);
+
+      assert.notStrictEqual(simulation.odeSolver, null);
+      assert.strictEqual(simulation.nlaSolver, null);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
+
+  test('Round trip with no legacy NLA solver', () => {
+    // Check that an annotation that has no legacy NLA solver, be it empty or not, is serialised as is.
+
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const EMPTY_ANNOTATION = '      <annotation/>\n';
+    const OTHER_ANNOTATION = `      <annotation>
+        <test xmlns="https://opencor.ws/test">Some annotation.</test>
+      </annotation>
+`;
+
+    for (const annotation of [EMPTY_ANNOTATION, OTHER_ANNOTATION]) {
+      const sedml = roundTripSedmlWithAlgorithm(annotation + ALGORITHM);
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
+
   test('Round trip with modified model changes', () => {
     const sedml = roundTripSedmlWithModel(
       'cellml_2.cellml',

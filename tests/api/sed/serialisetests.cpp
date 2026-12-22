@@ -1459,6 +1459,110 @@ TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
     }
 }
 
+TEST(SerialiseSedTest, roundTripWithIgnoredLegacyNlaSolver)
+{
+    // Check that a legacy NLA solver that is ignored, because there is an nlaAlgorithm element, is serialised as is
+    // unless we don't have an NLA solver anymore, in which case it gets removed.
+
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const std::string ANNOTATION {R"(      <annotation>
+        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
+          <solverProperty id="MaximumNumberOfIterations" value="77"/>
+        </nlaSolver>
+      </annotation>
+)"};
+    static const auto MAXIMUM_NUMBER_OF_ITERATIONS {123};
+    static const auto NEW_MAXIMUM_NUMBER_OF_ITERATIONS {369};
+
+    auto sedml {roundTripSedmlWithAlgorithm(ANNOTATION + ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS))};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto simulation {document->simulation(0)};
+    auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(simulation->nlaSolver())};
+
+    kinsol->setMaximumNumberOfIterations(NEW_MAXIMUM_NUMBER_OF_ITERATIONS);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(ANNOTATION + ALGORITHM + nlaAlgorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)));
+
+    simulation->setNlaSolver(nullptr);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(ALGORITHM));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, ignoredLegacyNlaSolverAndOdeSolver)
+{
+    // Check that a legacy NLA solver that is ignored, because the algorithm is an NLA solver or because there is no
+    // algorithm, is not used when loading a serialised document that has an ODE solver, but no NLA solver.
+
+    static const std::string ANNOTATION {R"(      <annotation>
+        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL"/>
+      </annotation>
+)"};
+    static const std::string NLA_ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000282"/>
+)"};
+
+    for (const auto *algorithm : {"", NLA_ALGORITHM.c_str()}) {
+        auto sedml {roundTripSedmlWithAlgorithm(ANNOTATION + algorithm)};
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        auto simulation {document->simulation(0)};
+
+        simulation->setOdeSolver(libOpenCOR::SolverCvode::create());
+        simulation->setNlaSolver(nullptr);
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(document->serialise(libOpenCOR::RESOURCE_LOCATION).c_str()));
+
+        document = libOpenCOR::SedDocument::create(file);
+        simulation = document->simulation(0);
+
+        EXPECT_NE(simulation->odeSolver(), nullptr);
+        EXPECT_EQ(simulation->nlaSolver(), nullptr);
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}
+
+TEST(SerialiseSedTest, roundTripWithNoLegacyNlaSolver)
+{
+    // Check that an annotation that has no legacy NLA solver, be it empty or not, is serialised as is.
+
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const std::string EMPTY_ANNOTATION {"      <annotation/>\n"};
+    static const std::string OTHER_ANNOTATION {R"(      <annotation>
+        <test xmlns="https://opencor.ws/test">Some annotation.</test>
+      </annotation>
+)"};
+
+    for (const auto &annotation : {EMPTY_ANNOTATION, OTHER_ANNOTATION}) {
+        auto sedml {roundTripSedmlWithAlgorithm(annotation + ALGORITHM)};
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}
+
 namespace {
 
 std::string roundTripSedmlWithModel(const std::string &pSource, const std::string &pListOfChanges)

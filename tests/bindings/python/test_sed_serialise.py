@@ -1680,6 +1680,110 @@ def test_round_trip_with_legacy_nla_solver():
         loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_ignored_legacy_nla_solver():
+    # Check that a legacy NLA solver that is ignored, because there is an nlaAlgorithm element, is serialised as is
+    # unless we don't have an NLA solver anymore, in which case it gets removed.
+
+    ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
+    ANNOTATION = """      <annotation>
+        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL">
+          <solverProperty id="MaximumNumberOfIterations" value="77"/>
+        </nlaSolver>
+      </annotation>
+"""
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+    NEW_MAXIMUM_NUMBER_OF_ITERATIONS = 369
+
+    sedml = round_trip_sedml_with_algorithm(
+        ANNOTATION + ALGORITHM + nla_algorithm(MAXIMUM_NUMBER_OF_ITERATIONS)
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    simulation = document.simulation(0)
+    kinsol = simulation.nla_solver
+
+    kinsol.maximum_number_of_iterations = NEW_MAXIMUM_NUMBER_OF_ITERATIONS
+
+    assert document.serialise(
+        utils.RESOURCE_LOCATION
+    ) == round_trip_sedml_with_algorithm(
+        ANNOTATION + ALGORITHM + nla_algorithm(NEW_MAXIMUM_NUMBER_OF_ITERATIONS)
+    )
+
+    simulation.nla_solver = None
+
+    assert document.serialise(
+        utils.RESOURCE_LOCATION
+    ) == round_trip_sedml_with_algorithm(ALGORITHM)
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_ignored_legacy_nla_solver_and_ode_solver():
+    # Check that a legacy NLA solver that is ignored, because the algorithm is an NLA solver or because there is no
+    # algorithm, is not used when loading a serialised document that has an ODE solver, but no NLA solver.
+
+    ANNOTATION = """      <annotation>
+        <nlaSolver xmlns="http://www.opencor.ws/" name="KINSOL"/>
+      </annotation>
+"""
+    NLA_ALGORITHM = '      <algorithm kisaoID="KISAO:0000282"/>\n'
+
+    for algorithm in ["", NLA_ALGORITHM]:
+        sedml = round_trip_sedml_with_algorithm(ANNOTATION + algorithm)
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+        simulation = document.simulation(0)
+
+        simulation.ode_solver = loc.SolverCvode()
+        simulation.nla_solver = None
+
+        file.contents = utils.text_to_list(document.serialise(utils.RESOURCE_LOCATION))
+
+        document = loc.SedDocument(file)
+        simulation = document.simulation(0)
+
+        assert simulation.ode_solver is not None
+        assert simulation.nla_solver is None
+
+        loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_no_legacy_nla_solver():
+    # Check that an annotation that has no legacy NLA solver, be it empty or not, is serialised as is.
+
+    ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
+    EMPTY_ANNOTATION = "      <annotation/>\n"
+    OTHER_ANNOTATION = """      <annotation>
+        <test xmlns="https://opencor.ws/test">Some annotation.</test>
+      </annotation>
+"""
+
+    for annotation in [EMPTY_ANNOTATION, OTHER_ANNOTATION]:
+        sedml = round_trip_sedml_with_algorithm(annotation + ALGORITHM)
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+        loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_modified_model_changes():
     sedml = round_trip_sedml_with_model(
         "cellml_2.cellml",
