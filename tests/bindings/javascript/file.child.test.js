@@ -414,6 +414,30 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(omexFile.childFileFromFileName('README.txt').contents(), someContents);
   });
 
+  test('OMEX contents with percent-encoded unlisted file', () => {
+    // A file that is not listed in the manifest of an OMEX file, whether it can be read or not, can also be replaced by
+    // adding a child file with a percent-encoded version of its name.
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    for (const [omexFileName, fileName] of [
+      ['api/file/unlisted_files.omex', 'README%2Etxt'],
+      ['support/omex/unreadable_unlisted_files.omex', 'unsupported%2Etxt']
+    ]) {
+      const file = new loc.File(utils.resourcePath(omexFileName));
+
+      file.setContents(utils.fileContents(file.path));
+
+      file.setChildFileContents(fileName, someContents);
+      omexFile.setContents(file.omexContents());
+
+      assert.strictEqual(omexFile.hasIssues, false);
+      assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', fileName]);
+      assert.deepStrictEqual(omexFile.childFileFromFileName(fileName).contents(), someContents);
+    }
+  });
+
   test('OMEX contents with unreadable ignored files', () => {
     // The files of an OMEX file that are listed in its manifest, but that are ignored, are kept when the OMEX file is
     // rebuilt, unless they cannot be read (e.g. because they use an unsupported compression method or are corrupted).

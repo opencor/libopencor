@@ -365,6 +365,27 @@ TEST(ChildFileTest, omexContentsWithUnlistedFiles)
     EXPECT_EQ(omexFile->childFile("README.txt")->contents(), someContents);
 }
 
+TEST(ChildFileTest, omexContentsWithPercentEncodedUnlistedFile)
+{
+    // A file that is not listed in the manifest of an OMEX file, whether it can be read or not, can also be replaced by
+    // adding a child file with a percent-encoded version of its name.
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    for (const auto &[omexFileName, fileName] : {std::pair {"api/file/unlisted_files.omex", "README%2Etxt"},
+                                                 std::pair {"support/omex/unreadable_unlisted_files.omex", "unsupported%2Etxt"}}) {
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath(omexFileName))};
+
+        file->setChildFileContents(fileName, someContents);
+        omexFile->setContents(file->omexContents());
+
+        EXPECT_FALSE(omexFile->hasIssues());
+        EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", fileName}));
+        EXPECT_EQ(omexFile->childFile(fileName)->contents(), someContents);
+    }
+}
+
 TEST(ChildFileTest, omexContentsWithUnreadableIgnoredFiles)
 {
     // The files of an OMEX file that are listed in its manifest, but that are ignored, are kept when the OMEX file is

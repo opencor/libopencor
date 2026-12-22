@@ -657,6 +657,10 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     // Note #3: we give libCOMBINE the location of a file as is (see Impl()). libCOMBINE then keeps the name of its
     //          entry in our original OMEX file, so only its contents change, while a file that was added since our OMEX
     //          file was loaded gets a new entry, which is named after its percent-decoded location.
+    // Note #4: a file that was added since our OMEX file was loaded may have the same percent-decoded location as a
+    //          file of our original OMEX file that is not listed in our manifest (e.g. "my%20file.txt" and "my
+    //          file.txt"), in which case libCOMBINE would use the contents of the latter. So, we also set the contents
+    //          of its entry, which results in libCOMBINE replacing the contents of the latter.
 
     std::string masterFileName;
     libcombine::CombineArchive archive;
@@ -670,11 +674,11 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         const auto &fileName {mFileNames[i]};
         const auto &fileContents {(file == documentFile) ? documentContents : file->contents()};
 
-        if (i < mOriginalFileFormats.size()) {
-            archive.setEntryContents(fileName, fileContents);
-        } else {
+        if (i >= mOriginalFileFormats.size()) {
             archive.addFileFromBuffer(fileContents, fileName, fileFormat(file, fileName));
         }
+
+        archive.setEntryContents(fileName, fileContents);
 
         if (file == masterFile) {
             masterFileName = fileName;

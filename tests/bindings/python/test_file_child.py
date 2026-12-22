@@ -387,6 +387,27 @@ def test_omex_contents_with_unlisted_files():
     assert omex_file.child_file("README.txt").contents == some_contents
 
 
+def test_omex_contents_with_percent_encoded_unlisted_file():
+    # A file that is not listed in the manifest of an OMEX file, whether it can be read or not, can also be replaced by
+    # adding a child file with a percent-encoded version of its name.
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+    some_contents = utils.text_to_list("Some contents.")
+
+    for omex_file_name, file_name in [
+        ("api/file/unlisted_files.omex", "README%2Etxt"),
+        ("support/omex/unreadable_unlisted_files.omex", "unsupported%2Etxt"),
+    ]:
+        file = loc.File(utils.resource_path(omex_file_name))
+
+        file.set_child_file_contents(file_name, some_contents)
+        omex_file.contents = file.omex_contents()
+
+        assert not omex_file.has_issues
+        assert omex_file.child_file_names == ["cellml_2.cellml", file_name]
+        assert omex_file.child_file(file_name).contents == some_contents
+
+
 def test_omex_contents_with_unreadable_ignored_files():
     # The files of an OMEX file that are listed in its manifest, but that are ignored, are kept when the OMEX file is
     # rebuilt, unless they cannot be read (e.g. because they use an unsupported compression method or are corrupted). In
