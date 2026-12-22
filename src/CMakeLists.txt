@@ -761,6 +761,11 @@ install(FILES ${API_HEADER_FILES}
 install(FILES ${API_MODULE_FILE}
         DESTINATION include/${CMAKE_PROJECT_NAME_LC}/module)
 
+# Install our notice file, which mentions the licence of the third-party data that we embed.
+
+install(FILES ${CMAKE_SOURCE_DIR}/NOTICE.txt
+        DESTINATION share/doc/${CMAKE_PROJECT_NAME})
+
 # Install libOpenCOR's CMake files.
 
 include(CMakePackageConfigHelpers)

@@ -1,0 +1,11 @@
+libOpenCOR
+Copyright libOpenCOR contributors
+
+libOpenCOR is licensed under the Apache License, Version 2.0 (see http://www.apache.org/licenses/LICENSE-2.0).
+
+libOpenCOR includes Mozilla's list of trusted certificate authorities, as converted to the PEM format by the curl
+project. That list is subject to the terms of the Mozilla Public License, Version 2.0, a copy of which can be obtained
+at https://mozilla.org/MPL/2.0/. The list itself can be obtained from:
+
+- libOpenCOR's source code (see src/3rdparty/cacert/cacert.pem at https://github.com/opencor/libopencor); and
+- the curl project (see https://curl.se/docs/caextract.html).
