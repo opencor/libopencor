@@ -649,6 +649,38 @@ def test_omex_contents_with_nested_omex_files():
     assert rebuilt_inner_nested_file.child_file("file.txt").contents == some_contents
 
 
+def test_omex_contents_with_metadata_file():
+    # An OMEX metadata file is not a child file, but its contents can be set, in which case it becomes one. Its entry in
+    # the manifest is then used as is rather than a second one being added for it, even if its location is not the one
+    # that was used to set its contents.
+
+    file = loc.File(utils.resource_path("api/file/metadata_file.omex"))
+
+    assert file.child_file_names == ["cellml_2.cellml"]
+
+    some_contents = utils.text_to_list("Some contents.")
+
+    file.set_child_file_contents("metadata.rdf", some_contents)
+    file.set_child_file_contents("file.txt", some_contents)
+
+    assert file.child_file_names == ["cellml_2.cellml", "metadata.rdf", "file.txt"]
+
+    # Note: the new contents are not some valid OMEX metadata, so the file is a child file of the rebuilt OMEX file.
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert not omex_file.has_issues
+    assert omex_file.child_file_names == [
+        "cellml_2.cellml",
+        "./metadata.rdf",
+        "file.txt",
+    ]
+    assert omex_file.child_file("metadata.rdf").contents == some_contents
+    assert omex_file.child_file("file.txt").contents == some_contents
+
+
 def test_omex_contents_with_new_cellml_and_sedml_files():
     # CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     # experiment description from it, and they are part of the rebuilt OMEX file.

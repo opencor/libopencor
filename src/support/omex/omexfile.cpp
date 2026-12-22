@@ -206,7 +206,7 @@ ZipEntries::const_iterator listedZipEntry(const ZipEntries &pEntries, const std:
     return pEntries.end();
 }
 
-bool removeUnreadableEntries(UnsignedChars pOriginalContents, const Strings &pFileNames,
+bool removeUnreadableEntries(UnsignedChars pOriginalContents, const Strings &pLocations,
                              libcombine::CaOmexManifest &pManifest)
 {
     // Remove from the given manifest the entries that are not for one of our files, i.e. the entries that we ignored
@@ -223,7 +223,7 @@ bool removeUnreadableEntries(UnsignedChars pOriginalContents, const Strings &pFi
     for (auto i {pManifest.getNumContents()}; i-- > 0;) {
         const auto location {pManifest.getContent(i)->getLocation()};
 
-        if (std::ranges::find(pFileNames, location) != pFileNames.end()) {
+        if (std::ranges::find(pLocations, location) != pLocations.end()) {
             continue;
         }
 
@@ -692,7 +692,12 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     // Note #5: a file may itself be an OMEX file, in which case its contents don't account for the changes made to its
     //          own files. So, if there are such changes, we use its rebuilt contents. Otherwise, we use its contents as
     //          is, so that it doesn't get needlessly modified.
+    // Note #6: a file that was added since our OMEX file was loaded may already be listed in our manifest, i.e. if it
+    //          contains some OMEX metadata (see note #1). So, we use the location of its existing entry, which may be
+    //          different from the one that we were given (e.g. "./metadata.rdf" and "metadata.rdf"), rather than add
+    //          a second entry for it.
 
+    Strings locations {mFileNames};
     std::string masterFileName;
     libcombine::CombineArchive archive;
 
@@ -700,9 +705,19 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         archive.initializeFromBuffer(mArchiveContents, true);
     }
 
+    std::unordered_map<std::string, std::string> manifestLocations;
+
+    if (mFiles.size() > mOriginalFileFormats.size()) {
+        for (int i {0}; i < archive.getNumEntries(); ++i) {
+            const auto location {archive.getEntry(i)->getLocation()};
+
+            manifestLocations.emplace(std::get<2>(fileInfo(location)), location);
+        }
+    }
+
     for (size_t i {0}; i < mFiles.size(); ++i) {
         const auto &file {mFiles[i]};
-        const auto &fileName {mFileNames[i]};
+        auto &location {locations[i]};
         const auto &omexFile {file->pimpl()->mOmexFile};
         UnsignedChars rebuiltContents;
 
@@ -714,13 +729,19 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         const auto &fileContents {(file == documentFile) ? documentContents : currentContents};
 
         if (i >= mOriginalFileFormats.size()) {
-            archive.addFileFromBuffer(fileContents, fileName, fileFormat(file, fileName));
+            const auto manifestLocation {manifestLocations.find(file->fileName())};
+
+            if (manifestLocation != manifestLocations.end()) {
+                location = manifestLocation->second;
+            } else {
+                archive.addFileFromBuffer(fileContents, location, fileFormat(file, location));
+            }
         }
 
-        archive.setEntryContents(fileName, fileContents);
+        archive.setEntryContents(location, fileContents);
 
         if (file == masterFile) {
-            masterFileName = fileName;
+            masterFileName = location;
         }
     }
 
@@ -737,8 +758,8 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     // Remove the entries that we ignored and which file cannot be extracted. If one of them was how our master file was
     // flagged as such (i.e. it refers to the same file), then our master file needs to be flagged as such itself.
 
-    if (removeUnreadableEntries(mArchiveContents, mFileNames, *manifest) && mHasFlaggedMasterFile) {
-        masterFileName = mFileNames[static_cast<size_t>(std::ranges::find(mFiles, mMasterFile) - mFiles.begin())];
+    if (removeUnreadableEntries(mArchiveContents, locations, *manifest) && mHasFlaggedMasterFile) {
+        masterFileName = locations[static_cast<size_t>(std::ranges::find(mFiles, mMasterFile) - mFiles.begin())];
     }
 
     // Flag our master file as such in our manifest, if needed, or add our new master file, if any, after having made

@@ -680,6 +680,36 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(rebuiltInnerNestedFile.childFileFromFileName('file.txt').contents(), someContents);
   });
 
+  test('OMEX contents with metadata file', () => {
+    // An OMEX metadata file is not a child file, but its contents can be set, in which case it becomes one. Its entry
+    // in the manifest is then used as is rather than a second one being added for it, even if its location is not the
+    // one that was used to set its contents.
+
+    const file = new loc.File(utils.resourcePath('api/file/metadata_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml']);
+
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    file.setChildFileContents('metadata.rdf', someContents);
+    file.setChildFileContents('file.txt', someContents);
+
+    assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml', 'metadata.rdf', 'file.txt']);
+
+    // Note: the new contents are not some valid OMEX metadata, so the file is a child file of the rebuilt OMEX file.
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(omexFile.hasIssues, false);
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', './metadata.rdf', 'file.txt']);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('metadata.rdf').contents(), someContents);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('file.txt').contents(), someContents);
+  });
+
   test('OMEX contents with new CellML and SED-ML files', () => {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     // experiment description from it, and they are part of the rebuilt OMEX file.

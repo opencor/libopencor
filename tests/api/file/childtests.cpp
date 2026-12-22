@@ -578,6 +578,35 @@ TEST(ChildFileTest, omexContentsWithNestedOmexFiles)
     EXPECT_EQ(rebuiltInnerNestedFile->childFile("file.txt")->contents(), someContents);
 }
 
+TEST(ChildFileTest, omexContentsWithMetadataFile)
+{
+    // An OMEX metadata file is not a child file, but its contents can be set, in which case it becomes one. Its entry
+    // in the manifest is then used as is rather than a second one being added for it, even if its location is not the
+    // one that was used to set its contents.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/metadata_file.omex"))};
+
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml"}));
+
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    file->setChildFileContents("metadata.rdf", someContents);
+    file->setChildFileContents("file.txt", someContents);
+
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "metadata.rdf", "file.txt"}));
+
+    // Note: the new contents are not some valid OMEX metadata, so the file is a child file of the rebuilt OMEX file.
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_FALSE(omexFile->hasIssues());
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "./metadata.rdf", "file.txt"}));
+    EXPECT_EQ(omexFile->childFile("metadata.rdf")->contents(), someContents);
+    EXPECT_EQ(omexFile->childFile("file.txt")->contents(), someContents);
+}
+
 TEST(ChildFileTest, omexContentsWithNewCellmlAndSedmlFiles)
 {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
