@@ -638,26 +638,28 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             }
 
             simulation->pimpl()->keepTrackOfSedmlAlgorithm();
+        }
 
-            // Populate the NLA solver, if any, using our new approach (i.e. using libOpenCOR's nlaSolver element) and
-            // then using our legacy approach (i.e. using a SED-ML annotation).
+        // Populate the NLA solver, if any, using our new approach (i.e. using libOpenCOR's nlaAlgorithm element) and
+        // then using our legacy approach (i.e. using a SED-ML annotation).
+        // Note: an nlaAlgorithm element is used even if there is no algorithm element while a legacy NLA solver is only
+        //       used if there is one.
 
-            auto applyNlaSolverInfo {[this, &simulation](const auto &pNlaSolverInfo) {
-                for (const auto &nlaSolverWarning : pNlaSolverInfo.warnings) {
-                    addWarning(nlaSolverWarning);
-                }
+        auto applyNlaSolverInfo {[this, &simulation](const auto &pNlaSolverInfo) {
+            for (const auto &nlaSolverWarning : pNlaSolverInfo.warnings) {
+                addWarning(nlaSolverWarning);
+            }
 
-                if (pNlaSolverInfo.nlaSolver != nullptr) {
-                    addIssues(pNlaSolverInfo.nlaSolver, pNlaSolverInfo.nlaSolver->name());
+            if (pNlaSolverInfo.nlaSolver != nullptr) {
+                addIssues(pNlaSolverInfo.nlaSolver, pNlaSolverInfo.nlaSolver->name());
 
-                    simulation->setNlaSolver(pNlaSolverInfo.nlaSolver);
-                }
-            }};
+                simulation->setNlaSolver(pNlaSolverInfo.nlaSolver);
+            }
+        }};
 
-            auto nlaSolverInfo {Impl::nlaSolver(sedSimulation, i, simulation->nlaSolver() != nullptr)};
+        applyNlaSolverInfo(Impl::nlaSolver(sedSimulation, i, simulation->nlaSolver() != nullptr));
 
-            applyNlaSolverInfo(nlaSolverInfo);
-
+        if (sedAlgorithm != nullptr) {
             auto legacyNlaSolverInfo {legacyNlaSolver(sedSimulation, simulation->nlaSolver() != nullptr)};
 
             applyNlaSolverInfo(legacyNlaSolverInfo);

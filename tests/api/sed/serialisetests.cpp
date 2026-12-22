@@ -1328,6 +1328,47 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithm)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndNoAlgorithm)
+{
+    // Check that an nlaAlgorithm element is used even if there is no algorithm element, in which case it is serialised
+    // as an algorithm element since there is no ODE solver, and that it is not serialised if it gets removed.
+
+    static const auto MAXIMUM_NUMBER_OF_ITERATIONS {123};
+    static const std::string UNIFORM_TIME_COURSE_END {R"(">
+    </uniformTimeCourse>)"};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(roundTripSedmlWithAlgorithm(nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS)).c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto simulation {document->simulation(0)};
+    auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(simulation->nlaSolver())};
+
+    EXPECT_EQ(simulation->odeSolver(), nullptr);
+    GTEST_ASSERT_NE(kinsol, nullptr);
+    EXPECT_EQ(kinsol->maximumNumberOfIterations(), MAXIMUM_NUMBER_OF_ITERATIONS);
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000486" value="123"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+)"));
+
+    simulation->setNlaSolver(nullptr);
+
+    auto sedml {roundTripSedmlWithAlgorithm({})};
+
+    sedml.replace(sedml.find(UNIFORM_TIME_COURSE_END), UNIFORM_TIME_COURSE_END.size(), R"("/>)");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndUnusableId)
 {
     // Check that an NLA solver is serialised with, and loaded for, the correct simulation, even if the id of that

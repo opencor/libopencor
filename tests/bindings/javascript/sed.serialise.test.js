@@ -1515,6 +1515,46 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with NLA algorithm and no algorithm', () => {
+    // Check that an nlaAlgorithm element is used even if there is no algorithm element, in which case it is serialised
+    // as an algorithm element since there is no ODE solver, and that it is not serialised if it gets removed.
+
+    const MAXIMUM_NUMBER_OF_ITERATIONS = 123;
+    const UNIFORM_TIME_COURSE_END = '">\n    </uniformTimeCourse>';
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(roundTripSedmlWithAlgorithm(nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS))));
+
+    const document = new loc.SedDocument(file);
+    const simulation = document.simulation(0);
+    const kinsol = simulation.nlaSolver;
+
+    assert.strictEqual(simulation.odeSolver, null);
+    assert.notStrictEqual(kinsol, null);
+    assert.strictEqual(kinsol.maximumNumberOfIterations, MAXIMUM_NUMBER_OF_ITERATIONS);
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000486" value="123"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+`)
+    );
+
+    simulation.nlaSolver = null;
+
+    const sedml = roundTripSedmlWithAlgorithm('').replace(UNIFORM_TIME_COURSE_END, '"/>');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with NLA algorithm and unusable id', () => {
     // Check that an NLA solver is serialised with, and loaded for, the correct simulation, even if the id of that
     // simulation is missing, not unique, or contains characters that need escaping.

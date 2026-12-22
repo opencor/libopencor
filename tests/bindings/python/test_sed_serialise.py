@@ -1536,6 +1536,47 @@ def test_round_trip_with_nla_algorithm():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_nla_algorithm_and_no_algorithm():
+    # Check that an nlaAlgorithm element is used even if there is no algorithm element, in which case it is serialised
+    # as an algorithm element since there is no ODE solver, and that it is not serialised if it gets removed.
+
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+    UNIFORM_TIME_COURSE_END = '">\n    </uniformTimeCourse>'
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(
+        round_trip_sedml_with_algorithm(nla_algorithm(MAXIMUM_NUMBER_OF_ITERATIONS))
+    )
+
+    document = loc.SedDocument(file)
+    simulation = document.simulation(0)
+    kinsol = simulation.nla_solver
+
+    assert simulation.ode_solver is None
+    assert kinsol is not None
+    assert kinsol.maximum_number_of_iterations == MAXIMUM_NUMBER_OF_ITERATIONS
+    assert document.serialise(
+        utils.RESOURCE_LOCATION
+    ) == round_trip_sedml_with_algorithm("""      <algorithm kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000486" value="123"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+""")
+
+    simulation.nla_solver = None
+
+    sedml = round_trip_sedml_with_algorithm("").replace(UNIFORM_TIME_COURSE_END, '"/>')
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_nla_algorithm_and_unusable_id():
     # Check that an NLA solver is serialised with, and loaded for, the correct simulation, even if the id of that
     # simulation is missing, not unique, or contains characters that need escaping.
