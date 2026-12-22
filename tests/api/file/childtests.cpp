@@ -264,6 +264,35 @@ TEST(ChildFileTest, masterFileAfterSettingChildFileContents)
     file->setChildFileContents("simulation.sedml", sedmlContents);
 
     EXPECT_EQ(file->masterFile(), file->childFile("cellml_2.cellml"));
+
+    // Check that the master file that an OMEX file had when it was loaded is kept even if it comes after another
+    // candidate.
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_cellml_file.omex"));
+
+    auto omexContents {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))->contents()};
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    file->setChildFileContents("cellml_2.cellml", omexContents);
+    file->setChildFileContents("other.cellml", cellmlContents);
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("other.cellml"));
+
+    omexFile->setChildFileContents("cellml_2.cellml", cellmlContents);
+
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("other.cellml"));
+
+    file->setChildFileContents("simulation.sedml", sedmlContents);
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("simulation.sedml"));
+
+    omexFile->setChildFileContents("cellml_2.cellml", sedmlContents);
+
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("simulation.sedml"));
 }
 
 TEST(ChildFileTest, omexContentsWithSeveralMasterFileCandidates)
