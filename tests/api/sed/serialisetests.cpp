@@ -1415,7 +1415,7 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndUnusableId)
         for (size_t i {1}; i <= 2; ++i) {
             kinsol = std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(i)->nlaSolver());
 
-            ASSERT_NE(kinsol, nullptr);
+            GTEST_ASSERT_NE(kinsol, nullptr);
             EXPECT_EQ(kinsol->maximumNumberOfIterations(), MAXIMUM_NUMBER_OF_ITERATIONS);
         }
 
@@ -1445,11 +1445,11 @@ TEST(SerialiseSedTest, nlaAlgorithmAndIgnoredElement)
 
     auto document {libOpenCOR::SedDocument::create(file)};
 
-    ASSERT_EQ(document->simulationCount(), 1U);
+    GTEST_ASSERT_EQ(document->simulationCount(), 1U);
 
     auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(0)->nlaSolver())};
 
-    ASSERT_NE(kinsol, nullptr);
+    GTEST_ASSERT_NE(kinsol, nullptr);
     EXPECT_EQ(kinsol->maximumNumberOfIterations(), MAXIMUM_NUMBER_OF_ITERATIONS);
 
     libOpenCOR::FileManager::instance().unmanage(file);

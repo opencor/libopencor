@@ -321,7 +321,7 @@ TEST(ReferenceFileTest, remoteOmexFileWithInMemoryReferences)
 
     auto unresolvedReferences {file->unresolvedReferences()};
 
-    ASSERT_EQ(unresolvedReferences.size(), 2U);
+    GTEST_ASSERT_EQ(unresolvedReferences.size(), 2U);
     ASSERT_TRUE(unresolvedReferences[0].ends_with(libOpenCOR::pathToString(std::filesystem::path(".virtual.contents") / "components" / "component.cellml")));
 
     const auto &componentFileName {unresolvedReferences[0]};
