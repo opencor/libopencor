@@ -676,7 +676,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
     }
 }
 
-void SedmlFile::Impl::populateTasks(const SedDocumentPtr &pDocument)
+void SedmlFile::Impl::populateTasks(const SedDocumentPtr &pDocument) const
 {
     // Populate the tasks.
     //---GRY--- FOR NOW, WE ONLY CREATE A TASK IF WE HAVE ONE MODEL AND ONE SIMULATION.
