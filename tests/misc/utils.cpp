@@ -698,3 +698,32 @@ TEST(UtilsTest, canonicalUrl)
     EXPECT_EQ(libOpenCOR::canonicalUrl(R"(https://example.com\a\..\model.cellml)"), "https://example.com/model.cellml");
 #endif
 }
+
+TEST(UtilsTest, caCertificates)
+{
+    // Make sure that we have a list of complete certificates and nothing else (e.g. no comments).
+
+    static const std::string BEGIN_CERTIFICATE {"-----BEGIN CERTIFICATE-----\n"};
+    static const std::string END_CERTIFICATE {"\n-----END CERTIFICATE-----\n"};
+    static constexpr size_t MINIMUM_CERTIFICATE_COUNT {100};
+
+    const auto &caCertificates {libOpenCOR::caCertificates()};
+    size_t certificateCount {0};
+    size_t position {0};
+
+    while (position < caCertificates.size()) {
+        ASSERT_EQ(caCertificates.compare(position, BEGIN_CERTIFICATE.size(), BEGIN_CERTIFICATE), 0);
+
+        const auto contentsPosition {position + BEGIN_CERTIFICATE.size()};
+        const auto endPosition {caCertificates.find(END_CERTIFICATE, contentsPosition)};
+
+        ASSERT_NE(endPosition, std::string::npos);
+        EXPECT_EQ(caCertificates.substr(contentsPosition, endPosition - contentsPosition).find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=\n"), std::string::npos);
+
+        position = endPosition + END_CERTIFICATE.size();
+
+        ++certificateCount;
+    }
+
+    EXPECT_GE(certificateCount, MINIMUM_CERTIFICATE_COUNT);
+}

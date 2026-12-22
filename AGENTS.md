@@ -4,6 +4,7 @@
 - Never make one huge change: split the task into steps small enough for someone to review and commit, then do one step at a time, stopping after each one so that they can do so.
 - Never commit or push anything. Instead, at the end of each step, provide a short commit message in a code block, based on what is actually uncommitted (check `git status` and `git diff`). It is one sentence, prefixed with the area (e.g. `File: ...`, `SED document: ...`, `JavaScript: ...`, `Python: ...`, `Tests: ...`).
 - Never edit `prebuilt` or generated code (`build`). In `extern` and `src/3rdparty`, only edit our own files (e.g. `CMakeLists.txt` and `README.md`), not upstream code, unless asked to (e.g. to upgrade a library).
+- When upgrading libcurl, also update Mozilla's list of trusted certificate authorities (see `src/3rdparty/cacert/README.md`).
 - Only change the version (`VERSION.txt`, i.e. `X.YYYYMMDD.Z`) with `./newversion`, never by hand.
 
 # Building and testing
@@ -38,7 +39,7 @@ cd tests/bindings/javascript && node --test --test-name-pattern="Local file" fil
 
    ```sh
    ninja -C build format_code python_format_code javascript_format_code
-   codespell --check-filenames --skip="./build,./extern,./prebuilt,*.patch" --exclude-file=.codespellexclude
+   codespell --check-filenames --skip="./build,./extern,./prebuilt,*.patch,*.pem" --exclude-file=.codespellexclude
    ```
 
 3. Build and test from scratch (see above).

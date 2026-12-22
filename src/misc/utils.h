@@ -121,6 +121,8 @@ std::string updatedUriReference(const std::string &pUriReference, const std::str
                                 const std::string &pBasePath);
 
 #ifndef __EMSCRIPTEN__
+const std::string LIBOPENCOR_UNIT_TESTING_EXPORT &caCertificates();
+
 std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl);
 
 UnsignedChars LIBOPENCOR_UNIT_TESTING_EXPORT fileContents(const std::filesystem::path &pFilePath);

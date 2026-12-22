@@ -20,6 +20,8 @@ limitations under the License.
 #include "libopencor/logger.h"
 
 #ifndef __EMSCRIPTEN__
+#    include "cacertificates.h"
+
 #    include "curl/curl.h"
 #endif
 
@@ -1350,6 +1352,23 @@ size_t curlWriteFunction(char *pData, size_t pSize, size_t pDataSize, void *pUse
 }
 
 } // namespace
+
+const std::string &caCertificates()
+{
+    // Return, in PEM format, the certificates of the certificate authorities that we trust by default.
+
+    static const std::string res {[] {
+        std::string certificates;
+
+        for (const auto &certificate : CA_CERTIFICATES) {
+            certificates += certificate;
+        }
+
+        return certificates;
+    }()};
+
+    return res;
+}
 
 std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
 {

@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Note: when upgrading libcurl, also update our list of trusted certificate authorities (see ../cacert/README.md).
+
 set(PACKAGE_NAME libcurl)
 set(PACKAGE_VERSION 8.23.0)
 set(PACKAGE_REPOSITORY curl)

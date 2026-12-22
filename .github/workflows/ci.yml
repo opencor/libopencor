@@ -527,5 +527,5 @@ jobs:
         uses: codespell-project/actions-codespell@v2
         with:
           check_filenames: true
-          skip: ./extern,*.patch
+          skip: ./extern,*.patch,*.pem
           exclude_file: .codespellexclude

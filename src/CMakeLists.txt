@@ -132,6 +132,36 @@ set(VERSION_HEADER_FILE ${CMAKE_CURRENT_BINARY_DIR}/version.h)
 
 configure_file(${VERSION_HEADER_FILE_IN} ${VERSION_HEADER_FILE})
 
+# Configure the CA certificates file.
+# Note: we only keep the certificates themselves, i.e. not the comments, and make sure that CMake gets run again if the
+#       list of certificates gets updated.
+
+set(CA_CERTIFICATES_FILE ${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/cacert/cacert.pem)
+
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CA_CERTIFICATES_FILE})
+
+file(READ ${CA_CERTIFICATES_FILE} CA_CERTIFICATES_CONTENTS)
+
+string(REGEX MATCHALL "-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----"
+       CA_CERTIFICATE_LIST "${CA_CERTIFICATES_CONTENTS}")
+
+list(LENGTH CA_CERTIFICATE_LIST CA_CERTIFICATE_COUNT)
+
+if(CA_CERTIFICATE_COUNT EQUAL 0)
+    message(FATAL_ERROR "No certificates could be found in ${CA_CERTIFICATES_FILE}.")
+endif()
+
+set(CA_CERTIFICATES)
+
+foreach(CA_CERTIFICATE ${CA_CERTIFICATE_LIST})
+    string(APPEND CA_CERTIFICATES "R\"(${CA_CERTIFICATE}\n)\",\n")
+endforeach()
+
+set(CA_CERTIFICATES_HEADER_FILE_IN ${CMAKE_CURRENT_SOURCE_DIR}/cacertificates.in.h)
+set(CA_CERTIFICATES_HEADER_FILE ${CMAKE_CURRENT_BINARY_DIR}/cacertificates.h)
+
+configure_file(${CA_CERTIFICATES_HEADER_FILE_IN} ${CA_CERTIFICATES_HEADER_FILE})
+
 # Build libOpenCOR.
 
 if(NOT WIN32 AND NOT APPLE)
@@ -331,11 +361,13 @@ set(INTERNAL_HEADER_FILES
 set(GIT_HEADER_FILES
     ${INTERNAL_HEADER_FILES}
     ${THIRD_PARTY_HEADER_FILES}
+    ${CA_CERTIFICATES_HEADER_FILE_IN}
     ${VERSION_HEADER_FILE_IN}
 )
 
 set(HEADER_FILES
     ${INTERNAL_HEADER_FILES}
+    ${CA_CERTIFICATES_HEADER_FILE}
     ${VERSION_HEADER_FILE}
 )
 
