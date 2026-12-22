@@ -430,6 +430,88 @@ def test_omex_contents_with_unreadable_ignored_files():
     assert omex_file.master_file == omex_file.child_file("cellml_2.cellml")
 
 
+def test_omex_file_with_unreadable_files():
+    # A child file that cannot be read (e.g. because it uses an unsupported compression method or is corrupted) has no
+    # contents, but it can still be the master file and have its contents set. The same is true for a child file that is
+    # missing from the OMEX file, but we don't get told about it, nor do we for the manifest if it lists itself.
+
+    UNREADABLE_FILE_COUNT = 5
+
+    file = loc.File(utils.resource_path("api/file/unreadable_files.omex"))
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+    some_contents = utils.text_to_list("Some contents.")
+
+    assert file.type == loc.File.Type.OmexFile
+    assert file.issue_count == UNREADABLE_FILE_COUNT
+    assert (
+        file.issue(0).description
+        == "OMEX file: the file 'cellml_2.sedml' cannot be extracted from the OMEX file. Its contents have been left empty."
+    )
+    assert file.child_file_names == [
+        "cellml_2.cellml",
+        "cellml_2.sedml",
+        "unsupported%20file.txt",
+        "corrupted.txt",
+        "truncated.txt",
+        "metadata.rdf",
+        "missing.txt",
+        "manifest.xml",
+    ]
+    assert file.child_file("cellml_2.cellml").type == loc.File.Type.CellmlFile
+    assert file.master_file == file.child_file("cellml_2.sedml")
+
+    for file_name in [
+        "cellml_2.sedml",
+        "unsupported%20file.txt",
+        "corrupted.txt",
+        "truncated.txt",
+        "metadata.rdf",
+        "missing.txt",
+        "manifest.xml",
+    ]:
+        assert len(file.child_file(file_name).contents) == 0
+
+    file.set_child_file_contents("unsupported%20file.txt", some_contents)
+
+    omex_file.contents = file.omex_contents()
+
+    assert not omex_file.has_issues
+    assert omex_file.child_file_names == file.child_file_names
+    assert (
+        omex_file.child_file("cellml_2.cellml").contents
+        == file.child_file("cellml_2.cellml").contents
+    )
+    assert omex_file.child_file("unsupported%20file.txt").contents == some_contents
+    assert len(omex_file.child_file("corrupted.txt").contents) == 0
+    assert omex_file.master_file == omex_file.child_file("cellml_2.sedml")
+
+
+def test_omex_file_with_unreadable_manifest_file():
+    # An OMEX file with a manifest that cannot be read is similar to one with no manifest, except that we get told about
+    # it.
+
+    file = loc.File(utils.resource_path("api/file/unreadable_manifest_file.omex"))
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+    some_contents = utils.text_to_list("Some contents.")
+
+    assert file.type == loc.File.Type.OmexFile
+    assert file.issue_count == 1
+    assert (
+        file.issue(0).description
+        == "OMEX file: the manifest of the OMEX file cannot be extracted. The files in the OMEX file have been ignored."
+    )
+    assert not file.has_child_files
+    assert file.omex_contents() == file.contents
+
+    file.set_child_file_contents("file.txt", some_contents)
+
+    omex_file.contents = file.omex_contents()
+
+    assert not omex_file.has_issues
+    assert omex_file.child_file_names == ["file.txt"]
+    assert omex_file.child_file("file.txt").contents == some_contents
+
+
 def test_omex_contents_with_no_manifest_file():
     # An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
     # added to it, in which case a manifest is created for them and the original files are kept, but are not listed in

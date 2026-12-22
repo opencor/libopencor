@@ -41,6 +41,8 @@ namespace libOpenCOR {
 
 namespace {
 
+constexpr auto MANIFEST_FILE_NAME {"manifest.xml"};
+
 std::string archiveLocation(const FilePtr &pFile, std::string &pVirtualFileName)
 {
     // Determine the location of the OMEX file, i.e. the location where its files are "virtually" extracted (e.g.
@@ -141,17 +143,67 @@ std::unordered_set<std::string> zipEntryFileNames(zipper::Unzipper &pUnzipper)
     return res;
 }
 
-bool extractZipEntry(zipper::Unzipper &pUnzipper, const std::string &pName, UnsignedChars &pContents)
+bool extractZipEntry(zipper::Unzipper &pUnzipper, const zipper::ZipEntry &pEntry, UnsignedChars &pContents)
 {
-    // Extract the ZIP entry with the given name.
-    // Note: zipper either throws an exception or returns false if the entry cannot be extracted (e.g. because it uses a
-    //       compression method that is not supported or because it is corrupted, respectively).
+    // Extract the given ZIP entry.
+    // Note #1: zipper either throws an exception or returns false if the entry cannot be extracted (e.g. because it
+    //          uses a compression method that is not supported or because it is corrupted, respectively).
+    // Note #2: zipper returns true if the compressed data of a corrupted entry ends too early, hence we also check the
+    //          size of the extracted contents.
 
     try {
-        return pUnzipper.extractEntryToMemory(pName, pContents);
+        return pUnzipper.extractEntryToMemory(pEntry.name, pContents) && (pContents.size() == pEntry.uncompressedSize);
     } catch (const std::exception &) {
         return false;
     }
+}
+
+using ZipEntries = std::unordered_map<std::string, zipper::ZipEntry>;
+
+ZipEntries zipEntries(zipper::Unzipper &pUnzipper)
+{
+    // Retrieve all the entries of the given ZIP file using their name as a key.
+
+    ZipEntries res;
+
+    for (const auto &entry : pUnzipper.entries()) {
+        res.emplace(entry.name, entry);
+    }
+
+    return res;
+}
+
+ZipEntries::const_iterator listedZipEntry(const ZipEntries &pEntries, const std::string &pLocation)
+{
+    // Look for the ZIP entry for the given location, i.e. for a file that is listed in the manifest.
+    // Note #1: a location is a URI reference while the name of a ZIP entry is a file name, so the entry for a
+    //          percent-encoded location (e.g. "my%20file.cellml") should be named after its decoded location (e.g. "my
+    //          file.cellml"). However, some tools name the entry after the location itself, so we first look for an
+    //          entry named after the decoded location and, if there is none, for an entry named after the location
+    //          itself. Similarly, a location may or may not start with "./" or "/" when the name of its entry doesn't
+    //          or does.
+    // Note #2: this is how libCOMBINE does it, which matters since it is libCOMBINE that writes an OMEX file.
+    // Note #3: the manifest itself is not considered as being a file, even if it is listed in the manifest.
+
+    std::string otherLocation;
+
+    if (pLocation.starts_with("./")) {
+        otherLocation = pLocation.substr(2);
+    } else if (pLocation.starts_with('/')) {
+        otherLocation = pLocation.substr(1);
+    } else {
+        otherLocation = "./" + pLocation;
+    }
+
+    for (const auto &name : {decodeUrl(pLocation), pLocation, decodeUrl(otherLocation), otherLocation}) {
+        auto res {pEntries.find(name)};
+
+        if ((res != pEntries.end()) && (name != MANIFEST_FILE_NAME)) {
+            return res;
+        }
+    }
+
+    return pEntries.end();
 }
 
 bool removeUnreadableEntries(UnsignedChars pOriginalContents, const Strings &pFileNames,
@@ -161,54 +213,24 @@ bool removeUnreadableEntries(UnsignedChars pOriginalContents, const Strings &pFi
     // when loading the given original OMEX file (see OmexFile::Impl::Impl()), and which file cannot be extracted.
     // Return whether one of those entries was flagged as the master file.
     // Note #1: libCOMBINE extracts the files of those entries when writing an OMEX file. If one of them cannot be
-    //          extracted, then it either fails to write the OMEX file or writes a truncated version of that file.
-    // Note #2: libCOMBINE looks for a ZIP entry using both the location of an entry and its percent-decoded version, so
-    //          we must do the same.
-    // Note #3: different entries may refer to the same normalised file name (e.g. "./file.txt" and "a/../file.txt"), in
-    //          which case they all get removed if one of their files cannot be extracted. This is fine since they are
-    //          all duplicates of one of our files or are all located outside of the OMEX file.
-    // Note #4: see addUnlistedFiles() for why the original contents are passed by value.
+    //          extracted, then it either fails to write the OMEX file or writes a corrupted version of that file.
+    // Note #2: see addUnlistedFiles() for why the original contents are passed by value.
 
-    auto isIgnored {[&pFileNames](const std::string &pLocation) {
-        return std::ranges::find(pFileNames, pLocation) == pFileNames.end();
-    }};
-    std::unordered_set<std::string> ignoredFileNames;
-
-    for (unsigned int i {0}; i < pManifest.getNumContents(); ++i) {
-        const auto location {pManifest.getContent(i)->getLocation()};
-
-        if (isIgnored(location)) {
-            ignoredFileNames.insert(zipEntryFileName(location));
-            ignoredFileNames.insert(zipEntryFileName(decodeUrl(location)));
-        }
-    }
-
-    if (ignoredFileNames.empty()) {
-        return false;
-    }
-
-    // Note: we have some ignored entries, so our original OMEX file has a manifest and is therefore a ZIP file.
-
-    zipper::Unzipper unzipper {pOriginalContents};
-    std::unordered_set<std::string> unreadableFileNames;
-
-    for (const auto &entry : unzipper.entries()) {
-        const auto fileName {zipEntryFileName(entry.name)};
-        UnsignedChars contents;
-
-        if (ignoredFileNames.contains(fileName) && !extractZipEntry(unzipper, entry.name, contents)) {
-            unreadableFileNames.insert(fileName);
-        }
-    }
-
+    auto unzipper {createUnzipper(pOriginalContents)};
+    auto entries {(unzipper != nullptr) ? zipEntries(*unzipper) : ZipEntries {}};
     auto res {false};
 
     for (auto i {pManifest.getNumContents()}; i-- > 0;) {
         const auto location {pManifest.getContent(i)->getLocation()};
 
-        if (isIgnored(location)
-            && (unreadableFileNames.contains(zipEntryFileName(location))
-                || unreadableFileNames.contains(zipEntryFileName(decodeUrl(location))))) {
+        if (std::ranges::find(pFileNames, location) != pFileNames.end()) {
+            continue;
+        }
+
+        const auto entry {listedZipEntry(entries, location)};
+        UnsignedChars contents;
+
+        if ((entry != entries.end()) && !extractZipEntry(*unzipper, entry->second, contents)) {
             const std::unique_ptr<libcombine::CaContent> content {pManifest.removeContent(i)};
 
             res = res || content->getMaster();
@@ -257,7 +279,7 @@ void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
     for (const auto &entry : unlistedEntries) {
         UnsignedChars contents;
 
-        if (extractZipEntry(*originalUnzipper, entry.name, contents)) {
+        if (extractZipEntry(*originalUnzipper, entry, contents)) {
             std::istringstream stream {std::string(contents.begin(), contents.end())};
             std::tm timestamp {};
 
@@ -281,6 +303,24 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
     , mArchiveLocation(archiveLocation(pFile, pFile->pimpl()->mVirtualFileName))
     , mArchiveLocationSize(mArchiveLocation.size())
 {
+    // Make sure that our manifest, if any, can be extracted.
+    // Note: libCOMBINE may have used what it could extract from it, so we must not rely on the entries that it gives
+    //       us.
+
+    auto unzipper {createUnzipper(mArchiveContents)};
+    auto entries {(unzipper != nullptr) ? zipEntries(*unzipper) : ZipEntries {}};
+    auto manifestEntry {entries.find(MANIFEST_FILE_NAME)};
+    UnsignedChars manifestContents;
+
+    mHasUnreadableManifest = (manifestEntry != entries.end())
+                             && !extractZipEntry(*unzipper, manifestEntry->second, manifestContents);
+
+    if (mHasUnreadableManifest) {
+        addWarning("The manifest of the OMEX file cannot be extracted. The files in the OMEX file have been ignored.");
+
+        return;
+    }
+
     // Extract all the files contained in the OMEX file.
 
     auto fileCount {static_cast<size_t>(mArchive->getNumEntries())};
@@ -357,17 +397,28 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         fileIndexes.emplace(fileName, mFiles.size());
 
         // Retrieve the contents of the file.
-        // Note #1: a location is a URI reference while the name of an entry in the ZIP file is a file name, so the
-        //          entry for a percent-encoded location (e.g. "my%20file.cellml") should be named after its decoded
-        //          location (e.g. "my file.cellml"). However, some tools name the entry after the location itself, so
-        //          libCOMBINE first looks for an entry named after the decoded location and, if there is none, for an
-        //          entry named after the location itself. This means that we must give it the location itself rather
-        //          than its decoded version, which would otherwise get decoded twice.
-        // Note #2: we must use libcombine::CombineArchive::extractEntryToBuffer() since it extracts an entry in memory
-        //          while libcombine::CombineArchive::extractEntryToStream() extracts it to a temporary file (which name
-        //          is generated in a non thread-safe way) and returns empty contents if that file cannot be created.
+        // Note #1: we don't rely on libCOMBINE to do this since it either throws an exception or returns some corrupted
+        //          contents if the file cannot be extracted (e.g. because it uses a compression method that is not
+        //          supported or because it is corrupted).
+        // Note #2: a file that cannot be extracted is kept, but with no contents, rather than ignored, so that it is
+        //          still taken into account when determining our master file (see updateMasterFile()).
 
-        auto contents {mArchive->extractEntryToBuffer(location)};
+        const auto zipEntry {listedZipEntry(entries, location)};
+        UnsignedChars contents;
+
+        if ((zipEntry != entries.end()) && !extractZipEntry(*unzipper, zipEntry->second, contents)) {
+            std::string warning;
+
+            warning.reserve(location.size() + 80); // NOLINT
+
+            warning += "The file '";
+            warning += location;
+            warning += "' cannot be extracted from the OMEX file. Its contents have been left empty.";
+
+            addWarning(warning);
+
+            contents.clear();
+        }
 
         // Note: we only set the contents of the file for now, i.e. we don't check its type yet (see below).
 
@@ -610,7 +661,9 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     std::string masterFileName;
     libcombine::CombineArchive archive;
 
-    archive.initializeFromBuffer(mArchiveContents, true);
+    if (!mHasUnreadableManifest) {
+        archive.initializeFromBuffer(mArchiveContents, true);
+    }
 
     for (size_t i {0}; i < mFiles.size(); ++i) {
         const auto &file {mFiles[i]};
@@ -629,8 +682,8 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     }
 
     // Return the contents of our original OMEX file if we have no manifest, i.e. if our original OMEX file has no
-    // manifest (e.g. because it is not a ZIP file) and no file was added to it (libCOMBINE would otherwise have created
-    // a manifest), since there is then nothing to rebuild.
+    // manifest (e.g. because it is not a ZIP file), or one that cannot be extracted, and no file was added to it
+    // (libCOMBINE would otherwise have created a manifest), since there is then nothing to rebuild.
 
     auto *manifest {archive.getManifest()};
 
@@ -759,7 +812,7 @@ FilePtr OmexFile::Impl::setFileContents(const std::string &pFileName, const Unsi
 
     auto [isLocatedWithinArchive, fileNameOrUrl, fileName] {fileInfo(pFileName)};
 
-    if (!isLocatedWithinArchive || (fileName == mArchiveLocation) || (fileName == mArchiveLocation + "manifest.xml")) {
+    if (!isLocatedWithinArchive || (fileName == mArchiveLocation) || (fileName == mArchiveLocation + MANIFEST_FILE_NAME)) {
         return {};
     }
 
@@ -858,7 +911,13 @@ OmexFilePtr OmexFile::create(const FilePtr &pFile)
         && (fileContents[0] + (fileContents[1] << LS8) + (fileContents[2] << LS16) + (fileContents[3] << LS24) == ZIP_MAGIC_NUMBER)) {
         auto *archive {new libcombine::CombineArchive {}};
 
-        archive->initializeFromBuffer(fileContents);
+        try {
+            archive->initializeFromBuffer(fileContents);
+        } catch (const std::exception &) { // NOLINT(bugprone-empty-catch)
+            // The manifest or some OMEX metadata cannot be extracted. In the former case, we have no entries while, in
+            // the latter case, we have some entries, including one for those OMEX metadata. Either way, this is dealt
+            // with when creating our OmexFile object.
+        }
 
         return OmexFilePtr {new OmexFile {pFile, archive, std::move(fileContents)}};
         // Note: libCOMBINE retains pointers into the supplied buffer, so we must not destroy it until the archive is

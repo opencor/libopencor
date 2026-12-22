@@ -36,6 +36,7 @@ public:
     std::vector<std::string> mFileNames;
     std::unordered_map<std::string, size_t> mIgnoredFileNameIndexes;
     FilePtr mMasterFile;
+    bool mHasUnreadableManifest {false};
 
     // Note: the format, as specified in the manifest, of the files with which our OMEX file was loaded, and the master
     //       file that it had then, if any. The files that were added since then come after those original files.

@@ -462,6 +462,98 @@ test.describe('File child tests', () => {
     assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.cellml')), true);
   });
 
+  test('OMEX file with unreadable files', () => {
+    // A child file that cannot be read (e.g. because it uses an unsupported compression method or is corrupted) has no
+    // contents, but it can still be the master file and have its contents set. The same is true for a child file that
+    // is missing from the OMEX file, but we don't get told about it, nor do we for the manifest if it lists itself.
+
+    const UNREADABLE_FILE_COUNT = 5;
+
+    const file = new loc.File(utils.resourcePath('api/file/unreadable_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
+    assert.strictEqual(file.issueCount, UNREADABLE_FILE_COUNT);
+    assert.strictEqual(
+      file.issue(0).description,
+      "OMEX file: the file 'cellml_2.sedml' cannot be extracted from the OMEX file. Its contents have been left empty."
+    );
+    assert.deepStrictEqual(
+      [...file.childFileNames],
+      [
+        'cellml_2.cellml',
+        'cellml_2.sedml',
+        'unsupported%20file.txt',
+        'corrupted.txt',
+        'truncated.txt',
+        'metadata.rdf',
+        'missing.txt',
+        'manifest.xml'
+      ]
+    );
+    assert.strictEqual(file.childFileFromFileName('cellml_2.cellml').type.value, loc.File.Type.CELLML_FILE.value);
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2.sedml')), true);
+
+    for (const fileName of [
+      'cellml_2.sedml',
+      'unsupported%20file.txt',
+      'corrupted.txt',
+      'truncated.txt',
+      'metadata.rdf',
+      'missing.txt',
+      'manifest.xml'
+    ]) {
+      assert.strictEqual(file.childFileFromFileName(fileName).contents().length, 0);
+    }
+
+    file.setChildFileContents('unsupported%20file.txt', someContents);
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(omexFile.hasIssues, false);
+    assert.deepStrictEqual([...omexFile.childFileNames], [...file.childFileNames]);
+    assert.deepStrictEqual(
+      omexFile.childFileFromFileName('cellml_2.cellml').contents(),
+      file.childFileFromFileName('cellml_2.cellml').contents()
+    );
+    assert.deepStrictEqual(omexFile.childFileFromFileName('unsupported%20file.txt').contents(), someContents);
+    assert.strictEqual(omexFile.childFileFromFileName('corrupted.txt').contents().length, 0);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.sedml')), true);
+  });
+
+  test('OMEX file with unreadable manifest file', () => {
+    // An OMEX file with a manifest that cannot be read is similar to one with no manifest, except that we get told
+    // about it.
+
+    const file = new loc.File(utils.resourcePath('api/file/unreadable_manifest_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
+    assert.strictEqual(file.issueCount, 1);
+    assert.strictEqual(
+      file.issue(0).description,
+      'OMEX file: the manifest of the OMEX file cannot be extracted. The files in the OMEX file have been ignored.'
+    );
+    assert.strictEqual(file.hasChildFiles, false);
+    assert.deepStrictEqual(file.omexContents(), file.contents());
+
+    file.setChildFileContents('file.txt', someContents);
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(omexFile.hasIssues, false);
+    assert.deepStrictEqual([...omexFile.childFileNames], ['file.txt']);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('file.txt').contents(), someContents);
+  });
+
   test('OMEX contents with no manifest file', () => {
     // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
     // added to it, in which case a manifest is created for them and the original files are kept, but are not listed in

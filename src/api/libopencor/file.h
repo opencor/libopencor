@@ -303,8 +303,10 @@ public:
      * that file was a CellML file, to a new SED-ML file (e.g. "model.sedml" for "model.cellml"), which becomes the
      * master file. The files that are not child files, be it because they are not listed in the manifest of the OMEX
      * file or because they were ignored when it was loaded (e.g. "../file.txt"), are kept, unless they cannot be read.
-     * If the OMEX file has no manifest, then its contents are returned as is, unless some child files were added to it,
-     * in which case a manifest is created for them. This method is only relevant for OMEX files.
+     * A child file that could not be read when the OMEX file was loaded has no contents, so it is written as an empty
+     * file, unless its contents were set since then. If the OMEX file has no manifest, or one that cannot be read, then
+     * its contents are returned as is, unless some child files were added to it, in which case a manifest is created
+     * for them. This method is only relevant for OMEX files.
      *
      * @sa setChildFileContents()
      *

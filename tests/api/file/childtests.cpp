@@ -400,6 +400,65 @@ TEST(ChildFileTest, omexContentsWithUnreadableIgnoredFiles)
     EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("cellml_2.cellml"));
 }
 
+TEST(ChildFileTest, omexFileWithUnreadableFiles)
+{
+    // A child file that cannot be read (e.g. because it uses an unsupported compression method or is corrupted) has no
+    // contents, but it can still be the master file and have its contents set. The same is true for a child file that
+    // is missing from the OMEX file, but we don't get told about it, nor do we for the manifest if it lists itself.
+
+    static const auto UNREADABLE_FILE_COUNT {5U};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/unreadable_files.omex"))};
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    EXPECT_EQ(file->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(file->issueCount(), UNREADABLE_FILE_COUNT);
+    EXPECT_EQ(file->issue(0)->description(), "OMEX file: the file 'cellml_2.sedml' cannot be extracted from the OMEX file. Its contents have been left empty.");
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml", "unsupported%20file.txt", "corrupted.txt", "truncated.txt", "metadata.rdf", "missing.txt", "manifest.xml"}));
+    EXPECT_EQ(file->childFile("cellml_2.cellml")->type(), libOpenCOR::File::Type::CELLML_FILE);
+    EXPECT_EQ(file->masterFile(), file->childFile("cellml_2.sedml"));
+
+    for (const auto &fileName : {"cellml_2.sedml", "unsupported%20file.txt", "corrupted.txt", "truncated.txt", "metadata.rdf", "missing.txt", "manifest.xml"}) {
+        EXPECT_TRUE(file->childFile(fileName)->contents().empty());
+    }
+
+    file->setChildFileContents("unsupported%20file.txt", someContents);
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_FALSE(omexFile->hasIssues());
+    EXPECT_EQ(omexFile->childFileNames(), file->childFileNames());
+    EXPECT_EQ(omexFile->childFile("cellml_2.cellml")->contents(), file->childFile("cellml_2.cellml")->contents());
+    EXPECT_EQ(omexFile->childFile("unsupported%20file.txt")->contents(), someContents);
+    EXPECT_TRUE(omexFile->childFile("corrupted.txt")->contents().empty());
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("cellml_2.sedml"));
+}
+
+TEST(ChildFileTest, omexFileWithUnreadableManifestFile)
+{
+    // An OMEX file with a manifest that cannot be read is similar to one with no manifest, except that we get told
+    // about it.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/unreadable_manifest_file.omex"))};
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    EXPECT_EQ(file->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(file->issueCount(), 1U);
+    EXPECT_EQ(file->issue(0)->description(), "OMEX file: the manifest of the OMEX file cannot be extracted. The files in the OMEX file have been ignored.");
+    EXPECT_FALSE(file->hasChildFiles());
+    EXPECT_EQ(file->omexContents(), file->contents());
+
+    file->setChildFileContents("file.txt", someContents);
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_FALSE(omexFile->hasIssues());
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"file.txt"}));
+    EXPECT_EQ(omexFile->childFile("file.txt")->contents(), someContents);
+}
+
 TEST(ChildFileTest, omexContentsWithNoManifestFile)
 {
     // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
