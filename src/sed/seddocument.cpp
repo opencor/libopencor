@@ -156,7 +156,9 @@ void SedDocument::Impl::initialiseFromSedmlFile(const SedDocumentPtr &pOwner, co
         mImportedIds.insert(id);
     }
 
-    sedmlFile->populateDocument(pOwner);
+    Logger::Impl logger;
+
+    sedmlFile->populateDocument(pOwner, logger);
 
     // Populate our task, but only once we don't keep track of those ids anymore since our task may be given the id of
     // the task to which it is linked (e.g. "task1"). If it is given the id of another element, then it gets given
@@ -177,7 +179,7 @@ void SedDocument::Impl::initialiseFromSedmlFile(const SedDocumentPtr &pOwner, co
     keepTrackOfUnmodelledIds();
     keepTrackOfSedmlObjects();
 
-    addIssues(sedmlFile, "SED-ML file");
+    addIssues(logger, "SED-ML file");
 }
 
 void SedDocument::Impl::keepTrackOfUnmodelledIds()

@@ -49,7 +49,7 @@ public:
 
     const libsedml::SedDocument *document() const;
 
-    void populateDocument(const SedDocumentPtr &pDocument);
+    void populateDocument(const SedDocumentPtr &pDocument, Logger::Impl &pLogger) const;
     void populateTasks(const SedDocumentPtr &pDocument) const;
 
     Strings ids() const;
@@ -61,7 +61,7 @@ public:
 
     void updateDataDescriptionSources(libsedml::SedDocument *pDocument, const std::string &pBasePath) const;
 
-    void setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType);
+    static void setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType, Logger::Impl &pLogger);
     static void setSedmlObject(const SedBasePtr &pSedBase, const libsedml::SedBase *pSedmlObject);
 };
 

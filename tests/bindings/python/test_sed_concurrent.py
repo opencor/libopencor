@@ -181,3 +181,40 @@ def test_parallel_instances_with_nla_systems():
         assert instance.progress == 1.0
         assert not instance.has_issues
         assert results(instance) == expected_results
+
+
+def test_parallel_documents_from_shared_file():
+    # Make sure that documents that are created from the same SED-ML file at the same time only get their own issues.
+    # Note: this has no JavaScript equivalent since JavaScript code cannot share a file between threads.
+
+    THREAD_COUNT = 8
+    DOCUMENT_COUNT = 50
+
+    file = loc.File(utils.resource_path("api/sed/unsupported_sed_changes.omex"))
+
+    def issue_descriptions(document):
+        return [issue.description for issue in document.issues]
+
+    expected_issue_descriptions = issue_descriptions(loc.SedDocument(file))
+
+    assert len(expected_issue_descriptions) == 4
+
+    valid_document_counts = [0] * THREAD_COUNT
+
+    def create_documents(index):
+        for _ in range(DOCUMENT_COUNT):
+            if issue_descriptions(loc.SedDocument(file)) == expected_issue_descriptions:
+                valid_document_counts[index] += 1
+
+    threads = [
+        threading.Thread(target=create_documents, args=(i,))
+        for i in range(THREAD_COUNT)
+    ]
+
+    for thread in threads:
+        thread.start()
+
+    for thread in threads:
+        thread.join()
+
+    assert valid_document_counts == [DOCUMENT_COUNT] * THREAD_COUNT

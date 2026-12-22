@@ -48,7 +48,7 @@ public:
 
     const libsedml::SedDocument *document() const;
 
-    void populateDocument(const SedDocumentPtr &pDocument);
+    void populateDocument(const SedDocumentPtr &pDocument, Logger::Impl &pLogger);
     void populateTasks(const SedDocumentPtr &pDocument);
 
     Strings ids() const;

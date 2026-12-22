@@ -375,11 +375,11 @@ NlaSolverInfo SedmlFile::Impl::legacyNlaSolver(const libsedml::SedSimulation *pS
     return {nlaSolver, warnings};
 }
 
-void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
+void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument, Logger::Impl &pLogger) const
 {
     // Populate the models.
-
-    removeAllIssues();
+    // Note: we add our issues to the given logger rather than to ourselves since several documents may be populated at
+    //       the same time (from different threads), in which case they would get each other's issues.
 
     auto &fileManager {FileManager::instance()};
 
@@ -402,7 +402,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             warning += source;
             warning += "' has an unsupported scheme. It has been ignored.";
 
-            addWarning(warning);
+            pLogger.addWarning(warning);
 
             continue;
         }
@@ -427,12 +427,12 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             warning += source;
             warning += "' could not be found in the file manager. It has been automatically added to it.";
 
-            addWarning(warning);
+            pLogger.addWarning(warning);
 
             model = SedModel::create(pDocument, File::create(modelSource));
         }
 
-        setId(model, sedModel->getId(), "model");
+        setId(model, sedModel->getId(), "model", pLogger);
         setSedmlObject(model, sedModel);
 
         for (unsigned int j {0}; j < sedModel->getNumChanges(); ++j) {
@@ -488,13 +488,13 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                     error += targetString;
                     error += "'.";
 
-                    addError(error);
+                    pLogger.addError(error);
                 } else {
                     // Make sure that the component and variable names are valid CellML identifiers, since the change
                     // couldn't otherwise be applied to a CellML model (and SedChangeAttribute::create() would reject
                     // them).
 
-                    auto checkName {[this, &canAddChange](const char *pNameType, const std::string &pName) {
+                    auto checkName {[&canAddChange, &pLogger](const char *pNameType, const std::string &pName) {
                         if (!isCellmlIdentifier(pName)) {
                             canAddChange = false;
 
@@ -508,7 +508,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                             warning += pName;
                             warning += "' for the change of type 'changeAttribute' is not a valid CellML identifier. The change has been ignored.";
 
-                            addWarning(warning);
+                            pLogger.addWarning(warning);
                         }
                     }};
 
@@ -527,7 +527,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                     error += newValue;
                     error += "' for the change of type 'changeAttribute' is not a valid double value.";
 
-                    addError(error);
+                    pLogger.addError(error);
                 }
 
                 if (canAddChange) {
@@ -548,7 +548,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                 warning += changeElementName;
                 warning += "' has been ignored.";
 
-                addWarning(warning);
+                pLogger.addWarning(warning);
             }
         }
 
@@ -586,7 +586,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             simulation = SedAnalysis::create(pDocument);
         }
 
-        setId(simulation, sedSimulation->getId(), "simulation");
+        setId(simulation, sedSimulation->getId(), "simulation", pLogger);
         setSedmlObject(simulation, sedSimulation);
 
         pDocument->addSimulation(simulation);
@@ -621,7 +621,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                 warning += kisaoId;
                 warning += "' is not recognised. The CVODE solver will be used instead.";
 
-                addWarning(warning);
+                pLogger.addWarning(warning);
 
                 odeSolver = SolverCvode::create();
             }
@@ -629,7 +629,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             if (odeSolver != nullptr) {
                 odeSolver->pimpl()->populate(sedAlgorithm);
 
-                addIssues(odeSolver, odeSolver->name());
+                pLogger.addIssues(odeSolver, odeSolver->name());
 
                 simulation->setOdeSolver(odeSolver);
             }
@@ -637,7 +637,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             if (nlaSolver != nullptr) {
                 nlaSolver->pimpl()->populate(sedAlgorithm);
 
-                addIssues(nlaSolver, nlaSolver->name());
+                pLogger.addIssues(nlaSolver, nlaSolver->name());
 
                 simulation->setNlaSolver(nlaSolver);
             }
@@ -650,13 +650,13 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
         // Note: an nlaAlgorithm element is used even if there is no algorithm element while a legacy NLA solver is only
         //       used if there is one.
 
-        auto applyNlaSolverInfo {[this, &simulation](const auto &pNlaSolverInfo) {
+        auto applyNlaSolverInfo {[&simulation, &pLogger](const auto &pNlaSolverInfo) {
             for (const auto &nlaSolverWarning : pNlaSolverInfo.warnings) {
-                addWarning(nlaSolverWarning);
+                pLogger.addWarning(nlaSolverWarning);
             }
 
             if (pNlaSolverInfo.nlaSolver != nullptr) {
-                addIssues(pNlaSolverInfo.nlaSolver, pNlaSolverInfo.nlaSolver->name());
+                pLogger.addIssues(pNlaSolverInfo.nlaSolver, pNlaSolverInfo.nlaSolver->name());
 
                 simulation->setNlaSolver(pNlaSolverInfo.nlaSolver);
             }
@@ -842,7 +842,7 @@ Strings SedmlFile::Impl::unresolvedReferences() const
     return res;
 }
 
-void SedmlFile::Impl::setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType)
+void SedmlFile::Impl::setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType, Logger::Impl &pLogger)
 {
     // Set the id of the given SED-ML object, unless it is not a valid SED-ML identifier (e.g. "my model") or it is
     // already used by another SED-ML object (e.g. two models with the same id), in which case the object keeps the id
@@ -864,7 +864,7 @@ void SedmlFile::Impl::setId(const SedBasePtr &pSedBase, const std::string &pId, 
         warning += pSedBase->id();
         warning += "' has been used instead.";
 
-        addWarning(warning);
+        pLogger.addWarning(warning);
     }
 }
 
@@ -938,9 +938,9 @@ const libsedml::SedDocument *SedmlFile::document() const
     return pimpl()->document();
 }
 
-void SedmlFile::populateDocument(const SedDocumentPtr &pDocument)
+void SedmlFile::populateDocument(const SedDocumentPtr &pDocument, Logger::Impl &pLogger)
 {
-    pimpl()->populateDocument(pDocument);
+    pimpl()->populateDocument(pDocument, pLogger);
 }
 
 void SedmlFile::populateTasks(const SedDocumentPtr &pDocument)

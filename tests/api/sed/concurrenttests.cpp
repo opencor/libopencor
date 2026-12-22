@@ -201,3 +201,47 @@ TEST(ConcurrentSedTest, parallelInstancesWithNlaSystems)
         EXPECT_EQ(results(instance), expectedResults);
     }
 }
+
+TEST(ConcurrentSedTest, parallelDocumentsFromSharedFile)
+{
+    // Make sure that documents that are created from the same SED-ML file at the same time only get their own issues.
+    // Note: this has no JavaScript equivalent since JavaScript code cannot share a file between threads.
+
+    static constexpr size_t THREAD_COUNT {8};
+    static constexpr size_t DOCUMENT_COUNT {50};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/unsupported_sed_changes.omex"))};
+    auto issueDescriptions {[](const libOpenCOR::SedDocumentPtr &pDocument) {
+        libOpenCOR::Strings res;
+
+        for (const auto &issue : pDocument->issues()) {
+            res.push_back(issue->description());
+        }
+
+        return res;
+    }};
+    const auto expectedIssueDescriptions {issueDescriptions(libOpenCOR::SedDocument::create(file))};
+
+    EXPECT_EQ(expectedIssueDescriptions.size(), 4U);
+
+    std::vector<size_t> validDocumentCounts(THREAD_COUNT);
+    std::vector<std::thread> threads;
+
+    threads.reserve(THREAD_COUNT);
+
+    for (size_t i {0}; i < THREAD_COUNT; ++i) {
+        threads.emplace_back([&, i] {
+            for (size_t j {0}; j < DOCUMENT_COUNT; ++j) {
+                if (issueDescriptions(libOpenCOR::SedDocument::create(file)) == expectedIssueDescriptions) {
+                    ++validDocumentCounts[i];
+                }
+            }
+        });
+    }
+
+    for (auto &thread : threads) {
+        thread.join();
+    }
+
+    EXPECT_EQ(validDocumentCounts, std::vector<size_t>(THREAD_COUNT, DOCUMENT_COUNT));
+}

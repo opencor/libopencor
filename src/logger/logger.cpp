@@ -105,7 +105,12 @@ IssuePtr Logger::Impl::warning(size_t pIndex) const
 
 void Logger::Impl::addIssues(const LoggerPtr &pLogger, const std::string &pContext)
 {
-    for (const auto &issue : pLogger->issues()) {
+    addIssues(*pLogger->mPimpl, pContext);
+}
+
+void Logger::Impl::addIssues(const Impl &pLogger, const std::string &pContext)
+{
+    for (const auto &issue : pLogger.issues()) {
         addIssue(issue->type(), issue->mPimpl->mDescription,
                  issue->mPimpl->mContext.empty() ? pContext : pContext + " | " + issue->mPimpl->mContext);
     }
