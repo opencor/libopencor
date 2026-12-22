@@ -387,6 +387,49 @@ def test_omex_contents_with_unlisted_files():
     assert omex_file.child_file("README.txt").contents == some_contents
 
 
+def test_omex_contents_with_unreadable_ignored_files():
+    # The files of an OMEX file that are listed in its manifest, but that are ignored, are kept when the OMEX file is
+    # rebuilt, unless they cannot be read (e.g. because they use an unsupported compression method or are corrupted). In
+    # the OMEX file below, one of the latter is the same as other.cellml and is flagged as the master file, so
+    # other.cellml must remain the master file.
+
+    IGNORED_FILE_COUNT = 4
+
+    file = loc.File(utils.resource_path("api/file/unreadable_ignored_files.omex"))
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    assert file.issue_count == IGNORED_FILE_COUNT
+    assert file.master_file == file.child_file("other.cellml")
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.issue_count == 1
+    assert (
+        omex_file.issue(0).description
+        == "OMEX file: the file '../readable.txt' is not located within the OMEX file. It has been ignored."
+    )
+    assert omex_file.child_file_names == ["cellml_2.cellml", "other.cellml"]
+    assert (
+        omex_file.child_file("cellml_2.cellml").contents
+        == file.child_file("cellml_2.cellml").contents
+    )
+    assert (
+        omex_file.child_file("other.cellml").contents
+        == file.child_file("other.cellml").contents
+    )
+    assert omex_file.master_file == omex_file.child_file("other.cellml")
+
+    # The file that is flagged as the master file is located outside of the OMEX file, so it is not our master file.
+
+    file = loc.File(utils.resource_path("api/file/unreadable_ignored_master_file.omex"))
+
+    omex_file.contents = file.omex_contents()
+
+    assert not omex_file.has_issues
+    assert omex_file.child_file_names == ["cellml_2.cellml"]
+    assert omex_file.master_file == omex_file.child_file("cellml_2.cellml")
+
+
 def test_omex_contents_with_no_manifest_file():
     # An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
     # added to it, in which case a manifest is created for them and the original files are kept, but are not listed in

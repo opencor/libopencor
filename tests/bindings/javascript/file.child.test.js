@@ -414,6 +414,54 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(omexFile.childFileFromFileName('README.txt').contents(), someContents);
   });
 
+  test('OMEX contents with unreadable ignored files', () => {
+    // The files of an OMEX file that are listed in its manifest, but that are ignored, are kept when the OMEX file is
+    // rebuilt, unless they cannot be read (e.g. because they use an unsupported compression method or are corrupted).
+    // In the OMEX file below, one of the latter is the same as other.cellml and is flagged as the master file, so
+    // other.cellml must remain the master file.
+
+    const IGNORED_FILE_COUNT = 4;
+
+    let file = new loc.File(utils.resourcePath('api/file/unreadable_ignored_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    assert.strictEqual(file.issueCount, IGNORED_FILE_COUNT);
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('other.cellml')), true);
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(omexFile.issueCount, 1);
+    assert.strictEqual(
+      omexFile.issue(0).description,
+      "OMEX file: the file '../readable.txt' is not located within the OMEX file. It has been ignored."
+    );
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'other.cellml']);
+    assert.deepStrictEqual(
+      omexFile.childFileFromFileName('cellml_2.cellml').contents(),
+      file.childFileFromFileName('cellml_2.cellml').contents()
+    );
+    assert.deepStrictEqual(
+      omexFile.childFileFromFileName('other.cellml').contents(),
+      file.childFileFromFileName('other.cellml').contents()
+    );
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('other.cellml')), true);
+
+    // The file that is flagged as the master file is located outside of the OMEX file, so it is not our master file.
+
+    file = new loc.File(utils.resourcePath('api/file/unreadable_ignored_master_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(omexFile.hasIssues, false);
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml']);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.cellml')), true);
+  });
+
   test('OMEX contents with no manifest file', () => {
     // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
     // added to it, in which case a manifest is created for them and the original files are kept, but are not listed in

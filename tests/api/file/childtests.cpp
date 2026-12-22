@@ -365,6 +365,41 @@ TEST(ChildFileTest, omexContentsWithUnlistedFiles)
     EXPECT_EQ(omexFile->childFile("README.txt")->contents(), someContents);
 }
 
+TEST(ChildFileTest, omexContentsWithUnreadableIgnoredFiles)
+{
+    // The files of an OMEX file that are listed in its manifest, but that are ignored, are kept when the OMEX file is
+    // rebuilt, unless they cannot be read (e.g. because they use an unsupported compression method or are corrupted).
+    // In the OMEX file below, one of the latter is the same as other.cellml and is flagged as the master file, so
+    // other.cellml must remain the master file.
+
+    static const auto IGNORED_FILE_COUNT {4U};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/unreadable_ignored_files.omex"))};
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    EXPECT_EQ(file->issueCount(), IGNORED_FILE_COUNT);
+    EXPECT_EQ(file->masterFile(), file->childFile("other.cellml"));
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->issueCount(), 1U);
+    EXPECT_EQ(omexFile->issue(0)->description(), "OMEX file: the file '../readable.txt' is not located within the OMEX file. It has been ignored.");
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "other.cellml"}));
+    EXPECT_EQ(omexFile->childFile("cellml_2.cellml")->contents(), file->childFile("cellml_2.cellml")->contents());
+    EXPECT_EQ(omexFile->childFile("other.cellml")->contents(), file->childFile("other.cellml")->contents());
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("other.cellml"));
+
+    // The file that is flagged as the master file is located outside of the OMEX file, so it is not our master file.
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/unreadable_ignored_master_file.omex"));
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_FALSE(omexFile->hasIssues());
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml"}));
+    EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("cellml_2.cellml"));
+}
+
 TEST(ChildFileTest, omexContentsWithNoManifestFile)
 {
     // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are

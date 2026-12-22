@@ -154,6 +154,70 @@ bool extractZipEntry(zipper::Unzipper &pUnzipper, const std::string &pName, Unsi
     }
 }
 
+bool removeUnreadableEntries(UnsignedChars pOriginalContents, const Strings &pFileNames,
+                             libcombine::CaOmexManifest &pManifest)
+{
+    // Remove from the given manifest the entries that are not for one of our files, i.e. the entries that we ignored
+    // when loading the given original OMEX file (see OmexFile::Impl::Impl()), and which file cannot be extracted.
+    // Return whether one of those entries was flagged as the master file.
+    // Note #1: libCOMBINE extracts the files of those entries when writing an OMEX file. If one of them cannot be
+    //          extracted, then it either fails to write the OMEX file or writes a truncated version of that file.
+    // Note #2: libCOMBINE looks for a ZIP entry using both the location of an entry and its percent-decoded version, so
+    //          we must do the same.
+    // Note #3: different entries may refer to the same normalised file name (e.g. "./file.txt" and "a/../file.txt"), in
+    //          which case they all get removed if one of their files cannot be extracted. This is fine since they are
+    //          all duplicates of one of our files or are all located outside of the OMEX file.
+    // Note #4: see addUnlistedFiles() for why the original contents are passed by value.
+
+    auto isIgnored {[&pFileNames](const std::string &pLocation) {
+        return std::ranges::find(pFileNames, pLocation) == pFileNames.end();
+    }};
+    std::unordered_set<std::string> ignoredFileNames;
+
+    for (unsigned int i {0}; i < pManifest.getNumContents(); ++i) {
+        const auto location {pManifest.getContent(i)->getLocation()};
+
+        if (isIgnored(location)) {
+            ignoredFileNames.insert(zipEntryFileName(location));
+            ignoredFileNames.insert(zipEntryFileName(decodeUrl(location)));
+        }
+    }
+
+    if (ignoredFileNames.empty()) {
+        return false;
+    }
+
+    // Note: we have some ignored entries, so our original OMEX file has a manifest and is therefore a ZIP file.
+
+    zipper::Unzipper unzipper {pOriginalContents};
+    std::unordered_set<std::string> unreadableFileNames;
+
+    for (const auto &entry : unzipper.entries()) {
+        const auto fileName {zipEntryFileName(entry.name)};
+        UnsignedChars contents;
+
+        if (ignoredFileNames.contains(fileName) && !extractZipEntry(unzipper, entry.name, contents)) {
+            unreadableFileNames.insert(fileName);
+        }
+    }
+
+    auto res {false};
+
+    for (auto i {pManifest.getNumContents()}; i-- > 0;) {
+        const auto location {pManifest.getContent(i)->getLocation()};
+
+        if (isIgnored(location)
+            && (unreadableFileNames.contains(zipEntryFileName(location))
+                || unreadableFileNames.contains(zipEntryFileName(decodeUrl(location))))) {
+            const std::unique_ptr<libcombine::CaContent> content {pManifest.removeContent(i)};
+
+            res = res || content->getMaster();
+        }
+    }
+
+    return res;
+}
+
 void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
 {
     // Add to the given rebuilt OMEX file the files of the given original OMEX file that it doesn't have, i.e. the files
@@ -572,6 +636,13 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 
     if (manifest == nullptr) {
         return mArchiveContents;
+    }
+
+    // Remove the entries that we ignored and which file cannot be extracted. If one of them was how our master file was
+    // flagged as such (i.e. it refers to the same file), then our master file needs to be flagged as such itself.
+
+    if (removeUnreadableEntries(mArchiveContents, mFileNames, *manifest) && mHasFlaggedMasterFile) {
+        masterFileName = mFileNames[static_cast<size_t>(std::ranges::find(mFiles, mMasterFile) - mFiles.begin())];
     }
 
     // Flag our master file as such in our manifest, if needed, or add our new master file, if any, after having made
