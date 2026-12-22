@@ -455,16 +455,16 @@ def test_omex_contents_with_unreadable_ignored_files():
 def test_omex_file_with_unreadable_files():
     # A child file that cannot be read (e.g. because it uses an unsupported compression method or is corrupted) has no
     # contents, but it can still be the master file and have its contents set. The same is true for a child file that is
-    # missing from the OMEX file, but we don't get told about it, nor do we for the manifest if it lists itself.
+    # missing from the OMEX file, but not for the manifest if it lists itself, in which case we don't get told about it.
 
-    UNREADABLE_FILE_COUNT = 5
+    UNREADABLE_OR_MISSING_FILE_COUNT = 6
 
     file = loc.File(utils.resource_path("api/file/unreadable_files.omex"))
     omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
     some_contents = utils.text_to_list("Some contents.")
 
     assert file.type == loc.File.Type.OmexFile
-    assert file.issue_count == UNREADABLE_FILE_COUNT
+    assert file.issue_count == UNREADABLE_OR_MISSING_FILE_COUNT
     assert (
         file.issue(0).description
         == "OMEX file: the file 'cellml_2.sedml' cannot be extracted from the OMEX file. Its contents have been left empty."
@@ -497,7 +497,11 @@ def test_omex_file_with_unreadable_files():
 
     omex_file.contents = file.omex_contents()
 
-    assert not omex_file.has_issues
+    assert omex_file.issue_count == 1
+    assert (
+        omex_file.issue(0).description
+        == "OMEX file: the file 'missing.txt' is missing from the OMEX file. Its contents have been left empty."
+    )
     assert omex_file.child_file_names == file.child_file_names
     assert (
         omex_file.child_file("cellml_2.cellml").contents
@@ -506,6 +510,54 @@ def test_omex_file_with_unreadable_files():
     assert omex_file.child_file("unsupported%20file.txt").contents == some_contents
     assert len(omex_file.child_file("corrupted.txt").contents) == 0
     assert omex_file.master_file == omex_file.child_file("cellml_2.sedml")
+
+
+def test_omex_file_with_missing_files():
+    # A file that is listed in the manifest, but that is missing from the OMEX file (e.g. because it is a remote file),
+    # is still missing from the rebuilt OMEX file, unless its contents have been set, even if to some empty contents.
+
+    OUTSIDE_WARNING = "OMEX file: the file '../file.txt' is not located within the OMEX file. It has been ignored."
+    MISSING_WARNING = "OMEX file: the file './missing%20file.txt' is missing from the OMEX file. Its contents have been left empty."
+    REMOTE_WARNING = "OMEX file: the file 'https://example.com/file.txt' is missing from the OMEX file. Its contents have been left empty."
+    EXPECTED_ISSUES = [
+        [loc.Issue.Type.Warning, MISSING_WARNING],
+        [loc.Issue.Type.Warning, REMOTE_WARNING],
+        [loc.Issue.Type.Warning, OUTSIDE_WARNING],
+    ]
+    EXPECTED_ISSUES_WITH_NO_MISSING_FILE = [
+        [loc.Issue.Type.Warning, REMOTE_WARNING],
+        [loc.Issue.Type.Warning, OUTSIDE_WARNING],
+    ]
+
+    file = loc.File(utils.resource_path("api/file/missing_files.omex"))
+
+    utils.assert_issues(file, EXPECTED_ISSUES)
+    assert file.child_file_names == [
+        "cellml_2.cellml",
+        "empty.txt",
+        "./missing%20file.txt",
+        "https://example.com/file.txt",
+    ]
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    utils.assert_issues(omex_file, EXPECTED_ISSUES)
+    assert omex_file.child_file_names == file.child_file_names
+    assert (
+        omex_file.child_file("cellml_2.cellml").contents
+        == file.child_file("cellml_2.cellml").contents
+    )
+
+    for contents in [utils.text_to_list("Some contents."), []]:
+        file.set_child_file_contents("missing file.txt", contents)
+
+        omex_file.contents = file.omex_contents()
+
+        utils.assert_issues(omex_file, EXPECTED_ISSUES_WITH_NO_MISSING_FILE)
+        assert omex_file.child_file_names == file.child_file_names
+        assert omex_file.child_file("missing file.txt").contents == contents
 
 
 def test_omex_file_with_unreadable_manifest_file():

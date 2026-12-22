@@ -158,6 +158,23 @@ bool extractZipEntry(zipper::Unzipper &pUnzipper, const zipper::ZipEntry &pEntry
     }
 }
 
+void addZipEntry(zipper::Zipper &pZipper, const zipper::ZipEntry &pEntry, const UnsignedChars &pContents)
+{
+    // Add an entry with the given contents, and the name and timestamp of the given ZIP entry.
+
+    std::istringstream stream {std::string(pContents.begin(), pContents.end())};
+    std::tm timestamp {};
+
+    timestamp.tm_sec = static_cast<int>(pEntry.unixdate.tm_sec);
+    timestamp.tm_min = static_cast<int>(pEntry.unixdate.tm_min);
+    timestamp.tm_hour = static_cast<int>(pEntry.unixdate.tm_hour);
+    timestamp.tm_mday = static_cast<int>(pEntry.unixdate.tm_mday);
+    timestamp.tm_mon = static_cast<int>(pEntry.unixdate.tm_mon);
+    timestamp.tm_year = static_cast<int>(pEntry.unixdate.tm_year);
+
+    pZipper.add(stream, timestamp, pEntry.name);
+}
+
 using ZipEntries = std::unordered_map<std::string, zipper::ZipEntry>;
 
 ZipEntries zipEntries(zipper::Unzipper &pUnzipper)
@@ -240,6 +257,47 @@ bool removeUnreadableEntries(UnsignedChars pOriginalContents, const Strings &pLo
     return res;
 }
 
+void removeMissingFiles(UnsignedChars pOriginalContents, const std::unordered_set<std::string> &pSetFileNames,
+                        UnsignedChars &pContents)
+{
+    // Remove from the given rebuilt OMEX file the empty files that libCOMBINE added for the entries of the manifest
+    // which file is missing from the given original OMEX file (e.g. because it is a remote file), unless their contents
+    // have been set, i.e. unless their normalised file name is one of the given ones.
+    // Note #1: the entries themselves are kept in the manifest, so that we don't lose the reference to those files.
+    // Note #2: a file cannot be removed from a ZIP file using zipper, so we create a new ZIP file with the other files.
+    // Note #3: see addUnlistedFiles() for why the original contents are passed by value.
+
+    auto originalUnzipper {createUnzipper(pOriginalContents)};
+    auto originalFileNames {(originalUnzipper != nullptr) ? zipEntryFileNames(*originalUnzipper) : std::unordered_set<std::string> {}};
+    zipper::Unzipper unzipper {pContents};
+    auto entries {unzipper.entries()};
+    auto missingFileCount {std::erase_if(entries, [&](const auto &pEntry) {
+        const auto fileName {zipEntryFileName(pEntry.name)};
+
+        return (pEntry.uncompressedSize == 0) && !originalFileNames.contains(fileName) && !pSetFileNames.contains(fileName);
+    })};
+
+    if (missingFileCount == 0) {
+        return;
+    }
+
+    // Note: the new ZIP file gets created when the zipper is closed.
+
+    UnsignedChars newContents;
+    zipper::Zipper zipper {newContents};
+
+    for (const auto &entry : entries) {
+        UnsignedChars contents;
+
+        extractZipEntry(unzipper, entry, contents);
+        addZipEntry(zipper, entry, contents);
+    }
+
+    zipper.close();
+
+    pContents = std::move(newContents);
+}
+
 void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
 {
     // Add to the given rebuilt OMEX file the files of the given original OMEX file that it doesn't have, i.e. the files
@@ -280,17 +338,7 @@ void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
         UnsignedChars contents;
 
         if (extractZipEntry(*originalUnzipper, entry, contents)) {
-            std::istringstream stream {std::string(contents.begin(), contents.end())};
-            std::tm timestamp {};
-
-            timestamp.tm_sec = static_cast<int>(entry.unixdate.tm_sec);
-            timestamp.tm_min = static_cast<int>(entry.unixdate.tm_min);
-            timestamp.tm_hour = static_cast<int>(entry.unixdate.tm_hour);
-            timestamp.tm_mday = static_cast<int>(entry.unixdate.tm_mday);
-            timestamp.tm_mon = static_cast<int>(entry.unixdate.tm_mon);
-            timestamp.tm_year = static_cast<int>(entry.unixdate.tm_year);
-
-            zipper.add(stream, timestamp, entry.name);
+            addZipEntry(zipper, entry, contents);
         }
     }
 }
@@ -403,11 +451,25 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         //          supported or because it is corrupted).
         // Note #2: a file that cannot be extracted is kept, but with no contents, rather than ignored, so that it is
         //          still taken into account when determining our master file (see masterFileInfo()).
+        // Note #3: the same is true for a file that is missing from the OMEX file (e.g. because it is a remote file).
+        //          This includes the manifest, if it lists itself (see listedZipEntry()), but this needs no warning.
 
         const auto zipEntry {listedZipEntry(entries, location)};
         UnsignedChars contents;
 
-        if ((zipEntry != entries.end()) && !extractZipEntry(*unzipper, zipEntry->second, contents)) {
+        if (zipEntry == entries.end()) {
+            if (fileName != mArchiveLocation + MANIFEST_FILE_NAME) {
+                std::string warning;
+
+                warning.reserve(location.size() + 80); // NOLINT
+
+                warning += "The file '";
+                warning += location;
+                warning += "' is missing from the OMEX file. Its contents have been left empty.";
+
+                addWarning(warning);
+            }
+        } else if (!extractZipEntry(*unzipper, zipEntry->second, contents)) {
             std::string warning;
 
             warning.reserve(location.size() + 80); // NOLINT
@@ -592,8 +654,8 @@ std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName)
 // NOLINTBEGIN(misc-no-recursion)
 bool OmexFile::Impl::hasModifiedFiles() const
 {
-    // Return whether some files were added, or had their contents set, since our OMEX file was loaded, be it directly or
-    // in an OMEX file that is one of our files.
+    // Return whether some files were added, or had their contents set, since our OMEX file was loaded, be it directly
+    // or in an OMEX file that is one of our files.
 
     if (mFiles.size() > mOriginalFileContentsVersions.size()) {
         return true;
@@ -703,6 +765,7 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         archive.initializeFromBuffer(mArchiveContents, true);
     }
 
+    std::unordered_set<std::string> setFileNames;
     std::unordered_map<std::string, std::string> manifestLocations;
 
     if (mFiles.size() > mOriginalFileFormats.size()) {
@@ -737,6 +800,11 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         }
 
         archive.setEntryContents(location, fileContents);
+
+        if ((i >= mOriginalFileContentsVersions.size())
+            || (file->pimpl()->mContentsVersion != mOriginalFileContentsVersions[i])) {
+            setFileNames.insert(zipEntryFileName(decodeUrl(location)));
+        }
 
         if (file == masterFile) {
             masterFileName = location;
@@ -780,6 +848,10 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     UnsignedChars res;
 
     archive.writeToBuffer(res);
+
+    // Remove the empty files that were added for the files that are missing from our original OMEX file.
+
+    removeMissingFiles(mArchiveContents, setFileNames, res);
 
     // Add the files of our original OMEX file that are not listed in our manifest.
 

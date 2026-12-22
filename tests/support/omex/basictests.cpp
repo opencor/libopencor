@@ -487,3 +487,25 @@ TEST(BasicOmexTest, omexFileWithUnreadableUnlistedFiles)
     EXPECT_TRUE(entries.contains("cellml_2.cellml"));
     EXPECT_EQ(entries["README.txt"], "Contents of README.txt");
 }
+
+TEST(BasicOmexTest, omexFileWithMissingFiles)
+{
+    // Rebuild an OMEX file that has some files that are listed in its manifest, but that are missing from it, and check
+    // that no empty files are added for them, unless their contents have been set.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/missing_files.omex"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+
+    auto expectedEntries {zipEntries(file->contents())};
+
+    EXPECT_EQ(expectedEntries.size(), 2);
+    EXPECT_EQ(zipEntries(omexFile->contents()), expectedEntries);
+
+    EXPECT_NE(omexFile->setFileContents("missing file.txt", {}), nullptr);
+
+    expectedEntries["missing file.txt"] = "";
+
+    EXPECT_EQ(zipEntries(omexFile->contents()), expectedEntries);
+}

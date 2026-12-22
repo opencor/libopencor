@@ -489,9 +489,10 @@ test.describe('File child tests', () => {
   test('OMEX file with unreadable files', () => {
     // A child file that cannot be read (e.g. because it uses an unsupported compression method or is corrupted) has no
     // contents, but it can still be the master file and have its contents set. The same is true for a child file that
-    // is missing from the OMEX file, but we don't get told about it, nor do we for the manifest if it lists itself.
+    // is missing from the OMEX file, but not for the manifest if it lists itself, in which case we don't get told about
+    // it.
 
-    const UNREADABLE_FILE_COUNT = 5;
+    const UNREADABLE_OR_MISSING_FILE_COUNT = 6;
 
     const file = new loc.File(utils.resourcePath('api/file/unreadable_files.omex'));
 
@@ -501,7 +502,7 @@ test.describe('File child tests', () => {
     const someContents = new TextEncoder().encode('Some contents.');
 
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
-    assert.strictEqual(file.issueCount, UNREADABLE_FILE_COUNT);
+    assert.strictEqual(file.issueCount, UNREADABLE_OR_MISSING_FILE_COUNT);
     assert.strictEqual(
       file.issue(0).description,
       "OMEX file: the file 'cellml_2.sedml' cannot be extracted from the OMEX file. Its contents have been left empty."
@@ -538,7 +539,11 @@ test.describe('File child tests', () => {
 
     omexFile.setContents(file.omexContents());
 
-    assert.strictEqual(omexFile.hasIssues, false);
+    assert.strictEqual(omexFile.issueCount, 1);
+    assert.strictEqual(
+      omexFile.issue(0).description,
+      "OMEX file: the file 'missing.txt' is missing from the OMEX file. Its contents have been left empty."
+    );
     assert.deepStrictEqual([...omexFile.childFileNames], [...file.childFileNames]);
     assert.deepStrictEqual(
       omexFile.childFileFromFileName('cellml_2.cellml').contents(),
@@ -547,6 +552,58 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(omexFile.childFileFromFileName('unsupported%20file.txt').contents(), someContents);
     assert.strictEqual(omexFile.childFileFromFileName('corrupted.txt').contents().length, 0);
     assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.sedml')), true);
+  });
+
+  test('OMEX file with missing files', () => {
+    // A file that is listed in the manifest, but that is missing from the OMEX file (e.g. because it is a remote file),
+    // is still missing from the rebuilt OMEX file, unless its contents have been set, even if to some empty contents.
+
+    const OUTSIDE_WARNING =
+      "OMEX file: the file '../file.txt' is not located within the OMEX file. It has been ignored.";
+    const MISSING_WARNING =
+      "OMEX file: the file './missing%20file.txt' is missing from the OMEX file. Its contents have been left empty.";
+    const REMOTE_WARNING =
+      "OMEX file: the file 'https://example.com/file.txt' is missing from the OMEX file. Its contents have been left empty.";
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.WARNING, MISSING_WARNING],
+      [loc.Issue.Type.WARNING, REMOTE_WARNING],
+      [loc.Issue.Type.WARNING, OUTSIDE_WARNING]
+    ];
+    const EXPECTED_ISSUES_WITH_NO_MISSING_FILE = [
+      [loc.Issue.Type.WARNING, REMOTE_WARNING],
+      [loc.Issue.Type.WARNING, OUTSIDE_WARNING]
+    ];
+
+    const file = new loc.File(utils.resourcePath('api/file/missing_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    utils.assertIssues(loc, file, EXPECTED_ISSUES);
+    assert.deepStrictEqual(
+      [...file.childFileNames],
+      ['cellml_2.cellml', 'empty.txt', './missing%20file.txt', 'https://example.com/file.txt']
+    );
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    utils.assertIssues(loc, omexFile, EXPECTED_ISSUES);
+    assert.deepStrictEqual([...omexFile.childFileNames], [...file.childFileNames]);
+    assert.deepStrictEqual(
+      omexFile.childFileFromFileName('cellml_2.cellml').contents(),
+      file.childFileFromFileName('cellml_2.cellml').contents()
+    );
+
+    for (const contents of [new TextEncoder().encode('Some contents.'), new Uint8Array()]) {
+      file.setChildFileContents('missing file.txt', contents);
+
+      omexFile.setContents(file.omexContents());
+
+      utils.assertIssues(loc, omexFile, EXPECTED_ISSUES_WITH_NO_MISSING_FILE);
+      assert.deepStrictEqual([...omexFile.childFileNames], [...file.childFileNames]);
+      assert.deepStrictEqual(omexFile.childFileFromFileName('missing file.txt').contents(), contents);
+    }
   });
 
   test('OMEX file with unreadable manifest file', () => {

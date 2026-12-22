@@ -426,16 +426,17 @@ TEST(ChildFileTest, omexFileWithUnreadableFiles)
 {
     // A child file that cannot be read (e.g. because it uses an unsupported compression method or is corrupted) has no
     // contents, but it can still be the master file and have its contents set. The same is true for a child file that
-    // is missing from the OMEX file, but we don't get told about it, nor do we for the manifest if it lists itself.
+    // is missing from the OMEX file, but not for the manifest if it lists itself, in which case we don't get told about
+    // it.
 
-    static const auto UNREADABLE_FILE_COUNT {5U};
+    static const auto UNREADABLE_OR_MISSING_FILE_COUNT {6U};
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/unreadable_files.omex"))};
     auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
     auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
 
     EXPECT_EQ(file->type(), libOpenCOR::File::Type::OMEX_FILE);
-    EXPECT_EQ(file->issueCount(), UNREADABLE_FILE_COUNT);
+    EXPECT_EQ(file->issueCount(), UNREADABLE_OR_MISSING_FILE_COUNT);
     EXPECT_EQ(file->issue(0)->description(), "OMEX file: the file 'cellml_2.sedml' cannot be extracted from the OMEX file. Its contents have been left empty.");
     EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml", "unsupported%20file.txt", "corrupted.txt", "truncated.txt", "metadata.rdf", "missing.txt", "manifest.xml"}));
     EXPECT_EQ(file->childFile("cellml_2.cellml")->type(), libOpenCOR::File::Type::CELLML_FILE);
@@ -449,12 +450,55 @@ TEST(ChildFileTest, omexFileWithUnreadableFiles)
 
     omexFile->setContents(file->omexContents());
 
-    EXPECT_FALSE(omexFile->hasIssues());
+    EXPECT_EQ(omexFile->issueCount(), 1U);
+    EXPECT_EQ(omexFile->issue(0)->description(), "OMEX file: the file 'missing.txt' is missing from the OMEX file. Its contents have been left empty.");
     EXPECT_EQ(omexFile->childFileNames(), file->childFileNames());
     EXPECT_EQ(omexFile->childFile("cellml_2.cellml")->contents(), file->childFile("cellml_2.cellml")->contents());
     EXPECT_EQ(omexFile->childFile("unsupported%20file.txt")->contents(), someContents);
     EXPECT_TRUE(omexFile->childFile("corrupted.txt")->contents().empty());
     EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("cellml_2.sedml"));
+}
+
+TEST(ChildFileTest, omexFileWithMissingFiles)
+{
+    // A file that is listed in the manifest, but that is missing from the OMEX file (e.g. because it is a remote file),
+    // is still missing from the rebuilt OMEX file, unless its contents have been set, even if to some empty contents.
+
+    static const std::string OUTSIDE_WARNING {"OMEX file: the file '../file.txt' is not located within the OMEX file. It has been ignored."};
+    static const std::string MISSING_WARNING {"OMEX file: the file './missing%20file.txt' is missing from the OMEX file. Its contents have been left empty."};
+    static const std::string REMOTE_WARNING {"OMEX file: the file 'https://example.com/file.txt' is missing from the OMEX file. Its contents have been left empty."};
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {{
+        {libOpenCOR::Issue::Type::WARNING, MISSING_WARNING},
+        {libOpenCOR::Issue::Type::WARNING, REMOTE_WARNING},
+        {libOpenCOR::Issue::Type::WARNING, OUTSIDE_WARNING},
+    }};
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES_WITH_NO_MISSING_FILE {{
+        {libOpenCOR::Issue::Type::WARNING, REMOTE_WARNING},
+        {libOpenCOR::Issue::Type::WARNING, OUTSIDE_WARNING},
+    }};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/missing_files.omex"))};
+
+    EXPECT_EQ_ISSUES(file, EXPECTED_ISSUES);
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "empty.txt", "./missing%20file.txt", "https://example.com/file.txt"}));
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ_ISSUES(omexFile, EXPECTED_ISSUES);
+    EXPECT_EQ(omexFile->childFileNames(), file->childFileNames());
+    EXPECT_EQ(omexFile->childFile("cellml_2.cellml")->contents(), file->childFile("cellml_2.cellml")->contents());
+
+    for (const auto &contents : {libOpenCOR::charArrayToUnsignedChars("Some contents."), libOpenCOR::UnsignedChars {}}) {
+        file->setChildFileContents("missing file.txt", contents);
+
+        omexFile->setContents(file->omexContents());
+
+        EXPECT_EQ_ISSUES(omexFile, EXPECTED_ISSUES_WITH_NO_MISSING_FILE);
+        EXPECT_EQ(omexFile->childFileNames(), file->childFileNames());
+        EXPECT_EQ(omexFile->childFile("missing file.txt")->contents(), contents);
+    }
 }
 
 TEST(ChildFileTest, omexFileWithUnreadableManifestFile)

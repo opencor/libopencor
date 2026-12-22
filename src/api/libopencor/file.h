@@ -305,9 +305,11 @@ public:
      * becomes the master file. The files that are not child files, be it because they are not listed in the manifest of
      * the OMEX file or because they were ignored when it was loaded (e.g. "../file.txt"), are kept, unless they cannot
      * be read. A child file that could not be read when the OMEX file was loaded has no contents, so it is written as
-     * an empty file, unless its contents were set since then. If the OMEX file has no manifest, or one that cannot be
-     * read, then its contents are returned as is, unless some child files were added to it, in which case a manifest is
-     * created for them. This method is only relevant for OMEX files.
+     * an empty file, unless its contents were set since then. A child file that was missing from the OMEX file when it
+     * was loaded (e.g. because it is a remote file) is still listed in the manifest, but no file is written for it,
+     * unless its contents were set since then. If the OMEX file has no manifest, or one that cannot be read, then its
+     * contents are returned as is, unless some child files were added to it, in which case a manifest is created for
+     * them. This method is only relevant for OMEX files.
      *
      * @sa setChildFileContents()
      *
