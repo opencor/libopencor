@@ -335,6 +335,51 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(omexFile.masterFile.contents(), file.masterFile.contents());
   });
 
+  test('OMEX contents with modified master file', () => {
+    // A simulation experiment description that was created from a CellML file is written to a new SED-ML file, even if
+    // the contents of the CellML file have since been set to something that is not a CellML file.
+
+    const cellmlContents = utils.fileContents(utils.resourcePath('cellml_2.cellml'));
+    const sedmlContents = utils.fileContents(utils.resourcePath('cellml_2.sedml'));
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    for (const contents of [new TextEncoder().encode('Some contents.'), sedmlContents]) {
+      const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_cellml_file.omex'));
+
+      file.setContents(utils.fileContents(file.path));
+
+      const document = new loc.SedDocument(file);
+
+      file.setChildFileContents('cellml_2.cellml', contents);
+
+      omexFile.setContents(file.omexContents(document));
+
+      assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml']);
+      assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.sedml')), true);
+      assert.deepStrictEqual(omexFile.childFileFromFileName('cellml_2.cellml').contents(), contents);
+      assert.strictEqual(new TextDecoder().decode(omexFile.masterFile.contents()), document.serialise());
+
+      loc.FileManager.instance().unmanage(file);
+    }
+
+    // On the other hand, a simulation experiment description that was created from an OMEX file with an unknown master
+    // file is still not written to the OMEX file, even if that master file has since become a CellML file.
+
+    const file = new loc.File(utils.resourcePath('api/sed/unknown_direct_cellml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+
+    file.setChildFileContents('file.cellml', cellmlContents);
+
+    omexFile.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['file.cellml']);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('file.cellml')), true);
+    assert.deepStrictEqual(omexFile.masterFile.contents(), cellmlContents);
+  });
+
   test('OMEX contents with unlisted files', () => {
     // The files of an OMEX file that are not listed in its manifest are not child files, but they are kept when the
     // OMEX file is rebuilt. This means that a new SED-ML file cannot be named after one of them, be it in the original

@@ -488,6 +488,10 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     //          (see SedDocument::serialise()), so the source of a model in our OMEX file is relative to that file.
     // Note #2: the file from which the document was created was our master file at the time, but it may not be anymore
     //          (see updateMasterFile()).
+    // Note #3: the contents of the file from which the document was created may have been set since then (e.g. to some
+    //          contents that are temporarily invalid), so we must not rely on its current type to determine whether it
+    //          was a CellML file. Instead, we rely on the document having a master file (i.e. it was created from a
+    //          CellML file or a SED-ML file), but no SED-ML file.
 
     FilePtr documentFile;
     std::string newMasterFileName;
@@ -498,7 +502,7 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 
         if (pDocument->pimpl()->mSedmlFile != nullptr) {
             documentFile = documentMasterFile;
-        } else if ((documentMasterFile != nullptr) && (documentMasterFile->type() == File::Type::CELLML_FILE)) {
+        } else if (documentMasterFile != nullptr) {
             auto masterFileIndex {static_cast<size_t>(std::ranges::find(mFiles, documentMasterFile) - mFiles.begin())};
 
             newMasterFileName = newSedmlFileName(mFileNames[masterFileIndex]);

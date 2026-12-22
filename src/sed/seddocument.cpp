@@ -237,7 +237,6 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
     const auto &masterFile {omexFile->masterFile()};
 
     mOmexFile = omexFile;
-    mMasterFile = masterFile;
 
     if (masterFile == nullptr) {
         if (omexFile->sedmlFileCount() > 1) {
@@ -253,8 +252,12 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
         auto masterFileType {masterFile->type()};
 
         if (masterFileType == File::Type::CELLML_FILE) {
+            mMasterFile = masterFile;
+
             initialiseFromCellmlFile(pOwner, masterFile);
         } else if (masterFileType == File::Type::SEDML_FILE) {
+            mMasterFile = masterFile;
+
             initialiseFromSedmlFile(pOwner, masterFile);
         } else {
             addError("A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).");

@@ -41,9 +41,9 @@ public:
 
     std::weak_ptr<OmexFile> mOmexFile;
 
-    // Note: the master file of the OMEX file from which we were created, if any, at the time we were created since that
-    //       OMEX file may have another master file since then. We keep a weak pointer to it since it is owned by its
-    //       OMEX file.
+    // Note: the master file of the OMEX file from which we were created, if any and if it was a CellML file or a SED-ML
+    //       file, at the time we were created since that OMEX file may have another master file since then. We keep a
+    //       weak pointer to it since it is owned by its OMEX file.
 
     std::weak_ptr<File> mMasterFile;
 
