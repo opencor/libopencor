@@ -55,6 +55,8 @@ public:
 
     Strings unresolvedReferences() const;
 
+    void updateDataDescriptionSources(libsedml::SedDocument *pDocument, const std::string &pBasePath) const;
+
 private:
     class Impl;
 

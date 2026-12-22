@@ -1790,6 +1790,37 @@ std::string replaceAll(std::string pString, const std::string &pFrom, const std:
 
 } // namespace
 
+TEST(SerialiseSedTest, roundTripWithDataDescriptionSource)
+{
+    // Check that the source of a data description that still refers to the same file, when resolved against the base
+    // path, is serialised as is and that it is otherwise serialised relative to the base path.
+
+    static const std::string LIST_OF_MODELS {"  <listOfModels>\n"};
+    static const std::string LIST_OF_DATA_DESCRIPTIONS {R"(  <listOfDataDescriptions>
+    <dataDescription id="dataDescription1" source="./data.csv"/>
+    <dataDescription id="dataDescription2" source="https://example.com/data.csv"/>
+    <dataDescription id="dataDescription3" source="urn:some:data"/>
+    <dataDescription id="dataDescription4"/>
+  </listOfDataDescriptions>
+)"};
+
+    auto sedml {replaceAll(roundTripSedml(4), LIST_OF_MODELS, LIST_OF_DATA_DESCRIPTIONS + LIST_OF_MODELS)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    sedml = replaceAll(sedml, "./data.csv", "../data.csv");
+    sedml = replaceAll(sedml, R"("cellml_2.cellml")", R"("../cellml_2.cellml")");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::resourcePath("api")), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithModifiedIds)
 {
     // Check that modified ids, including swapped ones, are serialised along with the references to them.

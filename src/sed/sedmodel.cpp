@@ -170,84 +170,9 @@ void SedModel::Impl::setBasePath(const std::string &pBasePath)
     mBasePath = pBasePath;
 }
 
-std::string SedModel::Impl::source(const std::string &pBasePath) const
-{
-    auto res {pBasePath.empty() ?
-                  urlPath(mFile->path()) :
-#ifdef BUILDING_ON_WINDOWS
-                  forwardSlashPath(relativePath(mFile->path(), pBasePath))};
-#else
-                  relativePath(mFile->path(), pBasePath)};
-#endif
-
-    // A model source is a URI reference, which gets decoded when it is for a local file and which query and fragment
-    // are then ignored (see retrieveFileInfo() and SedmlFile::Impl::populateDocument()). So, for a local file, we must
-    // percent-encode the percent signs, question marks, and number signs in its file name (e.g. "my%20model#1.cellml"
-    // must become "my%2520model%231.cellml"), so that the model source can be decoded back to the file name of the
-    // model.
-
-    if (mFile->url().empty()) {
-        std::string encodedSource;
-
-        encodedSource.reserve(res.size());
-
-        for (const auto sourceChar : res) {
-            if (sourceChar == '%') {
-                encodedSource += "%25";
-            } else if (sourceChar == '?') {
-                encodedSource += "%3F";
-            } else if (sourceChar == '#') {
-                encodedSource += "%23";
-            } else {
-                encodedSource += sourceChar;
-            }
-        }
-
-        res = std::move(encodedSource);
-    }
-
-    // A relative model source which first segment contains a colon (e.g. "my:model.cellml") would be mistaken for a URI
-    // with a scheme (i.e. "my"), so we prefix it with "./" (i.e. "./my:model.cellml"), as recommended by
-    // https://www.rfc-editor.org/rfc/rfc3986#section-4.2.
-    // Note: a model source is relative if we were given a base path (see relativePath()) or if the file name of a local
-    //       model is relative (see urlPath()). An absolute file name, including one with the drive letter of a Windows
-    //       file name (e.g. "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
-
-    if ((!pBasePath.empty() || (mFile->url().empty() && !stringToPath(mFile->path()).is_absolute()))
-        && (res.find(':') < res.find('/'))) {
-        res.insert(0, "./");
-    }
-
-    // The file name or URL of the model may not be valid UTF-8 (e.g. "file:///some/path/%FF.cellml" gets
-    // percent-decoded to "/some/path/\xFF.cellml") or may contain characters that are not allowed in an XML document
-    // (e.g. "/some/path/\x01.cellml"), but the model source must be valid since it is an XML attribute. So, we
-    // percent-encode those bytes (e.g. "\xFF.cellml" becomes "%FF.cellml"), which get decoded back when the SED-ML file
-    // is loaded.
-    // Note #1: this must be done after percent-encoding the percent signs of a local file name, so that the percent
-    //          signs that we add here don't get percent-encoded.
-    // Note #2: a null character is also percent-encoded (i.e. "%00"), so that the model source doesn't get truncated
-    //          (and refer to another file). It doesn't, however, get decoded back (see decodeUrl()), so the model
-    //          source won't refer to the model when the SED-ML file is loaded, but such a model cannot exist on disk
-    //          anyway.
-
-    return percentEncodeNonXmlCharacters(res);
-}
-
 std::string SedModel::Impl::source() const
 {
-    // Return our model source relative to our base path, if we have one and if that model source refers to our file
-    // when resolved against our base path, or our absolute model source otherwise (e.g. if our file is remote and our
-    // base path is local, or if they don't have the same scheme or host).
-
-    if (!mBasePath.empty()) {
-        auto res {source(mBasePath)};
-
-        if (isSourceOfFile(res)) {
-            return res;
-        }
-    }
-
-    return source({});
+    return uriReference(mFile->path(), mBasePath);
 }
 
 void SedModel::Impl::serialise(xmlNodePtr pNode) const
@@ -279,43 +204,12 @@ void SedModel::Impl::keepTrackOfSedmlChanges()
     mSedmlChanges = mChanges;
 }
 
-bool SedModel::Impl::isSourceOfFile(const std::string &pSource) const
-{
-    // Determine whether the given model source refers to our file when resolved against our base path, in the same way
-    // that it is resolved against the location of a SED-ML file when that file is loaded (see
-    // SedmlFile::Impl::populateDocument() and FileManager::file()).
-    // Note #1: our base path may be a URL, in which case we must not use std::filesystem::path since its separators are
-    //          platform specific (see fileLocation()).
-    // Note #2: making sure that our base path ends with a separator (by appending an empty path to it, if it is a local
-    //          path) ensures that its location is our base path itself rather than its parent.
-    // Note #3: the given model source can always be resolved since a model source with an unsupported scheme is ignored
-    //          when a SED-ML file is loaded, i.e. no model gets populated from it. Still, we fall back to the given
-    //          model source itself, which cannot refer to our file.
-
-    auto isLocalBasePath {std::get<0>(retrieveFileInfo(mBasePath, false))};
-    auto location {isLocalBasePath ?
-                       fileLocation(true, pathToString(stringToPath(mBasePath) / "")) :
-                       fileLocation(false, mBasePath.ends_with('/') ? mBasePath : mBasePath + "/")};
-    auto resolvedSource {resolveUriReference(location, pSource)};
-    auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(resolvedSource.value_or(pSource))};
-
-    return isLocalFile ? mFile->url().empty() && (mFile->fileName() == fileNameOrUrl) : mFile->url() == fileNameOrUrl;
-}
-
 void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
 {
-    // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (e.g. because we
-    // are serialised against another base path), so that it is otherwise kept as is.
-    // Note: a source that is empty or that only consists of a fragment (e.g. "#model", i.e. a model that is derived from
-    //       another model) refers to the SED-ML file itself (see
-    //       https://www.rfc-editor.org/rfc/rfc3986#section-4.4), whatever our base path, so it must always be kept as
-    //       is.
+    // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (see
+    // updatedUriReference()).
 
-    const auto &sedmlSource {pSedmlModel->getSource()};
-
-    if (!sedmlSource.empty() && !sedmlSource.starts_with('#') && !isSourceOfFile(sedmlSource)) {
-        pSedmlModel->setSource(source());
-    }
+    pSedmlModel->setSource(updatedUriReference(pSedmlModel->getSource(), mFile->path(), mBasePath));
 
     // Update or remove the libSEDML changes from which our changes were populated, going backwards so that the index of
     // a libSEDML change remains valid.

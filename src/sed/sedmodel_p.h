@@ -54,13 +54,10 @@ public:
     bool removeAllChanges();
 
     void setBasePath(const std::string &pBasePath);
-    std::string source(const std::string &pBasePath) const;
     std::string source() const;
     void serialise(xmlNodePtr pNode) const override;
 
     void keepTrackOfSedmlChanges();
-
-    bool isSourceOfFile(const std::string &pSource) const;
 
     void updateSedmlModel(libsedml::SedModel *pSedmlModel) const;
 };

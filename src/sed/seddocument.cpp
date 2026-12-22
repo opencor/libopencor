@@ -448,6 +448,10 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         return (sedmlObjectCopy != sedmlObjectCopies.end()) ? sedmlObjectCopy->second : nullptr;
     }};
 
+    // Update the source of the data descriptions, which we don't model, so that they still refer to the same file.
+
+    mSedmlFile->updateDataDescriptionSources(document.get(), pBasePath);
+
     // Update the id of the libSEDML objects to which our models, simulations, and tasks are linked, but only if our id
     // has changed since we were linked, so that an id that we couldn't use (e.g. because it is not a valid SED-ML
     // identifier) is otherwise kept as is.

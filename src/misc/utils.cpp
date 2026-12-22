@@ -1099,6 +1099,133 @@ std::optional<std::string> resolveUriReference(const FileLocation &pFileLocation
     return isRelativeFileName ? pFileLocation.location + fileNameOrUrl : fileNameOrUrl;
 }
 
+namespace {
+
+std::string rawUriReference(const std::string &pFileNameOrUrl, const std::string &pBasePath)
+{
+    // Return a URI reference to the given (canonical) file name or URL, relative to the given base path, if any, or
+    // absolute otherwise.
+
+    auto isLocalFile {std::get<0>(retrieveFileInfo(pFileNameOrUrl, false))};
+    auto res {pBasePath.empty() ?
+                  urlPath(pFileNameOrUrl) :
+#ifdef BUILDING_ON_WINDOWS
+                  forwardSlashPath(relativePath(pFileNameOrUrl, pBasePath))};
+#else
+                  relativePath(pFileNameOrUrl, pBasePath)};
+#endif
+
+    // A URI reference gets decoded when it is for a local file and its query and fragment are then ignored (see
+    // retrieveFileInfo() and resolveUriReference()). So, for a local file, we must percent-encode the percent signs,
+    // question marks, and number signs in its file name (e.g. "my%20model#1.cellml" must become
+    // "my%2520model%231.cellml"), so that the URI reference can be decoded back to the file name.
+
+    if (isLocalFile) {
+        std::string encodedRes;
+
+        encodedRes.reserve(res.size());
+
+        for (const auto resChar : res) {
+            if (resChar == '%') {
+                encodedRes += "%25";
+            } else if (resChar == '?') {
+                encodedRes += "%3F";
+            } else if (resChar == '#') {
+                encodedRes += "%23";
+            } else {
+                encodedRes += resChar;
+            }
+        }
+
+        res = std::move(encodedRes);
+    }
+
+    // A relative URI reference which first segment contains a colon (e.g. "my:model.cellml") would be mistaken for a
+    // URI with a scheme (i.e. "my"), so we prefix it with "./" (i.e. "./my:model.cellml"), as recommended by
+    // https://www.rfc-editor.org/rfc/rfc3986#section-4.2.
+    // Note: a URI reference is relative if we were given a base path (see relativePath()) or if the file name of a
+    //       local file is relative (see urlPath()). An absolute file name, including one with the drive letter of a
+    //       Windows file name (e.g. "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
+
+    if ((!pBasePath.empty() || (isLocalFile && !stringToPath(pFileNameOrUrl).is_absolute()))
+        && (res.find(':') < res.find('/'))) {
+        res.insert(0, "./");
+    }
+
+    // The file name or URL may not be valid UTF-8 (e.g. "file:///some/path/%FF.cellml" gets percent-decoded to
+    // "/some/path/\xFF.cellml") or may contain characters that are not allowed in an XML document (e.g.
+    // "/some/path/\x01.cellml"), but the URI reference must be valid since it is to be used as an XML attribute. So, we
+    // percent-encode those bytes (e.g. "\xFF.cellml" becomes "%FF.cellml"), which get decoded back when the URI
+    // reference is resolved.
+    // Note #1: this must be done after percent-encoding the percent signs of a local file name, so that the percent
+    //          signs that we add here don't get percent-encoded.
+    // Note #2: a null character is also percent-encoded (i.e. "%00"), so that the URI reference doesn't get truncated
+    //          (and refer to another file). It doesn't, however, get decoded back (see decodeUrl()), so the URI
+    //          reference won't refer to the file when it is resolved, but such a file cannot exist on disk anyway.
+
+    return percentEncodeNonXmlCharacters(res);
+}
+
+bool isUriReferenceTo(const std::string &pUriReference, const std::string &pFileNameOrUrl, const std::string &pBasePath)
+{
+    // Determine whether the given URI reference refers to the given (canonical) file name or URL when resolved against
+    // the given base path, in the same way that it is resolved against the location of a SED-ML file when that file is
+    // loaded (see SedmlFile::Impl::populateDocument() and FileManager::file()).
+    // Note #1: the base path may be a URL, in which case we must not use std::filesystem::path since its separators are
+    //          platform specific (see fileLocation()).
+    // Note #2: making sure that the base path ends with a separator (by appending an empty path to it, if it is a local
+    //          path) ensures that its location is the base path itself rather than its parent.
+    // Note #3: a URI reference with an unsupported scheme cannot be resolved, but our callers ignore such a URI
+    //          reference. Still, we fall back to the given URI reference itself, which cannot refer to the file.
+
+    auto isLocalBasePath {std::get<0>(retrieveFileInfo(pBasePath, false))};
+    auto location {isLocalBasePath ?
+                       fileLocation(true, pathToString(stringToPath(pBasePath) / "")) :
+                       fileLocation(false, pBasePath.ends_with('/') ? pBasePath : pBasePath + "/")};
+    auto resolvedUriReference {resolveUriReference(location, pUriReference)};
+    auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(resolvedUriReference.value_or(pUriReference))};
+
+    return (isLocalFile == std::get<0>(retrieveFileInfo(pFileNameOrUrl, false))) && (fileNameOrUrl == pFileNameOrUrl);
+}
+
+} // namespace
+
+std::string uriReference(const std::string &pFileNameOrUrl, const std::string &pBasePath)
+{
+    // Return a URI reference to the given (canonical) file name or URL, which is relative to the given base path, if
+    // there is one and if that URI reference refers to the file when resolved against that base path, or which is
+    // absolute otherwise (e.g. if the file is remote and the base path is local, or if they don't have the same scheme
+    // or host).
+
+    if (!pBasePath.empty()) {
+        auto res {rawUriReference(pFileNameOrUrl, pBasePath)};
+
+        if (isUriReferenceTo(res, pFileNameOrUrl, pBasePath)) {
+            return res;
+        }
+    }
+
+    return rawUriReference(pFileNameOrUrl, {});
+}
+
+std::string updatedUriReference(const std::string &pUriReference, const std::string &pFileNameOrUrl,
+                                const std::string &pBasePath)
+{
+    // Return the given URI reference, but only if it still refers to the given (canonical) file name or URL when
+    // resolved against the given base path, or an updated URI reference otherwise.
+    // Note: a URI reference that is empty or that only consists of a fragment (e.g. "#model", i.e. a model that is
+    //       derived from another model) refers to the file that contains it (see
+    //       https://www.rfc-editor.org/rfc/rfc3986#section-4.4), whatever the base path, so it must always be kept as
+    //       is.
+
+    if (pUriReference.empty() || pUriReference.starts_with('#')
+        || isUriReferenceTo(pUriReference, pFileNameOrUrl, pBasePath)) {
+        return pUriReference;
+    }
+
+    return uriReference(pFileNameOrUrl, pBasePath);
+}
+
 #ifndef __EMSCRIPTEN__
 namespace {
 

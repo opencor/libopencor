@@ -1964,6 +1964,36 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with data description source', () => {
+    // Check that the source of a data description that still refers to the same file, when resolved against the base
+    // path, is serialised as is and that it is otherwise serialised relative to the base path.
+
+    const LIST_OF_MODELS = '  <listOfModels>\n';
+    const LIST_OF_DATA_DESCRIPTIONS = `  <listOfDataDescriptions>
+    <dataDescription id="dataDescription1" source="./data.csv"/>
+    <dataDescription id="dataDescription2" source="https://example.com/data.csv"/>
+    <dataDescription id="dataDescription3" source="urn:some:data"/>
+    <dataDescription id="dataDescription4"/>
+  </listOfDataDescriptions>
+`;
+
+    let sedml = roundTripSedml(4).replaceAll(LIST_OF_MODELS, LIST_OF_DATA_DESCRIPTIONS + LIST_OF_MODELS);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    sedml = sedml.replaceAll('./data.csv', '../data.csv');
+    sedml = sedml.replaceAll('"cellml_2.cellml"', '"../cellml_2.cellml"');
+
+    assert.strictEqual(document.serialise(utils.resourcePath('api')), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with modified ids', () => {
     // Check that modified ids, including swapped ones, are serialised along with the references to them.
 

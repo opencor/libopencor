@@ -116,6 +116,9 @@ struct FileLocation
 
 FileLocation fileLocation(bool pIsLocalFile, const std::string &pFileNameOrUrl);
 std::optional<std::string> resolveUriReference(const FileLocation &pFileLocation, const std::string &pUriReference);
+std::string uriReference(const std::string &pFileNameOrUrl, const std::string &pBasePath);
+std::string updatedUriReference(const std::string &pUriReference, const std::string &pFileNameOrUrl,
+                                const std::string &pBasePath);
 
 #ifndef __EMSCRIPTEN__
 std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl);

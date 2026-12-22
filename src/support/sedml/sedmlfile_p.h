@@ -58,6 +58,8 @@ public:
 
     Strings unresolvedReferences() const;
 
+    void updateDataDescriptionSources(libsedml::SedDocument *pDocument, const std::string &pBasePath) const;
+
     void setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType);
     static void setSedmlObject(const SedBasePtr &pSedBase, const libsedml::SedBase *pSedmlObject);
 };

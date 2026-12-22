@@ -780,6 +780,24 @@ Strings SedmlFile::Impl::modelSources() const
     return res;
 }
 
+void SedmlFile::Impl::updateDataDescriptionSources(libsedml::SedDocument *pDocument, const std::string &pBasePath) const
+{
+    // Update the source of the data descriptions of the given libSEDML document, which is a copy of ours, but only if
+    // it doesn't refer to the same file anymore when resolved against the given base path rather than against our
+    // location (see updatedUriReference()).
+    // Note: a source with an unsupported scheme (e.g. a URN) doesn't depend on a base path, so it is kept as is.
+
+    for (unsigned int i {0}; i < pDocument->getNumDataDescriptions(); ++i) {
+        auto *dataDescription {pDocument->getDataDescription(i)};
+        const auto source {dataDescription->getSource()};
+        auto resolvedSource {resolveUriReference(mLocation, source)};
+
+        if (resolvedSource.has_value()) {
+            dataDescription->setSource(updatedUriReference(source, std::get<1>(retrieveFileInfo(*resolvedSource)), pBasePath));
+        }
+    }
+}
+
 Strings SedmlFile::Impl::unresolvedReferences() const
 {
     // Return the model sources that cannot be retrieved, as well as the unresolved references of the model sources that
@@ -941,6 +959,11 @@ std::vector<const libsedml::SedBase *> SedmlFile::elements() const
 Strings SedmlFile::unresolvedReferences() const
 {
     return pimpl()->unresolvedReferences();
+}
+
+void SedmlFile::updateDataDescriptionSources(libsedml::SedDocument *pDocument, const std::string &pBasePath) const
+{
+    pimpl()->updateDataDescriptionSources(pDocument, pBasePath);
 }
 
 } // namespace libOpenCOR
