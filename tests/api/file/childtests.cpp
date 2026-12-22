@@ -223,6 +223,59 @@ TEST(ChildFileTest, omexContentsWithUnlistedFiles)
     EXPECT_EQ(omexFile->childFile("README.txt")->contents(), someContents);
 }
 
+TEST(ChildFileTest, omexContentsWithNoManifestFile)
+{
+    // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
+    // added to it, in which case a manifest is created for them and the original files are kept, but are not listed in
+    // that manifest.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_manifest_file.omex"))};
+
+    EXPECT_EQ(file->childFileCount(), 0);
+    EXPECT_EQ(file->omexContents(), file->contents());
+    EXPECT_EQ(file->omexContents(libOpenCOR::SedDocument::create(file)), file->contents());
+
+    file->setChildFileContents("cellml_2.cellml", libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str()));
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml"}));
+
+    omexFile->setContents(file->omexContents(libOpenCOR::SedDocument::create(file)));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2_1.sedml"}));
+}
+
+TEST(ChildFileTest, omexContentsWithInvalidZipFile)
+{
+    // A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It
+    // has no child files, so its contents are returned as is, unless some child files are added to it, in which case an
+    // actual OMEX file is created for them.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/invalid.omex"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars("PK\x03\x04Some contents."));
+
+    EXPECT_EQ(file->type(), libOpenCOR::File::Type::OMEX_FILE);
+    EXPECT_EQ(file->childFileCount(), 0);
+    EXPECT_EQ(file->omexContents(), file->contents());
+    EXPECT_EQ(file->omexContents(libOpenCOR::SedDocument::create(file)), file->contents());
+
+    file->setChildFileContents("cellml_2.cellml", libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str()));
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml"}));
+
+    omexFile->setContents(file->omexContents(libOpenCOR::SedDocument::create(file)));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml"}));
+}
+
 TEST(ChildFileTest, omexContentsWithNewCellmlAndSedmlFiles)
 {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation

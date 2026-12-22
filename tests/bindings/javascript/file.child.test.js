@@ -261,6 +261,59 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(omexFile.childFileFromFileName('README.txt').contents(), someContents);
   });
 
+  test('OMEX contents with no manifest file', () => {
+    // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
+    // added to it, in which case a manifest is created for them and the original files are kept, but are not listed in
+    // that manifest.
+
+    const file = new loc.File(utils.resourcePath('api/sed/no_manifest_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.childFileCount, 0);
+    assert.deepStrictEqual(file.omexContents(), file.contents());
+    assert.deepStrictEqual(file.omexContents(new loc.SedDocument(file)), file.contents());
+
+    file.setChildFileContents('cellml_2.cellml', utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml']);
+
+    omexFile.setContents(file.omexContents(new loc.SedDocument(file)));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'cellml_2_1.sedml']);
+  });
+
+  test('OMEX contents with invalid ZIP file', () => {
+    // A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It
+    // has no child files, so its contents are returned as is, unless some child files are added to it, in which case an
+    // actual OMEX file is created for them.
+
+    const file = new loc.File(utils.resourcePath('api/file/invalid.omex'));
+
+    file.setContents(new TextEncoder().encode('PK\x03\x04Some contents.'));
+
+    assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
+    assert.strictEqual(file.childFileCount, 0);
+    assert.deepStrictEqual(file.omexContents(), file.contents());
+    assert.deepStrictEqual(file.omexContents(new loc.SedDocument(file)), file.contents());
+
+    file.setChildFileContents('cellml_2.cellml', utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml']);
+
+    omexFile.setContents(file.omexContents(new loc.SedDocument(file)));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml']);
+  });
+
   test('OMEX contents with new CellML and SED-ML files', () => {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     // experiment description from it, and they are part of the rebuilt OMEX file.

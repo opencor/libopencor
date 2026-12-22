@@ -233,6 +233,67 @@ def test_omex_contents_with_unlisted_files():
     assert omex_file.child_file("README.txt").contents == some_contents
 
 
+def test_omex_contents_with_no_manifest_file():
+    # An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
+    # added to it, in which case a manifest is created for them and the original files are kept, but are not listed in
+    # that manifest.
+
+    file = loc.File(utils.resource_path("api/sed/no_manifest_file.omex"))
+
+    assert file.child_file_count == 0
+    assert file.omex_contents() == file.contents
+    assert file.omex_contents(loc.SedDocument(file)) == file.contents
+
+    file.set_child_file_contents(
+        "cellml_2.cellml",
+        utils.text_to_list(
+            utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+        ),
+    )
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == ["cellml_2.cellml"]
+
+    omex_file.contents = file.omex_contents(loc.SedDocument(file))
+
+    assert omex_file.child_file_names == ["cellml_2.cellml", "cellml_2_1.sedml"]
+
+
+def test_omex_contents_with_invalid_zip_file():
+    # A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It
+    # has no child files, so its contents are returned as is, unless some child files are added to it, in which case an
+    # actual OMEX file is created for them.
+
+    file = loc.File(utils.resource_path("api/file/invalid.omex"), False)
+
+    file.contents = utils.text_to_list("PK\x03\x04Some contents.")
+
+    assert file.type == loc.File.Type.OmexFile
+    assert file.child_file_count == 0
+    assert file.omex_contents() == file.contents
+    assert file.omex_contents(loc.SedDocument(file)) == file.contents
+
+    file.set_child_file_contents(
+        "cellml_2.cellml",
+        utils.text_to_list(
+            utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+        ),
+    )
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == ["cellml_2.cellml"]
+
+    omex_file.contents = file.omex_contents(loc.SedDocument(file))
+
+    assert omex_file.child_file_names == ["cellml_2.cellml", "cellml_2.sedml"]
+
+
 def test_omex_contents_with_new_cellml_and_sedml_files():
     # CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     # experiment description from it, and they are part of the rebuilt OMEX file.

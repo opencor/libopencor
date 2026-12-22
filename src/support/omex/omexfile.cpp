@@ -32,6 +32,7 @@ limitations under the License.
 #include <cctype>
 #include <ctime>
 #include <filesystem>
+#include <memory>
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
@@ -114,6 +115,19 @@ std::string zipEntryFileName(const std::string &pName)
     return pathToString(stringToPath(pName).relative_path().lexically_normal());
 }
 
+std::unique_ptr<zipper::Unzipper> createUnzipper(UnsignedChars &pContents)
+{
+    // Create an unzipper for the given contents, if they are those of a ZIP file.
+    // Note: the contents of an OMEX file may not be those of a ZIP file since we only check that they start with the
+    //       magic number of a ZIP file (see OmexFile::create()), in which case zipper throws an exception.
+
+    try {
+        return std::make_unique<zipper::Unzipper>(pContents);
+    } catch (const std::exception &) {
+        return {};
+    }
+}
+
 std::unordered_set<std::string> zipEntryFileNames(zipper::Unzipper &pUnzipper)
 {
     // Determine the normalised file name of all the entries of the given ZIP file.
@@ -148,15 +162,21 @@ void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
     // Note #2: a file of the rebuilt OMEX file has precedence over an unlisted file with the same name since it was
     //          added using that name. This is also what prevents the original manifest from being added.
     // Note #3: a file that cannot be extracted cannot be added, so it is skipped.
-    // Note #4: zipper needs a non-const buffer (even though it makes a copy of it and doesn't modify it), hence the
+    // Note #4: if the original OMEX file is not a ZIP file, then there is nothing to add.
+    // Note #5: zipper needs a non-const buffer (even though it makes a copy of it and doesn't modify it), hence the
     //          original contents are passed by value.
 
-    zipper::Unzipper originalUnzipper {pOriginalContents};
+    auto originalUnzipper {createUnzipper(pOriginalContents)};
+
+    if (originalUnzipper == nullptr) {
+        return;
+    }
+
     zipper::Unzipper unzipper {pContents};
     auto fileNames {zipEntryFileNames(unzipper)};
     std::vector<zipper::ZipEntry> unlistedEntries;
 
-    for (const auto &entry : originalUnzipper.entries()) {
+    for (const auto &entry : originalUnzipper->entries()) {
         if (fileNames.insert(zipEntryFileName(entry.name)).second) {
             unlistedEntries.push_back(entry);
         }
@@ -173,7 +193,7 @@ void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
     for (const auto &entry : unlistedEntries) {
         UnsignedChars contents;
 
-        if (extractZipEntry(originalUnzipper, entry.name, contents)) {
+        if (extractZipEntry(*originalUnzipper, entry.name, contents)) {
             std::istringstream stream {std::string(contents.begin(), contents.end())};
             std::tm timestamp {};
 
@@ -434,8 +454,8 @@ std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName)
     }
 
     auto archiveContents {mArchiveContents};
-    zipper::Unzipper unzipper {archiveContents};
-    auto archiveFileNames {zipEntryFileNames(unzipper)};
+    auto unzipper {createUnzipper(archiveContents)};
+    auto archiveFileNames {(unzipper != nullptr) ? zipEntryFileNames(*unzipper) : std::unordered_set<std::string> {}};
 
     for (size_t i {0};; ++i) {
         auto res {baseName + ((i == 0) ? "" : "_" + std::to_string(i)) + ".sedml"};
@@ -519,7 +539,6 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     //          entry in our original OMEX file, so only its contents change, while a file that was added since our OMEX
     //          file was loaded gets a new entry, which is named after its percent-decoded location.
 
-    UnsignedChars res;
     std::string masterFileName;
     libcombine::CombineArchive archive;
 
@@ -541,10 +560,18 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
         }
     }
 
-    // Flag our master file as such in our manifest, if needed, or add our new master file, if any, after having made
-    // sure that no other file is flagged as such in our manifest.
+    // Return the contents of our original OMEX file if we have no manifest, i.e. if our original OMEX file has no
+    // manifest (e.g. because it is not a ZIP file) and no file was added to it (libCOMBINE would otherwise have created
+    // a manifest), since there is then nothing to rebuild.
 
     auto *manifest {archive.getManifest()};
+
+    if (manifest == nullptr) {
+        return mArchiveContents;
+    }
+
+    // Flag our master file as such in our manifest, if needed, or add our new master file, if any, after having made
+    // sure that no other file is flagged as such in our manifest.
 
     for (unsigned int i {0}; i < manifest->getNumContents(); ++i) {
         auto *content {manifest->getContent(i)};
@@ -559,6 +586,8 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     if (!newMasterFileName.empty()) {
         archive.addFileFromBuffer(documentContents, newMasterFileName, libcombine::KnownFormats::lookupFormat("sedml"), true);
     }
+
+    UnsignedChars res;
 
     archive.writeToBuffer(res);
 
