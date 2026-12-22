@@ -201,6 +201,38 @@ def test_omex_contents_with_unknown_master_file():
     assert omex_file.master_file.contents == file.master_file.contents
 
 
+def test_omex_contents_with_unlisted_files():
+    # The files of an OMEX file that are not listed in its manifest are not child files, but they are kept when the OMEX
+    # file is rebuilt. This means that a new SED-ML file cannot be named after one of them, be it in the original OMEX
+    # file or in a rebuilt one, but such a file can be replaced by adding a child file with the same name.
+
+    file = loc.File(utils.resource_path("api/file/unlisted_files.omex"))
+
+    assert file.child_file_names == ["cellml_2.cellml"]
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents(loc.SedDocument(file))
+
+    assert omex_file.child_file_names == ["cellml_2.cellml", "cellml_2_1.sedml"]
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == ["cellml_2.cellml"]
+
+    omex_file.contents = omex_file.omex_contents(loc.SedDocument(omex_file))
+
+    assert omex_file.child_file_names == ["cellml_2.cellml", "cellml_2_1.sedml"]
+
+    some_contents = utils.text_to_list("Some contents.")
+
+    file.set_child_file_contents("README.txt", some_contents)
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == ["cellml_2.cellml", "README.txt"]
+    assert omex_file.child_file("README.txt").contents == some_contents
+
+
 def test_omex_contents_with_new_cellml_and_sedml_files():
     # CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     # experiment description from it, and they are part of the rebuilt OMEX file.

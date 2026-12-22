@@ -227,6 +227,40 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(omexFile.masterFile.contents(), file.masterFile.contents());
   });
 
+  test('OMEX contents with unlisted files', () => {
+    // The files of an OMEX file that are not listed in its manifest are not child files, but they are kept when the
+    // OMEX file is rebuilt. This means that a new SED-ML file cannot be named after one of them, be it in the original
+    // OMEX file or in a rebuilt one, but such a file can be replaced by adding a child file with the same name.
+
+    const file = new loc.File(utils.resourcePath('api/file/unlisted_files.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml']);
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents(new loc.SedDocument(file)));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'cellml_2_1.sedml']);
+
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml']);
+
+    omexFile.setContents(omexFile.omexContents(new loc.SedDocument(omexFile)));
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'cellml_2_1.sedml']);
+
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    file.setChildFileContents('README.txt', someContents);
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2.cellml', 'README.txt']);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('README.txt').contents(), someContents);
+  });
+
   test('OMEX contents with new CellML and SED-ML files', () => {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation
     // experiment description from it, and they are part of the rebuilt OMEX file.

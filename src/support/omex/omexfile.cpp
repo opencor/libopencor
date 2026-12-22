@@ -24,12 +24,17 @@ limitations under the License.
 #include "combine/knownformats.h"
 #include "omex/CaContent.h"
 #include "omex/CaOmexManifest.h"
+#include "zipper/unzipper.h"
+#include "zipper/zipper.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <ctime>
 #include <filesystem>
+#include <sstream>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace libOpenCOR {
 
@@ -98,6 +103,90 @@ std::string fileFormat(const FilePtr &pFile, const std::string &pLocation)
     auto res {libcombine::KnownFormats::lookupFormat(extension)};
 
     return res.empty() ? libcombine::KnownFormats::lookupFormat("bin") : res;
+}
+
+std::string zipEntryFileName(const std::string &pName)
+{
+    // Determine the normalised file name of the ZIP entry with the given name, so that it can be compared with that of
+    // another ZIP entry (e.g. "file.txt" for "file.txt", "./file.txt", and "/file.txt").
+    // Note: the name of a ZIP entry is a file name, not a URI reference, so it must not be percent-decoded.
+
+    return pathToString(stringToPath(pName).relative_path().lexically_normal());
+}
+
+std::unordered_set<std::string> zipEntryFileNames(zipper::Unzipper &pUnzipper)
+{
+    // Determine the normalised file name of all the entries of the given ZIP file.
+
+    std::unordered_set<std::string> res;
+
+    for (const auto &entry : pUnzipper.entries()) {
+        res.insert(zipEntryFileName(entry.name));
+    }
+
+    return res;
+}
+
+bool extractZipEntry(zipper::Unzipper &pUnzipper, const std::string &pName, UnsignedChars &pContents)
+{
+    // Extract the ZIP entry with the given name.
+    // Note: zipper either throws an exception or returns false if the entry cannot be extracted (e.g. because it uses a
+    //       compression method that is not supported or because it is corrupted, respectively).
+
+    try {
+        return pUnzipper.extractEntryToMemory(pName, pContents);
+    } catch (const std::exception &) {
+        return false;
+    }
+}
+
+void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
+{
+    // Add to the given rebuilt OMEX file the files of the given original OMEX file that it doesn't have, i.e. the files
+    // that are not listed in the manifest since libCOMBINE only writes those that are.
+    // Note #1: those files remain unlisted, i.e. we don't add them to the manifest.
+    // Note #2: a file of the rebuilt OMEX file has precedence over an unlisted file with the same name since it was
+    //          added using that name. This is also what prevents the original manifest from being added.
+    // Note #3: a file that cannot be extracted cannot be added, so it is skipped.
+    // Note #4: zipper needs a non-const buffer (even though it makes a copy of it and doesn't modify it), hence the
+    //          original contents are passed by value.
+
+    zipper::Unzipper originalUnzipper {pOriginalContents};
+    zipper::Unzipper unzipper {pContents};
+    auto fileNames {zipEntryFileNames(unzipper)};
+    std::vector<zipper::ZipEntry> unlistedEntries;
+
+    for (const auto &entry : originalUnzipper.entries()) {
+        if (fileNames.insert(zipEntryFileName(entry.name)).second) {
+            unlistedEntries.push_back(entry);
+        }
+    }
+
+    if (unlistedEntries.empty()) {
+        return;
+    }
+
+    // Note: the given rebuilt OMEX file gets updated when the zipper is closed, i.e. when it goes out of scope.
+
+    zipper::Zipper zipper {pContents};
+
+    for (const auto &entry : unlistedEntries) {
+        UnsignedChars contents;
+
+        if (extractZipEntry(originalUnzipper, entry.name, contents)) {
+            std::istringstream stream {std::string(contents.begin(), contents.end())};
+            std::tm timestamp {};
+
+            timestamp.tm_sec = static_cast<int>(entry.unixdate.tm_sec);
+            timestamp.tm_min = static_cast<int>(entry.unixdate.tm_min);
+            timestamp.tm_hour = static_cast<int>(entry.unixdate.tm_hour);
+            timestamp.tm_mday = static_cast<int>(entry.unixdate.tm_mday);
+            timestamp.tm_mon = static_cast<int>(entry.unixdate.tm_mon);
+            timestamp.tm_year = static_cast<int>(entry.unixdate.tm_year);
+
+            zipper.add(stream, timestamp, entry.name);
+        }
+    }
 }
 
 } // namespace
@@ -330,7 +419,8 @@ std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName)
 {
     // Determine the location of a new SED-ML file for the CellML file with the given location, i.e. the location of the
     // CellML file with a ".sedml" extension rather than its own one (e.g. "model.sedml" for "model.cellml"), with, if
-    // needed, a number so that it is not the location of one of our files (e.g. "model_1.sedml").
+    // needed, a number so that it is the location of neither one of our files nor a file that is not listed in our
+    // manifest (e.g. "model_1.sedml").
     // Note #1: the new SED-ML file must be in the same folder as the CellML file since the source of a model is
     //          serialised relative to the master file (see SedDocument::serialise()).
     // Note #2: we don't use std::filesystem::path::replace_extension() since a location is not a file name (e.g.
@@ -343,13 +433,18 @@ std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName)
         baseName.erase(extensionPos);
     }
 
+    auto archiveContents {mArchiveContents};
+    zipper::Unzipper unzipper {archiveContents};
+    auto archiveFileNames {zipEntryFileNames(unzipper)};
+
     for (size_t i {0};; ++i) {
         auto res {baseName + ((i == 0) ? "" : "_" + std::to_string(i)) + ".sedml"};
         auto fileName {std::get<2>(fileInfo(res))};
 
-        if (std::ranges::none_of(mFiles, [&fileName](const auto &pFile) {
-                return pFile->fileName() == fileName;
-            })) {
+        if (!archiveFileNames.contains(zipEntryFileName(decodeUrl(res)))
+            && std::ranges::none_of(mFiles, [&fileName](const auto &pFile) {
+                   return pFile->fileName() == fileName;
+               })) {
             return res;
         }
     }
@@ -466,6 +561,10 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     }
 
     archive.writeToBuffer(res);
+
+    // Add the files of our original OMEX file that are not listed in our manifest.
+
+    addUnlistedFiles(mArchiveContents, res);
 
     return res;
 }

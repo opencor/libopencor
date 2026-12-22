@@ -20,6 +20,10 @@ limitations under the License.
 
 #include <libopencor>
 
+#include "zipper/unzipper.h"
+
+#include <map>
+
 TEST(BasicOmexTest, createOmexFileWithNonOmexFile)
 {
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"))};
@@ -399,4 +403,87 @@ TEST(BasicOmexTest, omexFileWithCellmlMasterFileAndDocument)
 TEST(BasicOmexTest, omexFileWithCellmlMasterFileAndDocumentAndExistingSedmlFiles)
 {
     doTestOmexFileWithCellmlMasterFileAndDocument("api/sed/cellml_file_as_master_file.omex", {"./cellml_2.sedml", "cellml_2_1.sedml"}, "cellml_2_2.sedml");
+}
+
+namespace {
+
+std::map<std::string, std::string> zipEntries(libOpenCOR::UnsignedChars pContents)
+{
+    // Return the contents of the entries, except for the manifest, of the given ZIP file, after having checked that the
+    // name of each entry is unique.
+
+    std::map<std::string, std::string> res;
+    zipper::Unzipper unzipper {pContents};
+
+    for (const auto &entry : unzipper.entries()) {
+        libOpenCOR::UnsignedChars contents;
+
+        EXPECT_TRUE(unzipper.extractEntryToMemory(entry.name, contents));
+        EXPECT_TRUE(res.emplace(entry.name, std::string(contents.begin(), contents.end())).second);
+    }
+
+    EXPECT_EQ(res.erase("manifest.xml"), 1);
+
+    return res;
+}
+
+} // namespace
+
+TEST(BasicOmexTest, omexFileWithUnlistedFiles)
+{
+    // Rebuild an OMEX file that has some files that are not listed in its manifest and check that those files are kept
+    // as is, including their timestamp.
+    // Note: zipper's months start at zero, so the timestamp below is that of 2 January 2026.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/unlisted_files.omex"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+
+    auto contents {omexFile->contents()};
+    auto expectedEntries {zipEntries(file->contents())};
+
+    EXPECT_EQ(expectedEntries.size(), 5);
+    EXPECT_EQ(expectedEntries["README.txt"], "Contents of README.txt");
+    EXPECT_EQ(zipEntries(contents), expectedEntries);
+
+    zipper::Unzipper unzipper {contents};
+
+    for (const auto &entry : unzipper.entries()) {
+        if ((entry.name != "cellml_2.cellml") && (entry.name != "manifest.xml")) {
+            EXPECT_EQ(entry.timestamp, "2026-0-2 3:4:6");
+        }
+    }
+
+    // Add some files that have the same name as some files that are not listed in the manifest and check that they
+    // replace those files.
+
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents")};
+
+    EXPECT_NE(omexFile->setFileContents("./README.txt", someContents), nullptr);
+    EXPECT_NE(omexFile->setFileContents("docs/notes%2Etxt", someContents), nullptr);
+
+    expectedEntries["README.txt"] = "Some contents";
+    expectedEntries["docs/notes.txt"] = "Some contents";
+
+    expectedEntries.erase("./docs/notes.txt");
+
+    EXPECT_EQ(zipEntries(omexFile->contents()), expectedEntries);
+}
+
+TEST(BasicOmexTest, omexFileWithUnreadableUnlistedFiles)
+{
+    // Rebuild an OMEX file that has some files that are not listed in its manifest, two of which cannot be read (one
+    // uses an unsupported compression method and the other one is corrupted), and check that only those two are lost.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("support/omex/unreadable_unlisted_files.omex"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
+
+    GTEST_ASSERT_NE(omexFile, nullptr);
+
+    auto entries {zipEntries(omexFile->contents())};
+
+    EXPECT_EQ(entries.size(), 2);
+    EXPECT_TRUE(entries.contains("cellml_2.cellml"));
+    EXPECT_EQ(entries["README.txt"], "Contents of README.txt");
 }

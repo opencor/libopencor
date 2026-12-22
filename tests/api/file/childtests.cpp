@@ -190,6 +190,39 @@ TEST(ChildFileTest, omexContentsWithUnknownMasterFile)
     EXPECT_EQ(omexFile->masterFile()->contents(), file->masterFile()->contents());
 }
 
+TEST(ChildFileTest, omexContentsWithUnlistedFiles)
+{
+    // The files of an OMEX file that are not listed in its manifest are not child files, but they are kept when the
+    // OMEX file is rebuilt. This means that a new SED-ML file cannot be named after one of them, be it in the original
+    // OMEX file or in a rebuilt one, but such a file can be replaced by adding a child file with the same name.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/unlisted_files.omex"))};
+
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml"}));
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents(libOpenCOR::SedDocument::create(file)));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2_1.sedml"}));
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml"}));
+
+    omexFile->setContents(omexFile->omexContents(libOpenCOR::SedDocument::create(omexFile)));
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2_1.sedml"}));
+
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    file->setChildFileContents("README.txt", someContents);
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "README.txt"}));
+    EXPECT_EQ(omexFile->childFile("README.txt")->contents(), someContents);
+}
+
 TEST(ChildFileTest, omexContentsWithNewCellmlAndSedmlFiles)
 {
     // CellML and SED-ML files that are added to an OMEX file are taken into account when creating a simulation

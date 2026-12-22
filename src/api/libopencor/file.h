@@ -298,7 +298,8 @@ public:
      * experiment description is given, then it must have been created from the OMEX file and its serialisation is
      * written to the file that was the master file when it was created, which becomes the master file (again), or, if
      * that file is a CellML file, to a new SED-ML file (e.g. "model.sedml" for "model.cellml"), which becomes the
-     * master file. This method is only relevant for OMEX files.
+     * master file. The files that are not listed in the manifest of the OMEX file, and which are therefore not child
+     * files, are kept, unless they cannot be read. This method is only relevant for OMEX files.
      *
      * @sa setChildFileContents()
      *
