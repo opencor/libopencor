@@ -2641,6 +2641,108 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with task referencing unusable ids', () => {
+    // Check that a model or a simulation that has a missing or an invalid id is given one when a new task references
+    // it, but that it is otherwise serialised as is.
+
+    const TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n';
+    const NEW_TASK = '    <task id="myTask" modelReference="model1" simulationReference="simulation1"/>\n';
+
+    for (const id of ['', ' id="my id"']) {
+      let sedml = roundTripSedml(4).replaceAll('<model id="model"', `<model${id}`);
+
+      sedml = sedml.replaceAll('<uniformTimeCourse id="simulation"', `<uniformTimeCourse${id}`);
+
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+      const task = new loc.SedTask(document, document.model(0), document.simulation(0));
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+      assert.strictEqual(document.addTask(task), true);
+      task.id = 'myTask';
+
+      sedml = sedml.replaceAll(`<model${id} language`, '<model id="model1" language');
+      sedml = sedml.replaceAll(
+        `<uniformTimeCourse${id} initialTime`,
+        '<uniformTimeCourse id="simulation1" initialTime'
+      );
+      sedml = sedml.replaceAll(TASK, TASK + NEW_TASK);
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
+
+  test('Round trip with task referencing duplicate ids', () => {
+    // Check that a model or a simulation that has a duplicate id is given a unique one when a new task references an
+    // object that has that id, so that the task references the correct object, whatever the order of the objects.
+
+    const LIST_OF_MODELS = '  <listOfModels>\n';
+    const MODEL = `    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+`;
+    const DUPLICATE_MODEL = '    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+    const RENAMED_DUPLICATE_MODEL =
+      '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+    const SIMULATION_END = '    </uniformTimeCourse>\n';
+    const DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n';
+    const RENAMED_DUPLICATE_SIMULATION = '    <steadyState id="simulation1"/>\n';
+    const OTHER_SIMULATION = '    <steadyState id="otherSimulation"/>\n';
+    const TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n';
+    const NEW_TASK = '    <task id="task1" modelReference="model" simulationReference="simulation"/>\n';
+    const OTHER_NEW_TASK = '    <task id="task2" modelReference="model1" simulationReference="simulation1"/>\n';
+
+    let originalSedml = roundTripSedml(4).replaceAll(MODEL, MODEL + DUPLICATE_MODEL);
+
+    originalSedml = originalSedml.replaceAll(SIMULATION_END, SIMULATION_END + DUPLICATE_SIMULATION + OTHER_SIMULATION);
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(originalSedml));
+
+    const document = new loc.SedDocument(file);
+    const model = document.model(0);
+    const task = new loc.SedTask(document, model, document.simulation(0));
+    const otherTask = new loc.SedTask(document, document.model(1), document.simulation(1));
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), originalSedml);
+
+    assert.strictEqual(document.addTask(task), true);
+
+    let sedml = originalSedml.replaceAll(DUPLICATE_MODEL, RENAMED_DUPLICATE_MODEL);
+
+    sedml = sedml.replaceAll(DUPLICATE_SIMULATION, RENAMED_DUPLICATE_SIMULATION);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml.replaceAll(TASK, TASK + NEW_TASK));
+
+    assert.strictEqual(document.removeTask(task), true);
+    assert.strictEqual(document.addTask(otherTask), true);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml.replaceAll(TASK, TASK + OTHER_NEW_TASK));
+
+    assert.strictEqual(document.removeModel(model), true);
+    assert.strictEqual(document.addModel(model), true);
+    assert.strictEqual(document.addTask(task), true);
+
+    sedml = sedml.replaceAll(RENAMED_DUPLICATE_MODEL, '');
+    sedml = sedml.replaceAll(LIST_OF_MODELS, LIST_OF_MODELS + RENAMED_DUPLICATE_MODEL);
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedml.replaceAll(TASK, TASK + OTHER_NEW_TASK + NEW_TASK)
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('OMEX file with SED-ML master file', () => {
     // Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     // OMEX file, which is here in a folder of its own.

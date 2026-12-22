@@ -477,6 +477,67 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
 
     renameSedmlIds(document.get(), newIds);
 
+    // Make sure that the models and simulations that are referenced by the task references that we are about to add or
+    // modify have an id that can be used to reference them, i.e. replace an id that is missing or that is not a valid
+    // SED-ML identifier with our id, and do the same with the id of the libSEDML objects that would otherwise be
+    // mistaken for the first libSEDML object that has that id (see renameSedmlIds()).
+    // Note #1: the ids of our objects are both valid and unique.
+    // Note #2: a task with which we were populated, but which is not linked to a libSEDML task (i.e. a task that we
+    //          created ourselves), is only added if it has changed since then, so that serialising an unchanged
+    //          document doesn't add a task to it.
+
+    auto isUnchangedImplicitTask {[this, &linkedSedmlObject](const SedAbstractTaskPtr &pTask) {
+        const auto *taskImpl {static_cast<const SedTask::Impl *>(pTask->pimpl())};
+
+        return (linkedSedmlObject(taskImpl) == nullptr)
+               && (std::ranges::find(mSedmlTasks, pTask) != mSedmlTasks.end())
+               && (taskImpl->mId == taskImpl->mSedmlId) && (taskImpl->mModel == taskImpl->mSedmlModel)
+               && (taskImpl->mSimulation == taskImpl->mSedmlSimulation);
+    }};
+    std::vector<std::tuple<libsedml::SedBase *, std::string>> referenceableIds;
+    auto addReferenceableIds {[&referenceableIds, &linkedSedmlObject](const auto &pObject, const auto &pSedmlObjects) {
+        auto *sedmlObject {(pObject != nullptr) ? linkedSedmlObject(pObject->pimpl()) : nullptr};
+
+        if (sedmlObject == nullptr) {
+            return;
+        }
+
+        const auto &id {sedmlObject->getId()};
+
+        if (!isSedmlId(id)) {
+            referenceableIds.emplace_back(sedmlObject, pObject->pimpl()->mId);
+
+            return;
+        }
+
+        for (const auto &object : pSedmlObjects) {
+            auto *otherSedmlObject {linkedSedmlObject(object->pimpl())};
+
+            if ((otherSedmlObject->getId() == id) && !isReferencedSedmlObject(otherSedmlObject)) {
+                referenceableIds.emplace_back(otherSedmlObject, object->pimpl()->mId);
+            }
+        }
+    }};
+
+    for (const auto &task : mTasks) {
+        if (isUnchangedImplicitTask(task)) {
+            continue;
+        }
+
+        const auto *taskImpl {static_cast<const SedTask::Impl *>(task->pimpl())};
+        const auto isNewTask {linkedSedmlObject(taskImpl) == nullptr};
+
+        if (isNewTask || (taskImpl->mModel != taskImpl->mSedmlModel)) {
+            addReferenceableIds(taskImpl->mModel, mSedmlModels);
+        }
+
+        if (isNewTask || (taskImpl->mSimulation != taskImpl->mSedmlSimulation)) {
+            addReferenceableIds(taskImpl->mSimulation, mSedmlSimulations);
+        }
+    }
+
+    renameSedmlIds(document.get(), referenceableIds);
+
     // Update or add the libSEDML models and simulations for our models and simulations, keeping track of the libSEDML
     // object for each of them.
 
@@ -527,10 +588,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
     // Update or add the libSEDML tasks for our tasks.
     // Note #1: all our tasks are SedTask objects since we don't support repeated tasks yet (see
     //          SedRepeatedTask::create()).
-    // Note #2: a task with which we were populated, but which is not linked to a libSEDML task (i.e. a task that we
-    //          created ourselves), is only added if it has changed since then, so that serialising an unchanged
-    //          document doesn't add a task to it.
-    // Note #3: the model or simulation of a task may not be in our document anymore, in which case we reference it
+    // Note #2: the model or simulation of a task may not be in our document anymore, in which case we reference it
     //          using the id of the libSEDML object to which it is linked, if any, or using its own id, otherwise.
 
     auto sedmlId {[&sedmlObjects, &linkedSedmlObject](const SedBasePtr &pSedBase) -> std::string {
@@ -547,16 +605,14 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
     }};
 
     for (const auto &abstractTask : mTasks) {
+        if (isUnchangedImplicitTask(abstractTask)) {
+            continue;
+        }
+
         auto *taskImpl {static_cast<SedTask::Impl *>(abstractTask->pimpl())};
         auto *sedmlTask {static_cast<libsedml::SedTask *>(linkedSedmlObject(taskImpl))};
 
         if (sedmlTask == nullptr) {
-            if ((std::ranges::find(mSedmlTasks, abstractTask) != mSedmlTasks.end())
-                && (taskImpl->mId == taskImpl->mSedmlId) && (taskImpl->mModel == taskImpl->mSedmlModel)
-                && (taskImpl->mSimulation == taskImpl->mSedmlSimulation)) {
-                continue;
-            }
-
             sedmlTask = document->createTask();
 
             sedmlTask->setId(taskImpl->mId);

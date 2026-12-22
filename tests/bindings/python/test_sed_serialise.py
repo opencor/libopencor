@@ -2678,6 +2678,115 @@ def test_round_trip_with_renamed_missing_id():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_task_referencing_unusable_ids():
+    # Check that a model or a simulation that has a missing or an invalid id is given one when a new task references
+    # it, but that it is otherwise serialised as is.
+
+    TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n'
+    NEW_TASK = '    <task id="myTask" modelReference="model1" simulationReference="simulation1"/>\n'
+
+    for id in ["", ' id="my id"']:
+        sedml = round_trip_sedml(4).replace('<model id="model"', "<model" + id)
+
+        sedml = sedml.replace(
+            '<uniformTimeCourse id="simulation"', "<uniformTimeCourse" + id
+        )
+
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+        task = loc.SedTask(document, document.model(0), document.simulation(0))
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+        assert document.add_task(task)
+        task.id = "myTask"
+
+        sedml = sedml.replace(
+            "<model" + id + " language", '<model id="model1" language'
+        )
+        sedml = sedml.replace(
+            "<uniformTimeCourse" + id + " initialTime",
+            '<uniformTimeCourse id="simulation1" initialTime',
+        )
+        sedml = sedml.replace(TASK, TASK + NEW_TASK)
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+        loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_task_referencing_duplicate_ids():
+    # Check that a model or a simulation that has a duplicate id is given a unique one when a new task references an
+    # object that has that id, so that the task references the correct object, whatever the order of the objects.
+
+    LIST_OF_MODELS = "  <listOfModels>\n"
+    MODEL = """    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml">
+      <notes>
+        <p xmlns="http://www.w3.org/1999/xhtml">Some model notes.</p>
+      </notes>
+    </model>
+"""
+    DUPLICATE_MODEL = '    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    RENAMED_DUPLICATE_MODEL = '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    SIMULATION_END = "    </uniformTimeCourse>\n"
+    DUPLICATE_SIMULATION = '    <steadyState id="simulation"/>\n'
+    RENAMED_DUPLICATE_SIMULATION = '    <steadyState id="simulation1"/>\n'
+    OTHER_SIMULATION = '    <steadyState id="otherSimulation"/>\n'
+    TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n'
+    NEW_TASK = '    <task id="task1" modelReference="model" simulationReference="simulation"/>\n'
+    OTHER_NEW_TASK = '    <task id="task2" modelReference="model1" simulationReference="simulation1"/>\n'
+
+    original_sedml = round_trip_sedml(4).replace(MODEL, MODEL + DUPLICATE_MODEL)
+
+    original_sedml = original_sedml.replace(
+        SIMULATION_END, SIMULATION_END + DUPLICATE_SIMULATION + OTHER_SIMULATION
+    )
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(original_sedml)
+
+    document = loc.SedDocument(file)
+    model = document.model(0)
+    task = loc.SedTask(document, model, document.simulation(0))
+    other_task = loc.SedTask(document, document.model(1), document.simulation(1))
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == original_sedml
+
+    assert document.add_task(task)
+
+    sedml = original_sedml.replace(DUPLICATE_MODEL, RENAMED_DUPLICATE_MODEL)
+
+    sedml = sedml.replace(DUPLICATE_SIMULATION, RENAMED_DUPLICATE_SIMULATION)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(
+        TASK, TASK + NEW_TASK
+    )
+
+    assert document.remove_task(task)
+    assert document.add_task(other_task)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(
+        TASK, TASK + OTHER_NEW_TASK
+    )
+
+    assert document.remove_model(model)
+    assert document.add_model(model)
+    assert document.add_task(task)
+
+    sedml = sedml.replace(RENAMED_DUPLICATE_MODEL, "")
+    sedml = sedml.replace(LIST_OF_MODELS, LIST_OF_MODELS + RENAMED_DUPLICATE_MODEL)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml.replace(
+        TASK, TASK + OTHER_NEW_TASK + NEW_TASK
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_omex_file_with_sedml_master_file():
     # Check that the source of a model in an OMEX file is, by default, serialised relative to the master file of that
     # OMEX file, which is here in a folder of its own.
