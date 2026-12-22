@@ -508,7 +508,9 @@ if(EMSCRIPTEN)
                            COMMAND ${CMAKE_COMMAND} -E make_directory wasm/${DEPLOY_DIR}
                            COMMAND ${CMAKE_COMMAND} -E copy ${DTS_FILE} wasm/${DEPLOY_DIR}
                            COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_PROJECT_NAME}.js wasm/${DEPLOY_DIR}
-                           COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_PROJECT_NAME}.wasm wasm/${DEPLOY_DIR})
+                           COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_PROJECT_NAME}.wasm wasm/${DEPLOY_DIR}
+                           COMMAND ${CMAKE_COMMAND} -E copy LICENSE.txt wasm/${DEPLOY_DIR}
+                           COMMAND ${CMAKE_COMMAND} -E copy NOTICE.txt wasm/${DEPLOY_DIR})
     endforeach()
 
     # Copy our generated files over so that they can be used by our test Web page.
