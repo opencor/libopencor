@@ -45,7 +45,7 @@ public:
 
     UnsignedChars contents(const SedDocumentPtr &pDocument = {}) const;
 
-    const FilePtr &masterFile() const;
+    FilePtr masterFile() const;
 
     size_t cellmlFileCount() const;
     size_t sedmlFileCount() const;

@@ -234,7 +234,7 @@ void SedDocument::Impl::keepTrackOfSedmlObjects()
 void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, const FilePtr &pFile)
 {
     const auto &omexFile {pFile->pimpl()->mOmexFile};
-    const auto &masterFile {omexFile->masterFile()};
+    auto masterFile {omexFile->masterFile()};
 
     mOmexFile = omexFile;
 

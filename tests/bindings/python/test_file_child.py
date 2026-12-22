@@ -19,6 +19,7 @@ import platform
 import pytest
 import shutil
 import tempfile
+import threading
 import utils
 
 
@@ -836,6 +837,43 @@ def test_master_file_after_directly_setting_child_file_contents():
 
     assert file.master_file == file.child_file("cellml_2.cellml")
     assert omex_file.master_file == omex_file.child_file("cellml_2.cellml")
+
+
+def test_concurrent_master_file_retrievals():
+    # The master file of an OMEX file is determined every time it is needed, which must be possible from several threads
+    # at the same time.
+    # Note: this has no JavaScript equivalent since JavaScript code cannot share a file between threads.
+
+    THREAD_COUNT = 8
+    RETRIEVAL_COUNT = 100
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex")
+    )
+    master_file = file.child_file("cellml_2.sedml")
+    omex_contents = file.omex_contents()
+    valid_retrieval_counts = [0] * THREAD_COUNT
+
+    def retrieve_master_file(index):
+        for _ in range(RETRIEVAL_COUNT):
+            if file.master_file == master_file:
+                valid_retrieval_counts[index] += 1
+
+        if len(file.omex_contents()) != len(omex_contents):
+            valid_retrieval_counts[index] = 0
+
+    threads = [
+        threading.Thread(target=retrieve_master_file, args=(i,))
+        for i in range(THREAD_COUNT)
+    ]
+
+    for thread in threads:
+        thread.start()
+
+    for thread in threads:
+        thread.join()
+
+    assert valid_retrieval_counts == [RETRIEVAL_COUNT] * THREAD_COUNT
 
 
 def test_omex_contents_with_several_master_file_candidates():

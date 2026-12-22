@@ -238,15 +238,13 @@ Strings File::Impl::unresolvedReferences() const
     return res;
 }
 
-const FilePtr &File::Impl::masterFile() const
+FilePtr File::Impl::masterFile() const
 {
-    static const FilePtr NO_FILE_PTR;
-
     if (mType == Type::OMEX_FILE) {
         return mOmexFile->masterFile();
     }
 
-    return NO_FILE_PTR;
+    return {};
 }
 
 bool File::Impl::hasChildFiles() const
@@ -443,7 +441,7 @@ Strings File::unresolvedReferences() const
     return pimpl()->unresolvedReferences();
 }
 
-const FilePtr &File::masterFile() const noexcept
+FilePtr File::masterFile() const noexcept
 {
     return pimpl()->masterFile();
 }

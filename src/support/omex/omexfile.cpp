@@ -389,7 +389,7 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
             mIgnoredFileNameIndexes.emplace(location, fileIndex->second);
 
             if (entry->getMaster()) {
-                mMasterFile = mFiles[fileIndex->second];
+                mFlaggedMasterFile = mFiles[fileIndex->second];
             }
 
             continue;
@@ -402,7 +402,7 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         //          contents if the file cannot be extracted (e.g. because it uses a compression method that is not
         //          supported or because it is corrupted).
         // Note #2: a file that cannot be extracted is kept, but with no contents, rather than ignored, so that it is
-        //          still taken into account when determining our master file (see updateMasterFile()).
+        //          still taken into account when determining our master file (see masterFileInfo()).
 
         const auto zipEntry {listedZipEntry(entries, location)};
         UnsignedChars contents;
@@ -433,7 +433,7 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         mOriginalFileContentsVersions.push_back(file->pimpl()->mContentsVersion);
 
         if (entry->getMaster()) {
-            mMasterFile = file;
+            mFlaggedMasterFile = file;
         }
     }
 
@@ -445,13 +445,9 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         file->pimpl()->checkType(file, true);
     }
 
-    // Determine our master file, if none was specified, and keep track of it.
+    // Keep track of our original master file.
 
-    mHasFlaggedMasterFile = mMasterFile != nullptr;
-
-    updateMasterFile();
-
-    mOriginalMasterFile = mMasterFile;
+    mOriginalMasterFile = masterFileInfo().masterFile;
 }
 
 OmexFile::Impl::~Impl()
@@ -491,19 +487,21 @@ std::tuple<bool, std::string, std::string> OmexFile::Impl::fileInfo(const std::s
     return {isLocatedWithinArchive, fileNameOrUrl, fileName};
 }
 
-void OmexFile::Impl::updateMasterFile() const
+OmexFile::Impl::MasterFileInfo OmexFile::Impl::masterFileInfo() const
 {
+    // Note: the contents of a file may be set without us knowing about it (see File::setContents()), so our master file
+    //       must be determined every time it is needed. It is returned rather than kept track of, so that our OMEX file
+    //       can be used from several threads at the same time.
+
     // Determine the number of CellML and SED-ML files that we have. The type of a file is determined using its contents
     // or, if they are not recognised (e.g. malformed XML), using its format, i.e. the one specified in the manifest or,
     // if the file was added since our OMEX file was loaded, the one that would be specified in the manifest. This means
     // that a broken SED-ML file is still considered to be a SED-ML file and, as such, cannot be silently ignored in
     // favour of a CellML file.
 
+    MasterFileInfo res;
     FilePtr cellmlFile;
     FilePtr sedmlFile;
-
-    mCellmlFileCount = 0;
-    mSedmlFileCount = 0;
 
     for (size_t i {0}; i < mFiles.size(); ++i) {
         const auto &file {mFiles[i]};
@@ -520,17 +518,17 @@ void OmexFile::Impl::updateMasterFile() const
         }
 
         if (fileType == File::Type::CELLML_FILE) {
-            if ((mCellmlFileCount == 0) || (file == mOriginalMasterFile)) {
+            if ((res.cellmlFileCount == 0) || (file == mOriginalMasterFile)) {
                 cellmlFile = file;
             }
 
-            ++mCellmlFileCount;
+            ++res.cellmlFileCount;
         } else if (fileType == File::Type::SEDML_FILE) {
-            if ((mSedmlFileCount == 0) || (file == mOriginalMasterFile)) {
+            if ((res.sedmlFileCount == 0) || (file == mOriginalMasterFile)) {
                 sedmlFile = file;
             }
 
-            ++mSedmlFileCount;
+            ++res.sedmlFileCount;
         }
     }
 
@@ -542,14 +540,18 @@ void OmexFile::Impl::updateMasterFile() const
     // Note #2: if there are several candidates because of some files that were added or modified since our OMEX file
     //          was loaded, then we keep our original master file, if it is one of those candidates.
 
-    if (mHasFlaggedMasterFile) {
-        return;
+    if (mFlaggedMasterFile != nullptr) {
+        res.masterFile = mFlaggedMasterFile;
+
+        return res;
     }
 
-    const auto &candidateFile {(mSedmlFileCount != 0) ? sedmlFile : cellmlFile};
+    const auto &candidateFile {(res.sedmlFileCount != 0) ? sedmlFile : cellmlFile};
 
-    mHasSeveralMasterFileCandidates = ((mSedmlFileCount != 0) ? mSedmlFileCount : mCellmlFileCount) > 1;
-    mMasterFile = (!mHasSeveralMasterFileCandidates || (candidateFile == mOriginalMasterFile)) ? candidateFile : nullptr;
+    res.hasSeveralCandidates = ((res.sedmlFileCount != 0) ? res.sedmlFileCount : res.cellmlFileCount) > 1;
+    res.masterFile = (!res.hasSeveralCandidates || (candidateFile == mOriginalMasterFile)) ? candidateFile : nullptr;
+
+    return res;
 }
 
 std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName) const
@@ -611,10 +613,6 @@ bool OmexFile::Impl::hasModifiedFiles() const
 
 UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 {
-    // Make sure that our master file is up to date.
-
-    updateMasterFile();
-
     // Make sure that the given document, if any, was created from our OMEX file.
 
     if (pDocument != nullptr) {
@@ -630,7 +628,7 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     // Note #1: the document is serialised using the location of the file from which it was created as its base path
     //          (see SedDocument::serialise()), so the source of a model in our OMEX file is relative to that file.
     // Note #2: the file from which the document was created was our master file at the time, but it may not be anymore
-    //          (see updateMasterFile()).
+    //          (see masterFileInfo()).
     // Note #3: the contents of the file from which the document was created may have been set since then (e.g. to some
     //          contents that are temporarily invalid), so we must not rely on its current type to determine whether it
     //          was a CellML file. Instead, we rely on the document having a master file (i.e. it was created from a
@@ -660,17 +658,17 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 
     // Determine the file, if any, that needs to be flagged as our master file in our manifest since it may otherwise
     // not be considered as such when our rebuilt OMEX file is loaded, i.e. the file to which the given document is
-    // written, if any, or our master file, if there are several candidates (see updateMasterFile()).
+    // written, if any, or our master file, if there are several candidates (see masterFileInfo()).
     // Note: if a master file is already flagged as such in our manifest, then it always remains our master file, so
     //       there is nothing to do.
 
     FilePtr masterFile;
 
-    if (!mHasFlaggedMasterFile) {
+    if (mFlaggedMasterFile == nullptr) {
         if (documentFile != nullptr) {
             masterFile = documentFile;
-        } else if (mHasSeveralMasterFileCandidates) {
-            masterFile = mMasterFile;
+        } else if (const auto info {masterFileInfo()}; info.hasSeveralCandidates) {
+            masterFile = info.masterFile;
         }
     }
 
@@ -758,8 +756,8 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     // Remove the entries that we ignored and which file cannot be extracted. If one of them was how our master file was
     // flagged as such (i.e. it refers to the same file), then our master file needs to be flagged as such itself.
 
-    if (removeUnreadableEntries(mArchiveContents, locations, *manifest) && mHasFlaggedMasterFile) {
-        masterFileName = locations[static_cast<size_t>(std::ranges::find(mFiles, mMasterFile) - mFiles.begin())];
+    if (removeUnreadableEntries(mArchiveContents, locations, *manifest) && (mFlaggedMasterFile != nullptr)) {
+        masterFileName = locations[static_cast<size_t>(std::ranges::find(mFiles, mFlaggedMasterFile) - mFiles.begin())];
     }
 
     // Flag our master file as such in our manifest, if needed, or add our new master file, if any, after having made
@@ -791,25 +789,19 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 }
 // NOLINTEND(misc-no-recursion)
 
-const FilePtr &OmexFile::Impl::masterFile() const
+FilePtr OmexFile::Impl::masterFile() const
 {
-    updateMasterFile();
-
-    return mMasterFile;
+    return masterFileInfo().masterFile;
 }
 
 size_t OmexFile::Impl::cellmlFileCount() const
 {
-    updateMasterFile();
-
-    return mCellmlFileCount;
+    return masterFileInfo().cellmlFileCount;
 }
 
 size_t OmexFile::Impl::sedmlFileCount() const
 {
-    updateMasterFile();
-
-    return mSedmlFileCount;
+    return masterFileInfo().sedmlFileCount;
 }
 
 bool OmexFile::Impl::hasFiles() const
@@ -1002,7 +994,7 @@ UnsignedChars OmexFile::contents(const SedDocumentPtr &pDocument) const
     return pimpl()->contents(pDocument);
 }
 
-const FilePtr &OmexFile::masterFile() const
+FilePtr OmexFile::masterFile() const
 {
     return pimpl()->masterFile();
 }

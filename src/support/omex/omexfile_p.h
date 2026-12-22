@@ -28,6 +28,14 @@ namespace libOpenCOR {
 class OmexFile::Impl: public Logger::Impl
 {
 public:
+    struct MasterFileInfo
+    {
+        FilePtr masterFile;
+        bool hasSeveralCandidates {false};
+        size_t cellmlFileCount {0};
+        size_t sedmlFileCount {0};
+    };
+
     UnsignedChars mArchiveContents;
     libcombine::CombineArchive *mArchive;
     std::string mArchiveLocation;
@@ -44,27 +52,19 @@ public:
     Strings mOriginalFileFormats;
     std::vector<size_t> mOriginalFileContentsVersions;
     FilePtr mOriginalMasterFile;
-    bool mHasFlaggedMasterFile {false};
-
-    // Note: the contents of a file may be set without us knowing about it (see File::setContents()), so what follows
-    //       must only be used after having called updateMasterFile(), hence it is mutable.
-
-    mutable FilePtr mMasterFile;
-    mutable bool mHasSeveralMasterFileCandidates {false};
-    mutable size_t mCellmlFileCount {0};
-    mutable size_t mSedmlFileCount {0};
+    FilePtr mFlaggedMasterFile;
 
     explicit Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents);
     ~Impl() override;
 
     std::tuple<bool, std::string, std::string> fileInfo(const std::string &pLocation) const;
-    void updateMasterFile() const;
+    MasterFileInfo masterFileInfo() const;
     std::string newSedmlFileName(const std::string &pCellmlFileName) const;
 
     bool hasModifiedFiles() const;
     UnsignedChars contents(const SedDocumentPtr &pDocument) const;
 
-    const FilePtr &masterFile() const;
+    FilePtr masterFile() const;
 
     size_t cellmlFileCount() const;
     size_t sedmlFileCount() const;

@@ -64,7 +64,7 @@ public:
 
     Strings unresolvedReferences() const;
 
-    const FilePtr &masterFile() const;
+    FilePtr masterFile() const;
 
     bool hasChildFiles() const;
     size_t childFileCount() const;

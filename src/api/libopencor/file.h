@@ -203,7 +203,7 @@ public:
      * @return The master file, as a @ref FilePtr, if there is one, @c nullptr otherwise.
      */
 
-    const FilePtr &masterFile() const noexcept;
+    FilePtr masterFile() const noexcept;
 
     /**
      * @brief Return whether there are some child files.

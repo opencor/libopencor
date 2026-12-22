@@ -18,6 +18,7 @@ limitations under the License.
 
 #include <filesystem>
 #include <libopencor>
+#include <thread>
 
 namespace {
 
@@ -735,6 +736,44 @@ TEST(ChildFileTest, masterFileAfterDirectlySettingChildFileContents)
 
     EXPECT_EQ(file->masterFile(), file->childFile("cellml_2.cellml"));
     EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("cellml_2.cellml"));
+}
+
+TEST(ChildFileTest, concurrentMasterFileRetrievals)
+{
+    // The master file of an OMEX file is determined every time it is needed, which must be possible from several threads
+    // at the same time.
+    // Note: this has no JavaScript equivalent since JavaScript code cannot share a file between threads.
+
+    static constexpr size_t THREAD_COUNT {8};
+    static constexpr size_t RETRIEVAL_COUNT {100};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_sedml_file.omex"))};
+    auto masterFile {file->childFile("cellml_2.sedml")};
+    auto omexContents {file->omexContents()};
+    std::vector<size_t> validRetrievalCounts(THREAD_COUNT);
+    std::vector<std::thread> threads;
+
+    threads.reserve(THREAD_COUNT);
+
+    for (size_t i {0}; i < THREAD_COUNT; ++i) {
+        threads.emplace_back([&, i] {
+            for (size_t j {0}; j < RETRIEVAL_COUNT; ++j) {
+                if (file->masterFile() == masterFile) {
+                    ++validRetrievalCounts[i];
+                }
+            }
+
+            if (file->omexContents().size() != omexContents.size()) {
+                validRetrievalCounts[i] = 0;
+            }
+        });
+    }
+
+    for (auto &thread : threads) {
+        thread.join();
+    }
+
+    EXPECT_EQ(validRetrievalCounts, std::vector<size_t>(THREAD_COUNT, RETRIEVAL_COUNT));
 }
 
 TEST(ChildFileTest, omexContentsWithSeveralMasterFileCandidates)
