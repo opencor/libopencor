@@ -196,9 +196,9 @@ public:
      *
      * Return the master file, i.e. the child file that is flagged as such in the manifest or, if no child file is
      * flagged as such, the only SED-ML child file or, if there is no SED-ML child file, the only CellML child file. If
-     * setting the contents of a child file (see @ref setChildFileContents()) results in several such child files, then
-     * the master file is the one that the OMEX file had when it was loaded, if it is one of them. This method is only
-     * relevant for OMEX files.
+     * setting the contents of a child file (see @ref setChildFileContents() and @ref setContents()) results in several
+     * such child files, then the master file is the one that the OMEX file had when it was loaded, if it is one of
+     * them. This method is only relevant for OMEX files.
      *
      * @return The master file, as a @ref FilePtr, if there is one, @c nullptr otherwise.
      */

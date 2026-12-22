@@ -489,7 +489,7 @@ std::tuple<bool, std::string, std::string> OmexFile::Impl::fileInfo(const std::s
     return {isLocatedWithinArchive, fileNameOrUrl, fileName};
 }
 
-void OmexFile::Impl::updateMasterFile()
+void OmexFile::Impl::updateMasterFile() const
 {
     // Determine the number of CellML and SED-ML files that we have. The type of a file is determined using its contents
     // or, if they are not recognised (e.g. malformed XML), using its format, i.e. the one specified in the manifest or,
@@ -587,6 +587,10 @@ std::string OmexFile::Impl::newSedmlFileName(const std::string &pCellmlFileName)
 
 UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 {
+    // Make sure that our master file is up to date.
+
+    updateMasterFile();
+
     // Make sure that the given document, if any, was created from our OMEX file.
 
     if (pDocument != nullptr) {
@@ -732,16 +736,22 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 
 const FilePtr &OmexFile::Impl::masterFile() const
 {
+    updateMasterFile();
+
     return mMasterFile;
 }
 
 size_t OmexFile::Impl::cellmlFileCount() const
 {
+    updateMasterFile();
+
     return mCellmlFileCount;
 }
 
 size_t OmexFile::Impl::sedmlFileCount() const
 {
+    updateMasterFile();
+
     return mSedmlFileCount;
 }
 
@@ -856,8 +866,6 @@ FilePtr OmexFile::Impl::setFileContents(const std::string &pFileName, const Unsi
             fileImpl->checkType(file, true);
         }
     }
-
-    updateMasterFile();
 
     return res;
 }

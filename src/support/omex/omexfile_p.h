@@ -35,7 +35,6 @@ public:
     std::vector<FilePtr> mFiles;
     std::vector<std::string> mFileNames;
     std::unordered_map<std::string, size_t> mIgnoredFileNameIndexes;
-    FilePtr mMasterFile;
     bool mHasUnreadableManifest {false};
 
     // Note: the format, as specified in the manifest, of the files with which our OMEX file was loaded, and the master
@@ -44,16 +43,20 @@ public:
     Strings mOriginalFileFormats;
     FilePtr mOriginalMasterFile;
     bool mHasFlaggedMasterFile {false};
-    bool mHasSeveralMasterFileCandidates {false};
 
-    size_t mCellmlFileCount {0};
-    size_t mSedmlFileCount {0};
+    // Note: the contents of a file may be set without us knowing about it (see File::setContents()), so what follows
+    //       must only be used after having called updateMasterFile(), hence it is mutable.
+
+    mutable FilePtr mMasterFile;
+    mutable bool mHasSeveralMasterFileCandidates {false};
+    mutable size_t mCellmlFileCount {0};
+    mutable size_t mSedmlFileCount {0};
 
     explicit Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents);
     ~Impl() override;
 
     std::tuple<bool, std::string, std::string> fileInfo(const std::string &pLocation) const;
-    void updateMasterFile();
+    void updateMasterFile() const;
     std::string newSedmlFileName(const std::string &pCellmlFileName) const;
 
     UnsignedChars contents(const SedDocumentPtr &pDocument) const;

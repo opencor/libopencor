@@ -721,6 +721,36 @@ def test_master_file_after_setting_child_file_contents():
     assert omex_file.master_file == omex_file.child_file("simulation.sedml")
 
 
+def test_master_file_after_directly_setting_child_file_contents():
+    # Setting the contents of a child file directly, rather than through its OMEX file, may also change the master file
+    # or result in several candidates, in which case the master file is flagged as such in the rebuilt OMEX file.
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex")
+    )
+    cellml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+    sedml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.sedml"))
+    )
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    file.child_file("cellml_2.cellml").contents = sedml_contents
+
+    omex_file.contents = file.omex_contents()
+
+    assert file.master_file == file.child_file("cellml_2.sedml")
+    assert omex_file.master_file == omex_file.child_file("cellml_2.sedml")
+
+    file.child_file("cellml_2.sedml").contents = cellml_contents
+
+    omex_file.contents = file.omex_contents()
+
+    assert file.master_file == file.child_file("cellml_2.cellml")
+    assert omex_file.master_file == omex_file.child_file("cellml_2.cellml")
+
+
 def test_omex_contents_with_several_master_file_candidates():
     # If several child files could be the master file, then the master file is flagged as such in the rebuilt OMEX file,
     # so that it remains the master file when the rebuilt OMEX file is loaded.

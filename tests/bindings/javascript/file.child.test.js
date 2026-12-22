@@ -752,6 +752,33 @@ test.describe('File child tests', () => {
     assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('simulation.sedml')), true);
   });
 
+  test('Master file after directly setting child file contents', () => {
+    // Setting the contents of a child file directly, rather than through its OMEX file, may also change the master file
+    // or result in several candidates, in which case the master file is flagged as such in the rebuilt OMEX file.
+
+    const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_sedml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const cellmlContents = utils.fileContents(utils.resourcePath('cellml_2.cellml'));
+    const sedmlContents = utils.fileContents(utils.resourcePath('cellml_2.sedml'));
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    file.childFileFromFileName('cellml_2.cellml').setContents(sedmlContents);
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2.sedml')), true);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.sedml')), true);
+
+    file.childFileFromFileName('cellml_2.sedml').setContents(cellmlContents);
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2.cellml')), true);
+    assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('cellml_2.cellml')), true);
+  });
+
   test('OMEX contents with several master file candidates', () => {
     // If several child files could be the master file, then the master file is flagged as such in the rebuilt OMEX
     // file, so that it remains the master file when the rebuilt OMEX file is loaded.
