@@ -377,14 +377,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         sedmlObjects.emplace(modelImpl, sedmlModel);
     }
 
-    struct NlaAlgorithm
-    {
-        std::string startTag;
-        std::string endTag;
-        std::string nlaAlgorithm;
-    };
-
-    std::vector<NlaAlgorithm> nlaAlgorithms;
+    std::vector<std::tuple<const libsedml::SedBase *, std::string>> nlaAlgorithms;
 
     for (const auto &simulation : mSimulations) {
         auto *simulationImpl {simulation->pimpl()};
@@ -401,11 +394,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         auto nlaAlgorithm {simulationImpl->sedmlNlaAlgorithm()};
 
         if (!nlaAlgorithm.empty()) {
-            const auto &elementName {sedmlSimulation->getElementName()};
-
-            nlaAlgorithms.push_back({"<" + elementName + " id=\"" + sedmlSimulation->getId() + "\"",
-                                     "    </" + elementName + ">",
-                                     nlaAlgorithm});
+            nlaAlgorithms.emplace_back(sedmlSimulation, nlaAlgorithm);
         }
 
         sedmlObjects.emplace(simulationImpl, sedmlSimulation);
@@ -484,17 +473,43 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         }
     }
 
-    // Add the nlaAlgorithm elements, which libSEDML doesn't know about, to the serialised libSEDML document.
-    // Note #1: we only add an nlaAlgorithm element to a simulation that has both an ODE solver and an NLA solver (an
+    // Add the nlaAlgorithm elements, which libSEDML doesn't know about, to the serialised libSEDML document. To do so,
+    // we insert a marker (i.e. a temporary simulation) after each simulation that needs an nlaAlgorithm element, so
+    // that we can then locate the end tag of that simulation, before removing the marker.
+    // Note #1: we cannot rely on the id of a simulation to locate it since that id may be missing, not be unique, or
+    //          contain characters that get escaped by libSEDML (e.g. "&").
+    // Note #2: we only add an nlaAlgorithm element to a simulation that has both an ODE solver and an NLA solver (an
     //          NLA solver on its own is serialised as the algorithm element), so the ODE solver is serialised as the
     //          algorithm element, which means that the simulation has both a start tag and an end tag (rather than
-    //          being an empty element).
-    // Note #2: libSEDML writes the id of a simulation as its first attribute and indents its end tag with four spaces.
+    //          being an empty element), with its end tag being on its own line.
+    // Note #3: a marker has no children, so it is serialised as an empty element, on its own line.
+
+    static const std::string MARKER_ID_PREFIX {"__libopencor_"};
+
+    auto *sedmlSimulations {document->getListOfSimulations()};
+
+    for (size_t i {0}; i < nlaAlgorithms.size(); ++i) {
+        auto marker {std::make_unique<libsedml::SedSteadyState>(document->getLevel(), document->getVersion())};
+        unsigned int location {0};
+
+        while (sedmlSimulations->get(location) != std::get<0>(nlaAlgorithms[i])) {
+            ++location;
+        }
+
+        marker->setId(MARKER_ID_PREFIX + std::to_string(i));
+
+        sedmlSimulations->insertAndOwn(static_cast<int>(location) + 1, marker.release());
+    }
 
     auto res {libsedml::writeSedMLToStdString(document.get())};
 
-    for (const auto &nlaAlgorithm : nlaAlgorithms) {
-        res.insert(res.find(nlaAlgorithm.endTag, res.find(nlaAlgorithm.startTag)), nlaAlgorithm.nlaAlgorithm);
+    for (size_t i {0}; i < nlaAlgorithms.size(); ++i) {
+        auto markerPos {res.find("<steadyState id=\"" + MARKER_ID_PREFIX + std::to_string(i) + "\"")};
+        auto markerLinePos {res.rfind('\n', markerPos) + 1};
+        auto endTagLinePos {res.rfind('\n', markerLinePos - 2) + 1};
+
+        res.erase(markerLinePos, res.find('\n', markerPos) + 1 - markerLinePos);
+        res.insert(endTagLinePos, std::get<1>(nlaAlgorithms[i]));
     }
 
     return res;

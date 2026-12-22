@@ -1328,6 +1328,47 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithm)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndUnusableId)
+{
+    // Check that an NLA solver is serialised with the correct simulation, even if the id of that simulation is missing, not
+    // unique, or contains characters that need escaping.
+
+    static const std::string SIMULATION_START {R"(    <uniformTimeCourse id="simulation")"};
+    static const std::string SIMULATION_END {R"( initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const std::string END_TAG {"    </uniformTimeCourse>\n"};
+    static const std::string SIMULATION {SIMULATION_START + SIMULATION_END + END_TAG};
+    static const auto MAXIMUM_NUMBER_OF_ITERATIONS {123};
+
+    for (const std::string id : {"", R"( id="simulation")", R"( id="a&amp;b&lt;c")"}) {
+        const auto simulationStart {std::string("    <uniformTimeCourse").append(id).append(SIMULATION_END)};
+        const auto simulation {std::string(simulationStart).append(END_TAG)};
+        const auto simulationWithNlaAlgorithm {std::string(simulationStart).append(nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS)).append(END_TAG)};
+        auto sedml {roundTripSedml(4)};
+        auto expectedSedml {sedml};
+
+        sedml.replace(sedml.find(SIMULATION), SIMULATION.size(), std::string(simulation).append(simulation).append(simulation));
+        expectedSedml.replace(expectedSedml.find(SIMULATION), SIMULATION.size(), std::string(simulation).append(simulationWithNlaAlgorithm).append(simulationWithNlaAlgorithm));
+
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+        auto kinsol {libOpenCOR::SolverKinsol::create()};
+
+        kinsol->setMaximumNumberOfIterations(MAXIMUM_NUMBER_OF_ITERATIONS);
+
+        document->simulation(1)->setNlaSolver(kinsol);
+        document->simulation(2)->setNlaSolver(kinsol);
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), expectedSedml);
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}
+
 TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
 {
     // Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an

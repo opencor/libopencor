@@ -1515,6 +1515,49 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with NLA algorithm and unusable id', () => {
+    // Check that an NLA solver is serialised with the correct simulation, even if the id of that simulation is missing, not
+    // unique, or contains characters that need escaping.
+
+    const SIMULATION_START = '    <uniformTimeCourse id="simulation"';
+    const SIMULATION_END = ` initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+`;
+    const END_TAG = '    </uniformTimeCourse>\n';
+    const SIMULATION = SIMULATION_START + SIMULATION_END + END_TAG;
+    const MAXIMUM_NUMBER_OF_ITERATIONS = 123;
+
+    for (const id of ['', ' id="simulation"', ' id="a&amp;b&lt;c"']) {
+      const simulationStart = '    <uniformTimeCourse' + id + SIMULATION_END;
+      const simulation = simulationStart + END_TAG;
+      const simulationWithNlaAlgorithm = simulationStart + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS) + END_TAG;
+      let sedml = roundTripSedml(4);
+      let expectedSedml = sedml;
+
+      sedml = sedml.replace(SIMULATION, () => simulation + simulation + simulation);
+      expectedSedml = expectedSedml.replace(
+        SIMULATION,
+        () => simulation + simulationWithNlaAlgorithm + simulationWithNlaAlgorithm
+      );
+
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+      const kinsol = new loc.SolverKinsol();
+
+      kinsol.maximumNumberOfIterations = MAXIMUM_NUMBER_OF_ITERATIONS;
+
+      document.simulation(1).nlaSolver = kinsol;
+      document.simulation(2).nlaSolver = kinsol;
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), expectedSedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
+
   test('Round trip with legacy NLA solver', () => {
     // Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
     // nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if

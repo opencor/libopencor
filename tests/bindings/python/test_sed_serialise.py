@@ -1536,6 +1536,50 @@ def test_round_trip_with_nla_algorithm():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_nla_algorithm_and_unusable_id():
+    # Check that an NLA solver is serialised with the correct simulation, even if the id of that simulation is missing, not
+    # unique, or contains characters that need escaping.
+
+    SIMULATION_START = '    <uniformTimeCourse id="simulation"'
+    SIMULATION_END = """ initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+      <algorithm kisaoID="KISAO:0000019"/>
+"""
+    END_TAG = "    </uniformTimeCourse>\n"
+    SIMULATION = SIMULATION_START + SIMULATION_END + END_TAG
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+
+    for id in ["", ' id="simulation"', ' id="a&amp;b&lt;c"']:
+        simulation_start = "    <uniformTimeCourse" + id + SIMULATION_END
+        simulation = simulation_start + END_TAG
+        simulation_with_nla_algorithm = (
+            simulation_start + nla_algorithm(MAXIMUM_NUMBER_OF_ITERATIONS) + END_TAG
+        )
+        sedml = round_trip_sedml(4)
+        expected_sedml = sedml
+
+        sedml = sedml.replace(SIMULATION, simulation + simulation + simulation)
+        expected_sedml = expected_sedml.replace(
+            SIMULATION,
+            simulation + simulation_with_nla_algorithm + simulation_with_nla_algorithm,
+        )
+
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+        kinsol = loc.SolverKinsol()
+
+        kinsol.maximum_number_of_iterations = MAXIMUM_NUMBER_OF_ITERATIONS
+
+        document.simulation(1).nla_solver = kinsol
+        document.simulation(2).nla_solver = kinsol
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == expected_sedml
+
+        loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_legacy_nla_solver():
     # Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
     # nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
