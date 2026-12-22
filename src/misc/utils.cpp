@@ -1379,6 +1379,16 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     }
 #    endif
 
+    // Limits after which we give up downloading the file.
+    // Note: we give up if we cannot connect to the server within CONNECTION_TIMEOUT seconds or if we then receive, on
+    //       average, fewer than MINIMUM_SPEED bytes per second for STALL_TIMEOUT seconds. Otherwise, we could wait
+    //       forever (e.g. if the connection gets lost while the computer is asleep). We don't limit the total time that
+    //       a download can take since a big file may legitimately take a long time to download over a slow connection.
+
+    static constexpr auto CONNECTION_TIMEOUT {30L};
+    static constexpr auto MINIMUM_SPEED {1L};
+    static constexpr auto STALL_TIMEOUT {60L};
+
     // Make sure that libcurl is initialised.
     // Note: libcurl must only be initialised once (and only be cleaned up once no thread uses it anymore), hence we
     //       initialise it the first time a file is downloaded (in a thread-safe way, this being a function-local static
@@ -1390,7 +1400,10 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     auto res {false};
     auto *curl {curl_easy_init()};
 
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, CONNECTION_TIMEOUT);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1);
+    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, MINIMUM_SPEED);
+    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, STALL_TIMEOUT);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0);
     curl_easy_setopt(curl, CURLOPT_URL, encodeUrl(pUrl).c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, static_cast<void *>(&file));
