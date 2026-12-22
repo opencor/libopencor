@@ -196,8 +196,8 @@ TEST(BasicOmexTest, addedFiles)
     EXPECT_EQ(file->childFile("simulation.json")->contents(), contents);
 
     // Add some files, i.e. a text file with a percent-encoded location, a broken CellML file and a broken SED-ML file
-    // (which can only be counted as such using the format of their entry in the manifest, i.e. using their extension),
-    // a file with an unknown extension, a file with no extension, and an OMEX file.
+    // (which can only be counted as such using the format that their entry in the manifest is to have, i.e. using their
+    // extension), a file with an unknown extension, a file with no extension, and an OMEX file.
 
     auto omexContents {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))->contents()};
 
@@ -209,11 +209,11 @@ TEST(BasicOmexTest, addedFiles)
     EXPECT_NE(omexFile->setFileContents("./file.omex", omexContents), nullptr);
     EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"HumanSAN_Fabbri_Fantini_Wilders_Severi_2017.cellml", "simulation.json", "./my%20file.txt", "./sub/broken.cellml", "broken.SEDML", "./file.unknown", "./README", "./file.omex"}));
     EXPECT_EQ(file->childFile("./file.omex")->type(), libOpenCOR::File::Type::OMEX_FILE);
-    EXPECT_EQ(omexFile->cellmlFileCount(), 1);
-    EXPECT_EQ(omexFile->sedmlFileCount(), 0);
+    EXPECT_EQ(omexFile->cellmlFileCount(), 2);
+    EXPECT_EQ(omexFile->sedmlFileCount(), 1);
 
     // Rebuild the OMEX file and check that, once loaded, the rebuilt OMEX file has the same child files (in the same
-    // order and with the same contents), and that the broken CellML and SED-ML files are now counted as such.
+    // order and with the same contents), and that the broken CellML and SED-ML files are still counted as such.
 
     auto rebuiltFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/dataset_135.omex.rebuilt"), false)};
 

@@ -247,6 +247,140 @@ def test_omex_contents_with_new_cellml_and_sedml_files():
     assert omex_file.master_file is None
 
 
+def test_master_file_after_setting_child_file_contents():
+    # Setting the contents of a child file, be it an existing one or a new one, may change the master file, unless it is
+    # flagged as such in the manifest. If there are then several candidates, the master file is the one that the OMEX
+    # file had when it was loaded, if it is one of them.
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
+    cellml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+    sedml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.sedml"))
+    )
+    some_contents = utils.text_to_list("Some contents.")
+
+    file.set_child_file_contents("other.cellml", cellml_contents)
+
+    assert file.master_file == file.child_file("cellml_2.cellml")
+
+    file.set_child_file_contents("simulation.sedml", sedml_contents)
+
+    assert file.master_file == file.child_file("simulation.sedml")
+
+    file.set_child_file_contents("other.sedml", some_contents)
+
+    assert file.master_file is None
+
+    file.set_child_file_contents("other.sedml", cellml_contents)
+
+    assert file.master_file == file.child_file("simulation.sedml")
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex")
+    )
+
+    file.set_child_file_contents("other.sedml", sedml_contents)
+
+    assert file.master_file == file.child_file("cellml_2.sedml")
+
+    file.set_child_file_contents("cellml_2.sedml", cellml_contents)
+
+    assert file.master_file == file.child_file("other.sedml")
+
+    file = loc.File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
+
+    file.set_child_file_contents("simulation.sedml", sedml_contents)
+
+    assert file.master_file == file.child_file("cellml_2.cellml")
+
+
+def test_omex_contents_with_several_master_file_candidates():
+    # If several child files could be the master file, then the master file is flagged as such in the rebuilt OMEX file,
+    # so that it remains the master file when the rebuilt OMEX file is loaded.
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex")
+    )
+    cellml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+    sedml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.sedml"))
+    )
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    file.set_child_file_contents("other.sedml", sedml_contents)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == [
+        "cellml_2.sedml",
+        "cellml_2.cellml",
+        "other.sedml",
+    ]
+    assert omex_file.master_file == omex_file.child_file("cellml_2.sedml")
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
+
+    file.set_child_file_contents("other.cellml", cellml_contents)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file_names == ["cellml_2.cellml", "other.cellml"]
+    assert omex_file.master_file == omex_file.child_file("cellml_2.cellml")
+
+
+def test_omex_contents_with_former_master_file():
+    # A simulation experiment description is written to the file from which it was created or, if that file is a CellML
+    # file, to a new SED-ML file, even if that file is not the master file anymore. The file to which the simulation
+    # experiment description is written then becomes the master file.
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
+    sedml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.sedml"))
+    )
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+    document = loc.SedDocument(file)
+
+    file.set_child_file_contents("simulation.sedml", sedml_contents)
+
+    omex_file.contents = file.omex_contents(document)
+
+    assert omex_file.child_file_names == [
+        "cellml_2.cellml",
+        "simulation.sedml",
+        "cellml_2.sedml",
+    ]
+    assert omex_file.master_file == omex_file.child_file("cellml_2.sedml")
+    assert omex_file.child_file("simulation.sedml").contents == sedml_contents
+    assert utils.to_string(omex_file.master_file.contents) == document.serialise()
+
+    document = loc.SedDocument(file)
+
+    file.set_child_file_contents("other.sedml", sedml_contents)
+
+    assert file.master_file is None
+
+    omex_file.contents = file.omex_contents(document)
+
+    assert omex_file.child_file_names == [
+        "cellml_2.cellml",
+        "simulation.sedml",
+        "other.sedml",
+    ]
+    assert omex_file.master_file == omex_file.child_file("simulation.sedml")
+    assert omex_file.child_file("other.sedml").contents == sedml_contents
+    assert utils.to_string(omex_file.master_file.contents) == document.serialise()
+
+
 def test_updated_omex_file():
     # Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have
     # been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.

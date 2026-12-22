@@ -237,6 +237,7 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
     const auto &masterFile {omexFile->masterFile()};
 
     mOmexFile = omexFile;
+    mMasterFile = masterFile;
 
     if (masterFile == nullptr) {
         if (omexFile->sedmlFileCount() > 1) {

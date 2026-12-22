@@ -34,9 +34,17 @@ public:
     size_t mArchiveLocationSize;
     std::vector<FilePtr> mFiles;
     std::vector<std::string> mFileNames;
-    size_t mOriginalFileCount {0};
     std::unordered_map<std::string, size_t> mIgnoredFileNameIndexes;
     FilePtr mMasterFile;
+
+    // Note: the format, as specified in the manifest, of the files with which our OMEX file was loaded, and the master
+    //       file that it had then, if any. The files that were added since then come after those original files.
+
+    Strings mOriginalFileFormats;
+    FilePtr mOriginalMasterFile;
+    bool mHasFlaggedMasterFile {false};
+    bool mHasSeveralMasterFileCandidates {false};
+
     size_t mCellmlFileCount {0};
     size_t mSedmlFileCount {0};
 
@@ -44,6 +52,7 @@ public:
     ~Impl() override;
 
     std::tuple<bool, std::string, std::string> fileInfo(const std::string &pLocation) const;
+    void updateMasterFile();
     std::string newSedmlFileName(const std::string &pCellmlFileName) const;
 
     UnsignedChars contents(const SedDocumentPtr &pDocument) const;

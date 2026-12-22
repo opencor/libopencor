@@ -195,8 +195,10 @@ public:
      * @brief Return the master file.
      *
      * Return the master file, i.e. the child file that is flagged as such in the manifest or, if no child file is
-     * flagged as such, the only SED-ML child file or, if there is no SED-ML child file, the only CellML child file.
-     * This method is only relevant for OMEX files.
+     * flagged as such, the only SED-ML child file or, if there is no SED-ML child file, the only CellML child file. If
+     * setting the contents of a child file (see @ref setChildFileContents()) results in several such child files, then
+     * the master file is the one that the OMEX file had when it was loaded, if it is one of them. This method is only
+     * relevant for OMEX files.
      *
      * @return The master file, as a @ref FilePtr, if there is one, @c nullptr otherwise.
      */
@@ -294,8 +296,9 @@ public:
      *
      * Return the contents of the OMEX file, rebuilt using the current contents of its child files. If a simulation
      * experiment description is given, then it must have been created from the OMEX file and its serialisation is
-     * written to the master file or, if the master file is a CellML file, to a new SED-ML file (e.g. "model.sedml" for
-     * "model.cellml"), which becomes the master file. This method is only relevant for OMEX files.
+     * written to the file that was the master file when it was created, which becomes the master file (again), or, if
+     * that file is a CellML file, to a new SED-ML file (e.g. "model.sedml" for "model.cellml"), which becomes the
+     * master file. This method is only relevant for OMEX files.
      *
      * @sa setChildFileContents()
      *

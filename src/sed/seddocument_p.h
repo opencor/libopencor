@@ -41,6 +41,12 @@ public:
 
     std::weak_ptr<OmexFile> mOmexFile;
 
+    // Note: the master file of the OMEX file from which we were created, if any, at the time we were created since that
+    //       OMEX file may have another master file since then. We keep a weak pointer to it since it is owned by its
+    //       OMEX file.
+
+    std::weak_ptr<File> mMasterFile;
+
     // Note: the base path to use when we are serialised without one, i.e. the location of the master file of the OMEX
     //       file from which we were created, if any, so that the source of a model in that OMEX file is relative to
     //       that master file.
