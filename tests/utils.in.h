@@ -30,6 +30,9 @@ limitations under the License.
 
 #include "misc/utils.h"
 
+#include <optional>
+#include <string>
+
 namespace libOpenCOR {
 
 static constexpr auto RESOURCE_LOCATION {"@RESOURCE_LOCATION@"};
@@ -44,6 +47,25 @@ typedef struct
 } ExpectedIssue;
 
 using ExpectedIssues = std::vector<ExpectedIssue>;
+
+// Set an environment variable for as long as the object exists.
+
+class ScopedEnvironmentVariable
+{
+public:
+    explicit ScopedEnvironmentVariable(const std::string &pName, const std::string &pValue);
+    ~ScopedEnvironmentVariable();
+
+    ScopedEnvironmentVariable(const ScopedEnvironmentVariable &pOther) = delete;
+    ScopedEnvironmentVariable(ScopedEnvironmentVariable &&pOther) noexcept = delete;
+
+    ScopedEnvironmentVariable &operator=(const ScopedEnvironmentVariable &pRhs) = delete;
+    ScopedEnvironmentVariable &operator=(ScopedEnvironmentVariable &&pRhs) noexcept = delete;
+
+private:
+    std::string mName;
+    std::optional<std::string> mOriginalValue;
+};
 
 void expectEqualIssues(const LoggerPtr &pLogger, const ExpectedIssues &pExpectedIssues);
 

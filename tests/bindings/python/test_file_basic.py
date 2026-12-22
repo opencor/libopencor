@@ -428,6 +428,33 @@ def test_encoded_remote_file():
     assert file.contents != []
 
 
+def test_remote_file_with_untrusted_certificate(monkeypatch):
+    # A file must not be downloaded if the certificate of the server is not trusted, which is the case of any
+    # certificate if we use a file that has no certificates.
+    # Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
+    #       remote file is never downloaded.
+
+    EXPECTED_ISSUES = [
+        [loc.Issue.Type.Error, "The file could not be downloaded."],
+    ]
+
+    for file_name in ["unknown_file.txt", "non_existing_file.txt"]:
+        with monkeypatch.context() as context:
+            context.setenv("SSL_CERT_FILE", utils.resource_path(file_name))
+
+            file = loc.File(utils.REMOTE_FILE)
+
+            assert file.type == loc.File.Type.IrretrievableFile
+            assert file.file_name == ""
+            assert_issues(file, EXPECTED_ISSUES)
+
+    del file
+
+    file = loc.File(utils.REMOTE_FILE)
+
+    assert file.type == loc.File.Type.CellmlFile
+
+
 def test_remote_file_with_dot_segments():
     file = loc.File("https://example.com/a/./b/../../c/model.cellml", False)
 

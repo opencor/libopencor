@@ -1370,6 +1370,34 @@ const std::string &caCertificates()
     return res;
 }
 
+std::string trustedCaCertificates(const Strings &pSystemFileNames)
+{
+    // Return, in PEM format, the certificates of the certificate authorities that we trust, i.e. those in the file
+    // specified by the SSL_CERT_FILE environment variable, if it is set (and not empty), or those in the first of the
+    // given system files that has some certificates or, failing that, our own ones.
+    // Note: if SSL_CERT_FILE is set to a file that cannot be read or that has no certificates, then we don't trust any
+    //       certificate authority rather than ignore what we were asked to use.
+
+#    ifdef BUILDING_USING_MSVC
+#        pragma warning(suppress: 4996)
+#    endif
+    const auto *sslCertFile {std::getenv("SSL_CERT_FILE")};
+
+    if ((sslCertFile != nullptr) && !std::string_view {sslCertFile}.empty()) {
+        return toString(fileContents(sslCertFile));
+    }
+
+    for (const auto &systemFileName : pSystemFileNames) {
+        auto res {toString(fileContents(systemFileName))};
+
+        if (res.find("-----BEGIN ") != std::string::npos) {
+            return res;
+        }
+    }
+
+    return caCertificates();
+}
+
 std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
 {
     static const std::tuple<bool, std::filesystem::path> NO_TUPLE {false, std::filesystem::path()};
@@ -1408,6 +1436,32 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     static constexpr auto MINIMUM_SPEED {1L};
     static constexpr auto STALL_TIMEOUT {60L};
 
+    // Retrieve the certificates of the certificate authorities that we trust, so that we only download a file from a
+    // server which certificate is valid.
+    // Note #1: we don't rely on libcurl's default file since it is the one that was found on the machine on which
+    //          libcurl was built, i.e. it may not exist on the machine on which we are running (e.g. a file that only
+    //          exists on Red Hat-like systems) and there is none on Windows.
+    // Note #2: Windows has a certificate store rather than a file. It may be missing some certificates since Windows
+    //          only adds some of them the first time it needs them, so we use it in addition to our own certificates,
+    //          unless we were asked to use a specific file.
+    // Note #3: libcurl ignores our certificates if there are none, in which case it would use its default file, so we
+    //          make sure that it doesn't have one.
+
+#    ifdef BUILDING_ON_WINDOWS
+    static const Strings SYSTEM_FILE_NAMES;
+#    else
+    static const Strings SYSTEM_FILE_NAMES {
+        "/etc/ssl/certs/ca-certificates.crt", // Debian, Ubuntu, Arch Linux, Gentoo, etc.
+        "/etc/pki/tls/certs/ca-bundle.crt", // Red Hat, Fedora, etc.
+        "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", // Recent versions of Red Hat, Fedora, etc.
+        "/etc/ssl/ca-bundle.pem", // openSUSE.
+        "/etc/ssl/cert.pem", // macOS, Alpine Linux, etc.
+    };
+#    endif
+
+    auto certificates {trustedCaCertificates(SYSTEM_FILE_NAMES)};
+    curl_blob certificatesBlob {certificates.data(), certificates.size(), CURL_BLOB_NOCOPY};
+
     // Make sure that libcurl is initialised.
     // Note: libcurl must only be initialised once (and only be cleaned up once no thread uses it anymore), hence we
     //       initialise it the first time a file is downloaded (in a thread-safe way, this being a function-local static
@@ -1419,14 +1473,21 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     auto res {false};
     auto *curl {curl_easy_init()};
 
+    curl_easy_setopt(curl, CURLOPT_CAINFO, nullptr);
+    curl_easy_setopt(curl, CURLOPT_CAINFO_BLOB, &certificatesBlob);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, CONNECTION_TIMEOUT);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, MINIMUM_SPEED);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, STALL_TIMEOUT);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0);
     curl_easy_setopt(curl, CURLOPT_URL, encodeUrl(pUrl).c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, static_cast<void *>(&file));
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curlWriteFunction);
+
+#    ifdef BUILDING_ON_WINDOWS
+    if (certificates == caCertificates()) {
+        curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+    }
+#    endif
 
     if (curl_easy_perform(curl) == CURLE_OK) {
         static constexpr int64_t HTTP_OK {200};

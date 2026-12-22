@@ -19,6 +19,7 @@ limitations under the License.
 #include <clocale>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <limits>
 
 #ifdef NAN
@@ -726,4 +727,51 @@ TEST(UtilsTest, caCertificates)
     }
 
     EXPECT_GE(certificateCount, MINIMUM_CERTIFICATE_COUNT);
+}
+
+TEST(UtilsTest, trustedCaCertificates)
+{
+    static const std::string CERTIFICATES {"-----BEGIN CERTIFICATE-----\nTRUSTED\n-----END CERTIFICATE-----\n"};
+    static const std::string OTHER_CERTIFICATES {"-----BEGIN CERTIFICATE-----\nOTHER\n-----END CERTIFICATE-----\n"};
+
+    const auto directory {std::filesystem::temp_directory_path()};
+    const auto certificatesFileName {(directory / "libopencor_certificates.pem").string()};
+    const auto otherCertificatesFileName {(directory / "libopencor_other_certificates.pem").string()};
+    const auto noCertificatesFileName {(directory / "libopencor_no_certificates.pem").string()};
+    const auto nonExistingFileName {(directory / "libopencor_non_existing_certificates.pem").string()};
+
+    std::ofstream {certificatesFileName, std::ios::binary} << CERTIFICATES;
+    std::ofstream {otherCertificatesFileName, std::ios::binary} << OTHER_CERTIFICATES;
+    std::ofstream {noCertificatesFileName, std::ios::binary} << "No certificates.\n";
+
+    {
+        // The first system file with some certificates is used and, failing that, our own certificates are.
+        // Note: an empty SSL_CERT_FILE is the same as no SSL_CERT_FILE.
+
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", ""};
+
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({nonExistingFileName, noCertificatesFileName, certificatesFileName, otherCertificatesFileName}), CERTIFICATES);
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({nonExistingFileName, noCertificatesFileName}), libOpenCOR::caCertificates());
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({}), libOpenCOR::caCertificates());
+    }
+
+    {
+        // SSL_CERT_FILE takes precedence over everything else.
+
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", otherCertificatesFileName};
+
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({certificatesFileName}), OTHER_CERTIFICATES);
+    }
+
+    {
+        // SSL_CERT_FILE is used even if it is set to a file that doesn't exist.
+
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", nonExistingFileName};
+
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({certificatesFileName}), "");
+    }
+
+    std::filesystem::remove(certificatesFileName);
+    std::filesystem::remove(otherCertificatesFileName);
+    std::filesystem::remove(noCertificatesFileName);
 }

@@ -93,6 +93,12 @@ public:
      * Note #3: the scheme and host of a URL are case-insensitive (e.g. "HTTPS://SOME.domain.com/file.txt" and
      *          "https://some.domain.com/file.txt" are the same file) while its path is case-sensitive (e.g.
      *          "https://some.domain.com/FILE.txt" and "https://some.domain.com/file.txt" are two different files).
+     * Note #4: a file is only downloaded over HTTPS if the certificate of the server is valid, i.e. if it was issued by
+     *          a certificate authority that is trusted by the system or, if the system has no list of trusted
+     *          certificate authorities, by Mozilla. To trust other certificate authorities (e.g. that of a company),
+     *          set the @c SSL_CERT_FILE environment variable to the name of a PEM file that contains the certificates
+     *          of all the certificate authorities to trust. This doesn't apply to JavaScript, where a file is never
+     *          downloaded.
      *
      * @param pFileNameOrUrl The @c std::string file name or URL.
      * @param pRetrieveContents Whether the contents of the file should be retrieved.

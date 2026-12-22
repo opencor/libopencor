@@ -21,6 +21,7 @@ limitations under the License.
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <iterator>
 #include <libopencor>
 #include <regex>
@@ -62,7 +63,45 @@ std::string normaliseDescription(const std::string &pDescription)
     return res;
 }
 
+std::optional<std::string> environmentVariable(const std::string &pName)
+{
+#ifdef BUILDING_USING_MSVC
+#    pragma warning(suppress: 4996)
+#endif
+    const auto *res {std::getenv(pName.c_str())};
+
+    return (res != nullptr) ? std::optional<std::string> {res} : std::nullopt;
+}
+
+void setEnvironmentVariable(const std::string &pName, const std::optional<std::string> &pValue)
+{
+    // Set the given environment variable or unset it if there is no value.
+    // Note: on Windows, an environment variable cannot be empty, i.e. it is unset if its value is empty.
+
+#ifdef BUILDING_ON_WINDOWS
+    _putenv_s(pName.c_str(), pValue.value_or("").c_str());
+#else
+    if (pValue.has_value()) {
+        setenv(pName.c_str(), pValue->c_str(), 1);
+    } else {
+        unsetenv(pName.c_str());
+    }
+#endif
+}
+
 } // namespace
+
+ScopedEnvironmentVariable::ScopedEnvironmentVariable(const std::string &pName, const std::string &pValue)
+    : mName(pName)
+    , mOriginalValue(environmentVariable(pName))
+{
+    setEnvironmentVariable(mName, pValue);
+}
+
+ScopedEnvironmentVariable::~ScopedEnvironmentVariable()
+{
+    setEnvironmentVariable(mName, mOriginalValue);
+}
 
 void expectEqualIssues(const LoggerPtr &pLogger, const ExpectedIssues &pExpectedIssues)
 {

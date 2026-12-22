@@ -415,6 +415,31 @@ TEST(BasicFileTest, encodedRemoteFile)
     EXPECT_FALSE(file->contents().empty());
 }
 
+TEST(BasicFileTest, remoteFileWithUntrustedCertificate)
+{
+    // A file must not be downloaded if the certificate of the server is not trusted, which is the case of any
+    // certificate if we use a file that has no certificates.
+    // Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
+    //       remote file is never downloaded.
+
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {{
+        {libOpenCOR::Issue::Type::ERROR, "The file could not be downloaded."},
+    }};
+
+    for (const auto &fileName : {"unknown_file.txt", "non_existing_file.txt"}) {
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", libOpenCOR::resourcePath(fileName)};
+        auto file {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE)};
+
+        EXPECT_EQ(file->type(), libOpenCOR::File::Type::IRRETRIEVABLE_FILE);
+        EXPECT_EQ(file->fileName(), "");
+        EXPECT_EQ_ISSUES(file, EXPECTED_ISSUES);
+    }
+
+    auto file {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE)};
+
+    EXPECT_EQ(file->type(), libOpenCOR::File::Type::CELLML_FILE);
+}
+
 TEST(BasicFileTest, remoteFileWithDotSegments)
 {
     auto file {libOpenCOR::File::create("https://example.com/a/./b/../../c/model.cellml", false)};
