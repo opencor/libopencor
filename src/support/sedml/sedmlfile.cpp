@@ -62,7 +62,7 @@ namespace libOpenCOR {
 SedmlFile::Impl::Impl(const FilePtr &pFile, libsedml::SedDocument *pDocument)
     : mLocation(fileLocation(pFile->url().empty(), pFile->url().empty() ? pFile->fileName() : pFile->url()))
     , mDocument(pDocument)
-    , mContents(toString(pFile->contents()))
+    , mContents(expandedXmlEntities(toString(pFile->contents())))
 {
     // Have the model sources that are managed CellML files with unresolved references resolve their imports again.
     // Note: setting the contents of a SED-ML file (again) is how a caller asks for its references to be resolved after
@@ -893,7 +893,7 @@ SedmlFilePtr SedmlFile::create(const FilePtr &pFile)
 
     // Try to retrieve a SED-ML document.
 
-    auto *document {libsedml::readSedMLFromString(toString(pFile->contents()).c_str())};
+    auto *document {libsedml::readSedMLFromString(expandedXmlEntities(toString(pFile->contents())).c_str())};
 
     // A non-SED-ML file results in our SED-ML document having at least one error. That error may be the result of a
     // malformed XML file (e.g. an HTML file is an XML-like file but not actually an XML file or an OMEX file which is

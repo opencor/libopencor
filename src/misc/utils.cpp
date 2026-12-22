@@ -33,6 +33,9 @@ limitations under the License.
 #    include <xlocale.h>
 #endif
 
+#include "libxml/parser.h"
+#include "libxml/tree.h"
+
 #include <algorithm>
 #include <clocale>
 #include <cmath>
@@ -1581,6 +1584,45 @@ std::string toString(const UnsignedChars &pBytes)
 const xmlChar *toConstXmlCharPtr(const std::string &pString)
 {
     return reinterpret_cast<const xmlChar *>(pString.c_str());
+}
+
+std::string expandedXmlEntities(const std::string &pContents)
+{
+    // Return the given contents with their XML entities, if any, expanded.
+    // Note #1: neither libCellML nor libSEDML expands XML entities. libSEDML considers a file with a reference to an
+    //          XML entity to be invalid while libCellML crashes if an element contains such a reference, and this
+    //          whatever the type of the file since we use libCellML to determine whether a file is a CellML file.
+    // Note #2: we only return the root element, i.e. not the document type declaration, so that neither libCellML nor
+    //          libSEDML knows about any XML entity.
+    // Note #3: we never load an external XML entity since it could be used to access any file, so a reference to it is
+    //          ignored.
+    // Note #4: if the contents cannot be parsed (e.g. because of an XML entity that references itself or because
+    //          expanding the XML entities would require too much memory) then we return an empty string, which is not
+    //          valid XML, rather than the original contents, which could result in libCellML crashing.
+
+    static constexpr auto XML_ENTITY_DECLARATION {"<!ENTITY"};
+    static constexpr auto XML_OPTIONS {XML_PARSE_NOENT | XML_PARSE_NO_XXE | XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING}; // NOLINT(hicpp-signed-bitwise)
+
+    if (pContents.find(XML_ENTITY_DECLARATION) == std::string::npos) {
+        return pContents;
+    }
+
+    auto *doc {xmlReadMemory(pContents.c_str(), static_cast<int>(pContents.size()), nullptr, nullptr, XML_OPTIONS)};
+
+    if (doc == nullptr) {
+        return {};
+    }
+
+    auto *buffer {xmlBufferCreate()};
+
+    xmlNodeDump(buffer, doc, xmlDocGetRootElement(doc), 0, 0);
+
+    std::string res {reinterpret_cast<const char *>(xmlBufferContent(buffer))};
+
+    xmlBufferFree(buffer);
+    xmlFreeDoc(doc);
+
+    return res;
 }
 
 bool isSedmlId(const std::string &pString)

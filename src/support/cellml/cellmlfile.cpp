@@ -219,7 +219,7 @@ libcellml::ModelPtr retrieveImportedModel(ImportedFileContentsCache &pCache, boo
 
     auto parser {libcellml::Parser::create(pStrict)};
 
-    res = parser->parseModel(*contents->second);
+    res = parser->parseModel(expandedXmlEntities(*contents->second));
 
     if (hasXmlError(parser)) {
         res = nullptr;
@@ -510,7 +510,7 @@ CellmlFilePtr CellmlFile::create(const FilePtr &pFile)
     // Try to parse the file contents as a CellML file, be it a CellML 1.x or a CellML 2.0 file.
 
     auto parser {libcellml::Parser::create(false)};
-    auto model {parser->parseModel(toString(pFile->contents()))};
+    auto model {parser->parseModel(expandedXmlEntities(toString(pFile->contents())))};
 
     if (parser->errorCount() == 0) {
         return CellmlFilePtr {new CellmlFile {pFile, model, false}};

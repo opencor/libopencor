@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE sedML [
+    <!ENTITY simulation '<uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+            <algorithm kisaoID="KISAO:0000019"/>
+            <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+                <listOfAlgorithmParameters>
+                    <algorithmParameter kisaoID="KISAO:0000486" value="123"/>
+                </listOfAlgorithmParameters>
+            </nlaAlgorithm>
+        </uniformTimeCourse>'>
+]>
+<sedML level="1" version="4" xmlns="http://sed-ml.org/sed-ml/level1/version4">
+    <listOfModels>
+        <model id="model" language="urn:sedml:language:cellml" source="xml_entities.cellml"/>
+    </listOfModels>
+    <listOfSimulations>
+        &simulation;
+        <uniformTimeCourse id="simulation2" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+            <algorithm kisaoID="KISAO:0000019"/>
+            <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+                <listOfAlgorithmParameters>
+                    <algorithmParameter kisaoID="KISAO:0000486" value="456"/>
+                </listOfAlgorithmParameters>
+            </nlaAlgorithm>
+        </uniformTimeCourse>
+    </listOfSimulations>
+</sedML>
