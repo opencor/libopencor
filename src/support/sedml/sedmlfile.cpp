@@ -674,7 +674,10 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
             }
         }
     }
+}
 
+void SedmlFile::Impl::populateTasks(const SedDocumentPtr &pDocument)
+{
     // Populate the tasks.
     //---GRY--- FOR NOW, WE ONLY CREATE A TASK IF WE HAVE ONE MODEL AND ONE SIMULATION.
     // Note: the model may have been ignored (e.g. because its source has an unsupported scheme), in which case we don't
@@ -721,18 +724,12 @@ const libsedml::SedDocument *SedmlFile::Impl::document() const
 
 Strings SedmlFile::Impl::ids() const
 {
-    // Return the ids of the models and simulations that are valid SED-ML identifiers.
+    // Return the ids of all our elements that are valid SED-ML identifiers.
 
     Strings res;
 
-    for (unsigned int i {0}; i < mDocument->getNumModels(); ++i) {
-        if (const auto &id {mDocument->getModel(i)->getId()}; isSedmlId(id)) {
-            res.push_back(id);
-        }
-    }
-
-    for (unsigned int i {0}; i < mDocument->getNumSimulations(); ++i) {
-        if (const auto &id {mDocument->getSimulation(i)->getId()}; isSedmlId(id)) {
+    for (const auto *element : elements()) {
+        if (const auto &id {element->getId()}; isSedmlId(id)) {
             res.push_back(id);
         }
     }
@@ -944,6 +941,11 @@ const libsedml::SedDocument *SedmlFile::document() const
 void SedmlFile::populateDocument(const SedDocumentPtr &pDocument)
 {
     pimpl()->populateDocument(pDocument);
+}
+
+void SedmlFile::populateTasks(const SedDocumentPtr &pDocument)
+{
+    pimpl()->populateTasks(pDocument);
 }
 
 Strings SedmlFile::ids() const

@@ -2497,6 +2497,63 @@ TEST(SerialiseSedTest, roundTripWithTaskReferencingUnusableIds)
     }
 }
 
+TEST(SerialiseSedTest, roundTripWithTaskReferencingMissingIdsAndUnmodelledIds)
+{
+    // Check that a model or a simulation that has no id is not given the id of another element (e.g. a task, a data
+    // generator, or an output), so that its id is unique once a new task references it.
+
+    static const std::string TASK {R"(    <task id="model1" modelReference="model" simulationReference="simulation"/>
+)"};
+    static const std::string NEW_TASK {R"(    <task id="myTask" modelReference="model3" simulationReference="simulation2"/>
+)"};
+
+    auto sedml {replaceAll(roundTripSedml(4), R"(<model id="model")", "<model")};
+
+    sedml = replaceAll(sedml, R"(<uniformTimeCourse id="simulation")", "<uniformTimeCourse");
+    sedml = replaceAll(sedml, R"("task")", R"("model1")");
+    sedml = replaceAll(sedml, R"("dataGenerator")", R"("model2")");
+    sedml = replaceAll(sedml, R"("report")", R"("simulation1")");
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto task {libOpenCOR::SedTask::create(document, document->model(0), document->simulation(0))};
+
+    EXPECT_EQ(document->model(0)->id(), "model3");
+    EXPECT_EQ(document->simulation(0)->id(), "simulation2");
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    EXPECT_TRUE(document->addTask(task));
+    EXPECT_TRUE(task->setId("myTask"));
+
+    sedml = replaceAll(sedml, "<model language", R"(<model id="model3" language)");
+    sedml = replaceAll(sedml, "<uniformTimeCourse initialTime", R"(<uniformTimeCourse id="simulation2" initialTime)");
+    sedml = replaceAll(sedml, TASK, std::string(TASK).append(NEW_TASK));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithLinkedTaskIdThatWeWouldGive)
+{
+    // Check that our task has the id of the task to which it is linked, if that id is the one that we would give it.
+
+    auto sedml {replaceAll(roundTripSedml(4), R"("task")", R"("task1")")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->task(0)->id(), "task1");
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithTaskReferencingDuplicateIds)
 {
     // Check that a model or a simulation that has a duplicate id is given a unique one when a new task references an

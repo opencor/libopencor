@@ -49,6 +49,7 @@ public:
     const libsedml::SedDocument *document() const;
 
     void populateDocument(const SedDocumentPtr &pDocument);
+    void populateTasks(const SedDocumentPtr &pDocument);
 
     Strings ids() const;
     std::vector<const libsedml::SedBase *> elements() const;

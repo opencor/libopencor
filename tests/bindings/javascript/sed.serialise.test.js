@@ -2708,6 +2708,59 @@ test.describe('Sed serialise tests', () => {
     }
   });
 
+  test('Round trip with task referencing missing ids and unmodelled ids', () => {
+    // Check that a model or a simulation that has no id is not given the id of another element (e.g. a task, a data
+    // generator, or an output), so that its id is unique once a new task references it.
+
+    const TASK = '    <task id="model1" modelReference="model" simulationReference="simulation"/>\n';
+    const NEW_TASK = '    <task id="myTask" modelReference="model3" simulationReference="simulation2"/>\n';
+
+    let sedml = roundTripSedml(4).replaceAll('<model id="model"', '<model');
+
+    sedml = sedml.replaceAll('<uniformTimeCourse id="simulation"', '<uniformTimeCourse');
+    sedml = sedml.replaceAll('"task"', '"model1"');
+    sedml = sedml.replaceAll('"dataGenerator"', '"model2"');
+    sedml = sedml.replaceAll('"report"', '"simulation1"');
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const task = new loc.SedTask(document, document.model(0), document.simulation(0));
+
+    assert.strictEqual(document.model(0).id, 'model3');
+    assert.strictEqual(document.simulation(0).id, 'simulation2');
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    assert.strictEqual(document.addTask(task), true);
+    task.id = 'myTask';
+
+    sedml = sedml.replaceAll('<model language', '<model id="model3" language');
+    sedml = sedml.replaceAll('<uniformTimeCourse initialTime', '<uniformTimeCourse id="simulation2" initialTime');
+    sedml = sedml.replaceAll(TASK, TASK + NEW_TASK);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with linked task id that we would give', () => {
+    // Check that our task has the id of the task to which it is linked, if that id is the one that we would give it.
+
+    const sedml = roundTripSedml(4).replaceAll('"task"', '"task1"');
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.task(0).id, 'task1');
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with task referencing duplicate ids', () => {
     // Check that a model or a simulation that has a duplicate id is given a unique one when a new task references an
     // object that has that id, so that the task references the correct object, whatever the order of the objects.

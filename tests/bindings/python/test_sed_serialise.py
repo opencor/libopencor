@@ -2750,6 +2750,62 @@ def test_round_trip_with_task_referencing_unusable_ids():
         loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_task_referencing_missing_ids_and_unmodelled_ids():
+    # Check that a model or a simulation that has no id is not given the id of another element (e.g. a task, a data
+    # generator, or an output), so that its id is unique once a new task references it.
+
+    TASK = '    <task id="model1" modelReference="model" simulationReference="simulation"/>\n'
+    NEW_TASK = '    <task id="myTask" modelReference="model3" simulationReference="simulation2"/>\n'
+
+    sedml = round_trip_sedml(4).replace('<model id="model"', "<model")
+
+    sedml = sedml.replace('<uniformTimeCourse id="simulation"', "<uniformTimeCourse")
+    sedml = sedml.replace('"task"', '"model1"')
+    sedml = sedml.replace('"dataGenerator"', '"model2"')
+    sedml = sedml.replace('"report"', '"simulation1"')
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    task = loc.SedTask(document, document.model(0), document.simulation(0))
+
+    assert document.model(0).id == "model3"
+    assert document.simulation(0).id == "simulation2"
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    assert document.add_task(task)
+    task.id = "myTask"
+
+    sedml = sedml.replace("<model language", '<model id="model3" language')
+    sedml = sedml.replace(
+        "<uniformTimeCourse initialTime",
+        '<uniformTimeCourse id="simulation2" initialTime',
+    )
+    sedml = sedml.replace(TASK, TASK + NEW_TASK)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_linked_task_id_that_we_would_give():
+    # Check that our task has the id of the task to which it is linked, if that id is the one that we would give it.
+
+    sedml = round_trip_sedml(4).replace('"task"', '"task1"')
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.task(0).id == "task1"
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_task_referencing_duplicate_ids():
     # Check that a model or a simulation that has a duplicate id is given a unique one when a new task references an
     # object that has that id, so that the task references the correct object, whatever the order of the objects.
