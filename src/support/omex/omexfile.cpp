@@ -122,7 +122,9 @@ bool isNormalisedFileLocation(const std::string &pLocation)
     // Determine whether the given location is that of a file, rather than of a directory (e.g. "folder/"), and is
     // normalised, i.e. whether it has no "." segment, ".." segment, or empty segment (e.g. "folder/../file.txt"),
     // except for a leading "./" or "/", which libCOMBINE removes when naming a ZIP entry.
-    // Note: the location is a URI reference, so it must be percent-decoded (e.g. "folder/%2E%2E/file.txt").
+    // Note #1: the location is a URI reference, so it must be percent-decoded (e.g. "folder/%2E%2E/file.txt").
+    // Note #2: a location uses forward slashes while, on Windows, a file name uses backslashes, so we must convert the
+    //          latter to compare them. This also means that a location with a backslash is not normalised on Windows.
 
     auto location {decodeUrl(pLocation)};
 
@@ -132,7 +134,13 @@ bool isNormalisedFileLocation(const std::string &pLocation)
         location.erase(0, 1);
     }
 
-    return !location.ends_with('/') && (location == zipEntryFileName(location));
+    auto fileName {zipEntryFileName(location)};
+
+#ifdef BUILDING_ON_WINDOWS
+    fileName = forwardSlashPath(fileName);
+#endif
+
+    return !location.ends_with('/') && (location == fileName);
 }
 
 std::unique_ptr<zipper::Unzipper> createUnzipper(UnsignedChars &pContents)
