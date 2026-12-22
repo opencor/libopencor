@@ -688,33 +688,46 @@ FilePtr OmexFile::Impl::setFileContents(const std::string &pFileName, const Unsi
         return {};
     }
 
-    // Set the contents of the file, if it is one of our files.
+    // Set the contents of the file, after having added it to our files if it is not one of them.
     // Note: different locations may refer to the same file (e.g. "./my%20file.cellml" and "./my file.cellml"), so we
     //       look for the file using its file name rather than its location.
 
+    FilePtr res;
+
     for (const auto &file : mFiles) {
         if (file->fileName() == fileName) {
-            file->setContents(pContents);
+            res = file;
 
-            updateMasterFile();
-
-            return file;
+            break;
         }
     }
 
-    // Add a new file with the given location and contents.
+    if (res == nullptr) {
+        res = File::create(fileNameOrUrl);
 
-    auto file {File::create(fileNameOrUrl)};
+        mFiles.push_back(res);
+        mFileNames.push_back(pFileName);
+    }
 
-    file->pimpl()->setContents(pContents);
-    file->pimpl()->checkType(file, true);
+    res->setContents(pContents);
 
-    mFiles.push_back(file);
-    mFileNames.push_back(pFileName);
+    // Have our CellML files that (directly or indirectly) import the file resolve their imports again.
+    // Note #1: the imports of a CellML file are resolved when determining its type, using the contents of the files
+    //          that it imports, hence it would otherwise keep using the previous contents of the file.
+    // Note #2: the order in which we do this doesn't matter since a CellML file uses the contents of all the files that
+    //          it imports rather than their resolved version.
+
+    for (const auto &file : mFiles) {
+        auto *fileImpl {file->pimpl()};
+
+        if ((fileImpl->mCellmlFile != nullptr) && fileImpl->mCellmlFile->imports(res)) {
+            fileImpl->checkType(file, true);
+        }
+    }
 
     updateMasterFile();
 
-    return file;
+    return res;
 }
 
 OmexFile::OmexFile(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents)

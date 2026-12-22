@@ -150,6 +150,114 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.childFileCount, 3);
   });
 
+  test('Set child file contents of imported file', () => {
+    // Setting the contents of a child file that is imported, be it directly or indirectly, by some other child files
+    // results in those other child files using its new contents.
+
+    const VARIABLE_VALUES_FILE_NAME = 'components/default-variable-values.cellml';
+    const UNITS_FILE_NAME = 'components/units.cellml';
+    const INITIAL_VALUE = 'initial_value="0" name="V_initial"';
+    const NEW_INITIAL_VALUE = 'initial_value="10" name="V_initial"';
+    const V_INDEX = 0;
+    const V_INITIAL = 0.0;
+    const NEW_V_INITIAL = 10.0;
+
+    const file = new loc.File(utils.resourcePath('api/file/hh52_with_imports.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const cellmlFile = file.childFileFromFileName('hh52.cellml');
+    const variableValuesFile = file.childFileFromFileName(VARIABLE_VALUES_FILE_NAME);
+    const variableValuesContents = variableValuesFile.contents();
+    const unitsContents = file.childFileFromFileName(UNITS_FILE_NAME).contents();
+    let newVariableValues = new TextDecoder().decode(variableValuesContents);
+    const someContents = new TextEncoder().encode('Some contents.');
+    const document = new loc.SedDocument(file);
+    const instance = document.instantiate();
+
+    newVariableValues = newVariableValues.replace(INITIAL_VALUE, NEW_INITIAL_VALUE);
+
+    instance.run();
+
+    assert.strictEqual(instance.tasks[0].stateName(V_INDEX), '_model/V');
+    assert.strictEqual(instance.tasks[0].state(V_INDEX)[0], V_INITIAL);
+
+    // Change the contents of a file that is directly imported.
+
+    file.setChildFileContents(VARIABLE_VALUES_FILE_NAME, new TextEncoder().encode(newVariableValues));
+
+    const newInstance = document.instantiate();
+
+    newInstance.run();
+
+    assert.strictEqual(newInstance.hasIssues, false);
+    assert.strictEqual(newInstance.tasks[0].state(V_INDEX)[0], NEW_V_INITIAL);
+
+    // An instance that was created before the change is unaffected by it.
+
+    instance.run();
+
+    assert.strictEqual(instance.hasIssues, false);
+    assert.strictEqual(instance.tasks[0].state(V_INDEX)[0], V_INITIAL);
+
+    // Break and then fix a file that is directly imported.
+
+    file.setChildFileContents(VARIABLE_VALUES_FILE_NAME, someContents);
+
+    assert.strictEqual(cellmlFile.hasErrors, true);
+    assert.strictEqual(document.instantiate().hasErrors, true);
+
+    file.setChildFileContents(VARIABLE_VALUES_FILE_NAME, variableValuesContents);
+
+    assert.strictEqual(cellmlFile.hasErrors, false);
+    assert.strictEqual(document.instantiate().hasErrors, false);
+
+    // Break and then fix a file that is both directly and indirectly imported.
+
+    file.setChildFileContents(UNITS_FILE_NAME, someContents);
+
+    assert.strictEqual(cellmlFile.hasErrors, true);
+    assert.strictEqual(variableValuesFile.hasErrors, true);
+
+    file.setChildFileContents(UNITS_FILE_NAME, unitsContents);
+
+    assert.strictEqual(cellmlFile.hasErrors, false);
+    assert.strictEqual(variableValuesFile.hasErrors, false);
+  });
+
+  test('Set child file contents of missing imported file', () => {
+    // Adding a child file that is imported, be it directly or indirectly, by another child file, but that was missing,
+    // results in that other child file using it.
+
+    const contents = (fileName) =>
+      utils.fileContents(utils.resourcePath('support/cellml/model_with_nested_imports/' + fileName));
+    const file = new loc.File(utils.resourcePath('api/file/dataset_135.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const modelFile = file.setChildFileContents('model.cellml', contents('model.cellml'));
+    let unresolvedReferences = modelFile.unresolvedReferences;
+
+    assert.strictEqual(modelFile.hasErrors, true);
+
+    const componentFile = file.setChildFileContents(
+      'components/component.cellml',
+      contents('components/component.cellml')
+    );
+
+    assert.deepStrictEqual([...unresolvedReferences], [componentFile.path]);
+
+    unresolvedReferences = modelFile.unresolvedReferences;
+
+    assert.strictEqual(modelFile.hasErrors, true);
+
+    const unitsFile = file.setChildFileContents('units.cellml', contents('units.cellml'));
+
+    assert.deepStrictEqual([...unresolvedReferences], [unitsFile.path]);
+    assert.strictEqual(modelFile.hasIssues, false);
+    assert.deepStrictEqual([...modelFile.unresolvedReferences], []);
+  });
+
   test('OMEX contents', () => {
     // The contents of an OMEX file are rebuilt using the current contents of its child files and, if given, the
     // serialisation of a simulation experiment description that was created from it, which is written to its master

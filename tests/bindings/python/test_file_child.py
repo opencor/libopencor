@@ -129,6 +129,116 @@ def test_set_child_file_contents():
     assert file.child_file_count == 3
 
 
+def test_set_child_file_contents_of_imported_file():
+    # Setting the contents of a child file that is imported, be it directly or indirectly, by some other child files
+    # results in those other child files using its new contents.
+
+    VARIABLE_VALUES_FILE_NAME = "components/default-variable-values.cellml"
+    UNITS_FILE_NAME = "components/units.cellml"
+    INITIAL_VALUE = 'initial_value="0" name="V_initial"'
+    NEW_INITIAL_VALUE = 'initial_value="10" name="V_initial"'
+    V_INDEX = 0
+    V_INITIAL = 0.0
+    NEW_V_INITIAL = 10.0
+
+    file = loc.File(utils.resource_path("api/file/hh52_with_imports.omex"))
+    cellml_file = file.child_file("hh52.cellml")
+    variable_values_file = file.child_file(VARIABLE_VALUES_FILE_NAME)
+    variable_values_contents = variable_values_file.contents
+    units_contents = file.child_file(UNITS_FILE_NAME).contents
+    new_variable_values = utils.to_string(variable_values_contents)
+    some_contents = utils.text_to_list("Some contents.")
+    document = loc.SedDocument(file)
+    instance = document.instantiate()
+
+    new_variable_values = new_variable_values.replace(INITIAL_VALUE, NEW_INITIAL_VALUE)
+
+    instance.run()
+
+    assert instance.tasks[0].state_name(V_INDEX) == "_model/V"
+    assert instance.tasks[0].state(V_INDEX)[0] == V_INITIAL
+
+    # Change the contents of a file that is directly imported.
+
+    file.set_child_file_contents(
+        VARIABLE_VALUES_FILE_NAME, utils.text_to_list(new_variable_values)
+    )
+
+    new_instance = document.instantiate()
+
+    new_instance.run()
+
+    assert not new_instance.has_issues
+    assert new_instance.tasks[0].state(V_INDEX)[0] == NEW_V_INITIAL
+
+    # An instance that was created before the change is unaffected by it.
+
+    instance.run()
+
+    assert not instance.has_issues
+    assert instance.tasks[0].state(V_INDEX)[0] == V_INITIAL
+
+    # Break and then fix a file that is directly imported.
+
+    file.set_child_file_contents(VARIABLE_VALUES_FILE_NAME, some_contents)
+
+    assert cellml_file.has_errors
+    assert document.instantiate().has_errors
+
+    file.set_child_file_contents(VARIABLE_VALUES_FILE_NAME, variable_values_contents)
+
+    assert not cellml_file.has_errors
+    assert not document.instantiate().has_errors
+
+    # Break and then fix a file that is both directly and indirectly imported.
+
+    file.set_child_file_contents(UNITS_FILE_NAME, some_contents)
+
+    assert cellml_file.has_errors
+    assert variable_values_file.has_errors
+
+    file.set_child_file_contents(UNITS_FILE_NAME, units_contents)
+
+    assert not cellml_file.has_errors
+    assert not variable_values_file.has_errors
+
+
+def test_set_child_file_contents_of_missing_imported_file():
+    # Adding a child file that is imported, be it directly or indirectly, by another child file, but that was missing,
+    # results in that other child file using it.
+
+    def contents(file_name):
+        return utils.text_to_list(
+            utils.text_file_contents(
+                utils.resource_path(
+                    "support/cellml/model_with_nested_imports/" + file_name
+                )
+            )
+        )
+
+    file = loc.File(utils.resource_path("api/file/dataset_135.omex"))
+    model_file = file.set_child_file_contents("model.cellml", contents("model.cellml"))
+    unresolved_references = model_file.unresolved_references
+
+    assert model_file.has_errors
+
+    component_file = file.set_child_file_contents(
+        "components/component.cellml", contents("components/component.cellml")
+    )
+
+    assert unresolved_references == [component_file.path]
+
+    unresolved_references = model_file.unresolved_references
+
+    assert model_file.has_errors
+
+    units_file = file.set_child_file_contents("units.cellml", contents("units.cellml"))
+
+    assert unresolved_references == [units_file.path]
+    assert not model_file.has_issues
+    assert model_file.unresolved_references == []
+
+
 def test_omex_contents():
     # The contents of an OMEX file are rebuilt using the current contents of its child files and, if given, the
     # serialisation of a simulation experiment description that was created from it, which is written to its master file

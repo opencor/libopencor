@@ -121,6 +121,108 @@ TEST(ChildFileTest, setChildFileContents)
     EXPECT_EQ(file->childFileCount(), 3U);
 }
 
+TEST(ChildFileTest, setChildFileContentsOfImportedFile)
+{
+    // Setting the contents of a child file that is imported, be it directly or indirectly, by some other child files
+    // results in those other child files using its new contents.
+
+    static const std::string VARIABLE_VALUES_FILE_NAME {"components/default-variable-values.cellml"};
+    static const std::string UNITS_FILE_NAME {"components/units.cellml"};
+    static const std::string INITIAL_VALUE {R"(initial_value="0" name="V_initial")"};
+    static const std::string NEW_INITIAL_VALUE {R"(initial_value="10" name="V_initial")"};
+    static const auto V_INDEX {0};
+    static const auto V_INITIAL {0.0};
+    static const auto NEW_V_INITIAL {10.0};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/hh52_with_imports.omex"))};
+    auto cellmlFile {file->childFile("hh52.cellml")};
+    auto variableValuesFile {file->childFile(VARIABLE_VALUES_FILE_NAME)};
+    auto variableValuesContents {variableValuesFile->contents()};
+    auto unitsContents {file->childFile(UNITS_FILE_NAME)->contents()};
+    auto newVariableValues {libOpenCOR::toString(variableValuesContents)};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto instance {document->instantiate()};
+
+    newVariableValues.replace(newVariableValues.find(INITIAL_VALUE), INITIAL_VALUE.size(), NEW_INITIAL_VALUE);
+
+    instance->run();
+
+    EXPECT_EQ(instance->tasks()[0]->stateName(V_INDEX), "_model/V");
+    EXPECT_EQ(instance->tasks()[0]->state(V_INDEX)[0], V_INITIAL);
+
+    // Change the contents of a file that is directly imported.
+
+    file->setChildFileContents(VARIABLE_VALUES_FILE_NAME, libOpenCOR::charArrayToUnsignedChars(newVariableValues.c_str()));
+
+    auto newInstance {document->instantiate()};
+
+    newInstance->run();
+
+    EXPECT_FALSE(newInstance->hasIssues());
+    EXPECT_EQ(newInstance->tasks()[0]->state(V_INDEX)[0], NEW_V_INITIAL);
+
+    // An instance that was created before the change is unaffected by it.
+
+    instance->run();
+
+    EXPECT_FALSE(instance->hasIssues());
+    EXPECT_EQ(instance->tasks()[0]->state(V_INDEX)[0], V_INITIAL);
+
+    // Break and then fix a file that is directly imported.
+
+    file->setChildFileContents(VARIABLE_VALUES_FILE_NAME, someContents);
+
+    EXPECT_TRUE(cellmlFile->hasErrors());
+    EXPECT_TRUE(document->instantiate()->hasErrors());
+
+    file->setChildFileContents(VARIABLE_VALUES_FILE_NAME, variableValuesContents);
+
+    EXPECT_FALSE(cellmlFile->hasErrors());
+    EXPECT_FALSE(document->instantiate()->hasErrors());
+
+    // Break and then fix a file that is both directly and indirectly imported.
+
+    file->setChildFileContents(UNITS_FILE_NAME, someContents);
+
+    EXPECT_TRUE(cellmlFile->hasErrors());
+    EXPECT_TRUE(variableValuesFile->hasErrors());
+
+    file->setChildFileContents(UNITS_FILE_NAME, unitsContents);
+
+    EXPECT_FALSE(cellmlFile->hasErrors());
+    EXPECT_FALSE(variableValuesFile->hasErrors());
+}
+
+TEST(ChildFileTest, setChildFileContentsOfMissingImportedFile)
+{
+    // Adding a child file that is imported, be it directly or indirectly, by another child file, but that was missing,
+    // results in that other child file using it.
+
+    auto contents {[](const std::string &pFileName) {
+        return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
+    }};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/dataset_135.omex"))};
+    auto modelFile {file->setChildFileContents("model.cellml", contents("model.cellml"))};
+    auto unresolvedReferences {modelFile->unresolvedReferences()};
+
+    EXPECT_TRUE(modelFile->hasErrors());
+
+    auto componentFile {file->setChildFileContents("components/component.cellml", contents("components/component.cellml"))};
+
+    EXPECT_EQ(unresolvedReferences, libOpenCOR::Strings({componentFile->path()}));
+
+    unresolvedReferences = modelFile->unresolvedReferences();
+
+    EXPECT_TRUE(modelFile->hasErrors());
+
+    auto unitsFile {file->setChildFileContents("units.cellml", contents("units.cellml"))};
+
+    EXPECT_EQ(unresolvedReferences, libOpenCOR::Strings({unitsFile->path()}));
+    EXPECT_FALSE(modelFile->hasIssues());
+    EXPECT_TRUE(modelFile->unresolvedReferences().empty());
+}
+
 TEST(ChildFileTest, omexContents)
 {
     // The contents of an OMEX file are rebuilt using the current contents of its child files and, if given, the

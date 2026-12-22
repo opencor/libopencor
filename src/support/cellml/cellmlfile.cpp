@@ -238,7 +238,7 @@ libcellml::ModelPtr retrieveImportedModel(ImportedFileContentsCache &pCache, boo
 
 void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libcellml::ModelPtr &pModel,
                              const FileLocation &pLocation, const std::string &pFileNameOrUrl, Strings &pErrors,
-                             Strings &pUnresolvedReferences)
+                             Strings &pImportedFileNamesOrUrls, Strings &pUnresolvedReferences)
 {
     // Populate the library of the given importer with the models that are (directly or indirectly) imported by the
     // given model.
@@ -257,7 +257,9 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
     //          library of the importer, and libCellML will report the issue when trying to resolve the imports. On the
     //          other hand, if an imported model has some other errors then we add it to the library, and report its
     //          errors, if any, through the given errors.
-    // Note #5: the imported files that we cannot retrieve are reported through the given unresolved references (in
+    // Note #5: all the imported files are reported through the given imported file names or URLs, whether we can
+    //          retrieve them or not, so that the caller can tell whether the given model depends on a given file.
+    // Note #6: the imported files that we cannot retrieve are reported through the given unresolved references (in
     //          alphabetical order), so that the caller can supply them (e.g. from JavaScript) and try again.
 
     std::stack<ImportingModel> importingModels;
@@ -322,6 +324,8 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
     }
 
     for (const auto &[fileNameOrUrl, contents] : importedFileContentsCache) {
+        pImportedFileNamesOrUrls.push_back(fileNameOrUrl);
+
         if (!contents.has_value()) {
             pUnresolvedReferences.push_back(fileNameOrUrl);
         }
@@ -365,7 +369,7 @@ void CellmlFile::Impl::resolveImports(const FilePtr &pFile, bool pStrict)
 
     Strings errors;
 
-    populateImporterLibrary(importer, mModel, location, fileNameOrUrl, errors, mUnresolvedReferences);
+    populateImporterLibrary(importer, mModel, location, fileNameOrUrl, errors, mImportedFileNamesOrUrls, mUnresolvedReferences);
 
     for (const auto &error : errors) {
         addError("Importer: " + error);
@@ -416,6 +420,13 @@ void CellmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument) const
     // Add a task.
 
     pDocument->addTask(SedTask::create(pDocument, model, simulation));
+}
+
+bool CellmlFile::Impl::imports(const FilePtr &pFile) const
+{
+    // Return whether the given file is (directly or indirectly) imported by our model.
+
+    return std::ranges::find(mImportedFileNamesOrUrls, pFile->path()) != mImportedFileNamesOrUrls.end();
 }
 
 const Strings &CellmlFile::Impl::unresolvedReferences() const
@@ -522,6 +533,11 @@ CellmlFilePtr CellmlFile::create(const FilePtr &pFile)
 void CellmlFile::populateDocument(const SedDocumentPtr &pDocument)
 {
     pimpl()->populateDocument(pDocument);
+}
+
+bool CellmlFile::imports(const FilePtr &pFile) const
+{
+    return pimpl()->imports(pFile);
 }
 
 const Strings &CellmlFile::unresolvedReferences() const

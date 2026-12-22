@@ -103,6 +103,7 @@ void File::Impl::checkType(const FilePtr &pOwner, bool pResetType)
         removeAllIssues();
 
         mType = Type::UNKNOWN_FILE;
+        mTypeChecked = false;
 
         mCellmlFile = nullptr;
         mSedmlFile = nullptr;

@@ -279,7 +279,10 @@ public:
      * Set the contents of the child file with the given file name or, if there is no such child file, add a child file
      * with the given file name and contents. The file name is a location within the OMEX file (e.g. "simulation.json"
      * or "./my%20file.txt"), which cannot refer to a file outside of the OMEX file (e.g. "../file.txt"), to the OMEX
-     * file itself (e.g. "."), or to its manifest. This method is only relevant for OMEX files.
+     * file itself (e.g. "."), or to its manifest. The CellML child files that import the child file, be it directly or
+     * through another file, get their imports resolved again, so that they use its new contents, which is not the case
+     * when setting the contents of the child file itself (see @ref setContents()). This method is only relevant for
+     * OMEX files.
      *
      * @sa omexContents()
      *
