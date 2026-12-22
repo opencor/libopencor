@@ -52,8 +52,10 @@ limitations under the License.
 #include "sedml/SedUniformTimeCourse.h"
 
 #include <algorithm>
-#include <deque>
+#include <array>
 #include <ranges>
+#include <string_view>
+#include <vector>
 
 namespace libOpenCOR {
 
@@ -88,140 +90,146 @@ SedmlFile::Impl::~Impl()
     delete mDocument;
 }
 
-NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *pSedSimulation, bool pHasNlaSolver) const
+namespace {
+
+std::vector<xmlNodePtr> nlaAlgorithmNodes(xmlNodePtr pRootNode, unsigned int pSimulationIndex)
 {
-    SolverNlaPtr nlaSolver {nullptr};
-    std::vector<std::string> warnings;
-    auto *doc {xmlReadMemory(mContents.c_str(), static_cast<int>(mContents.size()), nullptr, nullptr, XML_PARSE_NONET)};
-    auto *rootNode {xmlDocGetRootElement(doc)};
-    auto hasLocalNlaAlgorithm {false};
-    const auto &sedSimulationId {pSedSimulation->getId()};
-    std::deque<xmlNodePtr> nodes {rootNode};
+    // Return the nlaAlgorithm elements, if any, of the simulation at the given index.
+    // Note #1: we cannot rely on the id of a simulation to locate it since that id may be missing or not be unique.
+    // Note #2: libSEDML creates a simulation from any of the elements below, whatever their namespace, and ignores any
+    //          other element, so we must do the same for our index to match that of libSEDML.
 
-    while (!nodes.empty()) {
-        auto *node {nodes.front()};
+    static const std::array<std::string_view, 6> SIMULATION_NAMES {"analysis", "nonUniformTimeCourse", "oneStep", "specificTimeCourse", "steadyState", "uniformTimeCourse"};
 
-        nodes.pop_front();
+    std::vector<xmlNodePtr> res;
+    unsigned int simulationIndex {0};
 
-        auto *id {xmlGetProp(node, toConstXmlCharPtr("id"))};
+    for (auto *listNode {pRootNode->children}; listNode != nullptr; listNode = listNode->next) {
+        if (xmlStrEqual(listNode->name, toConstXmlCharPtr("listOfSimulations")) == 0) {
+            continue;
+        }
 
-        if (((xmlStrEqual(node->name, toConstXmlCharPtr("analysis")) != 0)
-             || (xmlStrEqual(node->name, toConstXmlCharPtr("oneStep")) != 0)
-             || (xmlStrEqual(node->name, toConstXmlCharPtr("steadyState")) != 0)
-             || (xmlStrEqual(node->name, toConstXmlCharPtr("uniformTimeCourse")) != 0))
-            && (id != nullptr) && (std::string(reinterpret_cast<const char *>(id)) == sedSimulationId)) {
+        for (auto *node {listNode->children}; node != nullptr; node = node->next) {
+            if ((node->type != XML_ELEMENT_NODE)
+                || (std::ranges::find(SIMULATION_NAMES, std::string_view {reinterpret_cast<const char *>(node->name)}) == SIMULATION_NAMES.end())
+                || (simulationIndex++ != pSimulationIndex)) {
+                continue;
+            }
+
             for (auto *child {node->children}; child != nullptr; child = child->next) {
                 if ((child->type == XML_ELEMENT_NODE)
                     && (xmlStrEqual(child->name, toConstXmlCharPtr("nlaAlgorithm")) != 0)
                     && (xmlStrEqual(child->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
-                    if (pHasNlaSolver) {
-                        std::string warning;
-
-                        warning.reserve(sedSimulationId.size() + 108); // NOLINT
-
-                        warning += "The NLA solver is already set for the simulation '";
-                        warning += sedSimulationId;
-                        warning += "'. The one specified in the nlaAlgorithm element will be ignored.";
-
-                        warnings.push_back(warning);
-
-                        break;
-                    }
-
-                    if (hasLocalNlaAlgorithm) {
-                        std::string warning;
-
-                        warning.reserve(sedSimulationId.size() + 84); // NOLINT
-
-                        warning += "Multiple nlaAlgorithm elements have been found for the simulation '";
-                        warning += sedSimulationId;
-                        warning += "'. The first one will be used.";
-
-                        warnings.push_back(warning);
-
-                        break;
-                    }
-
-                    hasLocalNlaAlgorithm = true;
-
-                    auto *kisaoId {xmlGetProp(child, toConstXmlCharPtr("kisaoID"))};
-                    const std::string kisaoIdValue {(kisaoId != nullptr) ? reinterpret_cast<const char *>(kisaoId) : ""};
-
-                    if (kisaoId != nullptr) {
-                        xmlFree(kisaoId);
-                    }
-
-                    if (kisaoIdValue != "KISAO:0000282") {
-                        std::string warning;
-
-                        warning.reserve(kisaoIdValue.size() + sedSimulationId.size() + 63); // NOLINT
-
-                        warning += "The NLA solver '";
-                        warning += kisaoIdValue;
-                        warning += "' in simulation '";
-                        warning += sedSimulationId;
-                        warning += "' is not recognised. The KINSOL solver will be used instead.";
-
-                        warnings.push_back(warning);
-                    }
-
-                    auto *algorithm {new libsedml::SedAlgorithm()};
-
-                    for (auto *nlaAlgorithmChild {child->children}; nlaAlgorithmChild != nullptr; nlaAlgorithmChild = nlaAlgorithmChild->next) {
-                        if ((nlaAlgorithmChild->type == XML_ELEMENT_NODE)
-                            && (xmlStrEqual(nlaAlgorithmChild->name, toConstXmlCharPtr("listOfAlgorithmParameters")) != 0)
-                            && (xmlStrEqual(nlaAlgorithmChild->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
-                            for (auto *algorithmParameterNode {nlaAlgorithmChild->children}; algorithmParameterNode != nullptr;
-                                 algorithmParameterNode = algorithmParameterNode->next) {
-                                if ((algorithmParameterNode->type == XML_ELEMENT_NODE)
-                                    && (xmlStrEqual(algorithmParameterNode->name, toConstXmlCharPtr("algorithmParameter")) != 0)
-                                    && (xmlStrEqual(algorithmParameterNode->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
-                                    auto *algorithmParameterKisaoId {xmlGetProp(algorithmParameterNode, toConstXmlCharPtr("kisaoID"))};
-                                    auto *algorithmParameterValue {xmlGetProp(algorithmParameterNode, toConstXmlCharPtr("value"))};
-
-                                    if ((algorithmParameterKisaoId != nullptr) && (algorithmParameterValue != nullptr)) {
-                                        auto *algorithmParameter {algorithm->createAlgorithmParameter()};
-
-                                        algorithmParameter->setKisaoID(reinterpret_cast<const char *>(algorithmParameterKisaoId));
-                                        algorithmParameter->setValue(reinterpret_cast<const char *>(algorithmParameterValue));
-                                    }
-
-                                    if (algorithmParameterKisaoId != nullptr) {
-                                        xmlFree(algorithmParameterKisaoId);
-                                    }
-
-                                    if (algorithmParameterValue != nullptr) {
-                                        xmlFree(algorithmParameterValue);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    nlaSolver = SolverKinsol::create();
-
-                    nlaSolver->pimpl()->populate(algorithm);
-
-                    delete algorithm;
+                    res.push_back(child);
                 }
             }
+        }
+    }
 
-            xmlFree(id);
+    return res;
+}
 
-            nodes.clear();
+} // namespace
 
-            continue;
+NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *pSedSimulation, unsigned int pIndex,
+                                         bool pHasNlaSolver) const
+{
+    SolverNlaPtr nlaSolver {nullptr};
+    std::vector<std::string> warnings;
+    auto *doc {xmlReadMemory(mContents.c_str(), static_cast<int>(mContents.size()), nullptr, nullptr, XML_PARSE_NONET)};
+    auto hasLocalNlaAlgorithm {false};
+    const auto &sedSimulationId {pSedSimulation->getId()};
+
+    for (auto *child : nlaAlgorithmNodes(xmlDocGetRootElement(doc), pIndex)) {
+        if (pHasNlaSolver) {
+            std::string warning;
+
+            warning.reserve(sedSimulationId.size() + 108); // NOLINT
+
+            warning += "The NLA solver is already set for the simulation '";
+            warning += sedSimulationId;
+            warning += "'. The one specified in the nlaAlgorithm element will be ignored.";
+
+            warnings.push_back(warning);
+
+            break;
         }
 
-        if (id != nullptr) {
-            xmlFree(id);
+        if (hasLocalNlaAlgorithm) {
+            std::string warning;
+
+            warning.reserve(sedSimulationId.size() + 84); // NOLINT
+
+            warning += "Multiple nlaAlgorithm elements have been found for the simulation '";
+            warning += sedSimulationId;
+            warning += "'. The first one will be used.";
+
+            warnings.push_back(warning);
+
+            break;
         }
 
-        for (auto *child {node->children}; child != nullptr; child = child->next) {
-            if (child->type == XML_ELEMENT_NODE) {
-                nodes.push_back(child);
+        hasLocalNlaAlgorithm = true;
+
+        auto *kisaoId {xmlGetProp(child, toConstXmlCharPtr("kisaoID"))};
+        const std::string kisaoIdValue {(kisaoId != nullptr) ? reinterpret_cast<const char *>(kisaoId) : ""};
+
+        if (kisaoId != nullptr) {
+            xmlFree(kisaoId);
+        }
+
+        if (kisaoIdValue != "KISAO:0000282") {
+            std::string warning;
+
+            warning.reserve(kisaoIdValue.size() + sedSimulationId.size() + 63); // NOLINT
+
+            warning += "The NLA solver '";
+            warning += kisaoIdValue;
+            warning += "' in simulation '";
+            warning += sedSimulationId;
+            warning += "' is not recognised. The KINSOL solver will be used instead.";
+
+            warnings.push_back(warning);
+        }
+
+        auto *algorithm {new libsedml::SedAlgorithm()};
+
+        for (auto *nlaAlgorithmChild {child->children}; nlaAlgorithmChild != nullptr; nlaAlgorithmChild = nlaAlgorithmChild->next) {
+            if ((nlaAlgorithmChild->type == XML_ELEMENT_NODE)
+                && (xmlStrEqual(nlaAlgorithmChild->name, toConstXmlCharPtr("listOfAlgorithmParameters")) != 0)
+                && (xmlStrEqual(nlaAlgorithmChild->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
+                for (auto *algorithmParameterNode {nlaAlgorithmChild->children}; algorithmParameterNode != nullptr;
+                     algorithmParameterNode = algorithmParameterNode->next) {
+                    if ((algorithmParameterNode->type == XML_ELEMENT_NODE)
+                        && (xmlStrEqual(algorithmParameterNode->name, toConstXmlCharPtr("algorithmParameter")) != 0)
+                        && (xmlStrEqual(algorithmParameterNode->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
+                        auto *algorithmParameterKisaoId {xmlGetProp(algorithmParameterNode, toConstXmlCharPtr("kisaoID"))};
+                        auto *algorithmParameterValue {xmlGetProp(algorithmParameterNode, toConstXmlCharPtr("value"))};
+
+                        if ((algorithmParameterKisaoId != nullptr) && (algorithmParameterValue != nullptr)) {
+                            auto *algorithmParameter {algorithm->createAlgorithmParameter()};
+
+                            algorithmParameter->setKisaoID(reinterpret_cast<const char *>(algorithmParameterKisaoId));
+                            algorithmParameter->setValue(reinterpret_cast<const char *>(algorithmParameterValue));
+                        }
+
+                        if (algorithmParameterKisaoId != nullptr) {
+                            xmlFree(algorithmParameterKisaoId);
+                        }
+
+                        if (algorithmParameterValue != nullptr) {
+                            xmlFree(algorithmParameterValue);
+                        }
+                    }
+                }
             }
         }
+
+        nlaSolver = SolverKinsol::create();
+
+        nlaSolver->pimpl()->populate(algorithm);
+
+        delete algorithm;
     }
 
     xmlFreeDoc(doc);
@@ -646,7 +654,7 @@ void SedmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument)
                 }
             }};
 
-            auto nlaSolverInfo {Impl::nlaSolver(sedSimulation, simulation->nlaSolver() != nullptr)};
+            auto nlaSolverInfo {Impl::nlaSolver(sedSimulation, i, simulation->nlaSolver() != nullptr)};
 
             applyNlaSolverInfo(nlaSolverInfo);
 

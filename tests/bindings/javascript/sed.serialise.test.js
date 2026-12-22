@@ -1516,8 +1516,8 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('Round trip with NLA algorithm and unusable id', () => {
-    // Check that an NLA solver is serialised with the correct simulation, even if the id of that simulation is missing, not
-    // unique, or contains characters that need escaping.
+    // Check that an NLA solver is serialised with, and loaded for, the correct simulation, even if the id of that
+    // simulation is missing, not unique, or contains characters that need escaping.
 
     const SIMULATION_START = '    <uniformTimeCourse id="simulation"';
     const SIMULATION_END = ` initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
@@ -1544,8 +1544,8 @@ test.describe('Sed serialise tests', () => {
 
       file.setContents(new TextEncoder().encode(sedml));
 
-      const document = new loc.SedDocument(file);
-      const kinsol = new loc.SolverKinsol();
+      let document = new loc.SedDocument(file);
+      let kinsol = new loc.SolverKinsol();
 
       kinsol.maximumNumberOfIterations = MAXIMUM_NUMBER_OF_ITERATIONS;
 
@@ -1554,8 +1554,51 @@ test.describe('Sed serialise tests', () => {
 
       assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), expectedSedml);
 
+      file.setContents(new TextEncoder().encode(expectedSedml));
+
+      document = new loc.SedDocument(file);
+
+      assert.strictEqual(document.simulation(0).nlaSolver, null);
+
+      for (let i = 1; i <= 2; ++i) {
+        kinsol = document.simulation(i).nlaSolver;
+
+        assert.notStrictEqual(kinsol, null);
+        assert.strictEqual(kinsol.maximumNumberOfIterations, MAXIMUM_NUMBER_OF_ITERATIONS);
+      }
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), expectedSedml);
+
       loc.FileManager.instance().unmanage(file);
     }
+  });
+
+  test('NLA algorithm and ignored element', () => {
+    // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that
+    // is not a simulation and which is therefore ignored.
+
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const LIST_OF_SIMULATIONS = '  <listOfSimulations>\n';
+    const MAXIMUM_NUMBER_OF_ITERATIONS = 123;
+
+    let sedml = roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS));
+
+    sedml = sedml.replace(LIST_OF_SIMULATIONS, LIST_OF_SIMULATIONS + '    <unknown/>\n');
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.simulationCount, 1);
+
+    const kinsol = document.simulation(0).nlaSolver;
+
+    assert.notStrictEqual(kinsol, null);
+    assert.strictEqual(kinsol.maximumNumberOfIterations, MAXIMUM_NUMBER_OF_ITERATIONS);
+
+    loc.FileManager.instance().unmanage(file);
   });
 
   test('Round trip with legacy NLA solver', () => {

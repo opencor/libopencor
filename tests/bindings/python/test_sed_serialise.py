@@ -1537,8 +1537,8 @@ def test_round_trip_with_nla_algorithm():
 
 
 def test_round_trip_with_nla_algorithm_and_unusable_id():
-    # Check that an NLA solver is serialised with the correct simulation, even if the id of that simulation is missing, not
-    # unique, or contains characters that need escaping.
+    # Check that an NLA solver is serialised with, and loaded for, the correct simulation, even if the id of that
+    # simulation is missing, not unique, or contains characters that need escaping.
 
     SIMULATION_START = '    <uniformTimeCourse id="simulation"'
     SIMULATION_END = """ initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
@@ -1577,7 +1577,51 @@ def test_round_trip_with_nla_algorithm_and_unusable_id():
 
         assert document.serialise(utils.RESOURCE_LOCATION) == expected_sedml
 
+        file.contents = utils.text_to_list(expected_sedml)
+
+        document = loc.SedDocument(file)
+
+        assert document.simulation(0).nla_solver is None
+
+        for i in range(1, 3):
+            kinsol = document.simulation(i).nla_solver
+
+            assert kinsol is not None
+            assert kinsol.maximum_number_of_iterations == MAXIMUM_NUMBER_OF_ITERATIONS
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == expected_sedml
+
         loc.FileManager.instance().unmanage(file)
+
+
+def test_nla_algorithm_and_ignored_element():
+    # Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that
+    # is not a simulation and which is therefore ignored.
+
+    ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
+    LIST_OF_SIMULATIONS = "  <listOfSimulations>\n"
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+
+    sedml = round_trip_sedml_with_algorithm(
+        ALGORITHM + nla_algorithm(MAXIMUM_NUMBER_OF_ITERATIONS)
+    )
+
+    sedml = sedml.replace(LIST_OF_SIMULATIONS, LIST_OF_SIMULATIONS + "    <unknown/>\n")
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.simulation_count == 1
+
+    kinsol = document.simulation(0).nla_solver
+
+    assert kinsol is not None
+    assert kinsol.maximum_number_of_iterations == MAXIMUM_NUMBER_OF_ITERATIONS
+
+    loc.FileManager.instance().unmanage(file)
 
 
 def test_round_trip_with_legacy_nla_solver():

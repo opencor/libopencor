@@ -1330,8 +1330,8 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithm)
 
 TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndUnusableId)
 {
-    // Check that an NLA solver is serialised with the correct simulation, even if the id of that simulation is missing, not
-    // unique, or contains characters that need escaping.
+    // Check that an NLA solver is serialised with, and loaded for, the correct simulation, even if the id of that
+    // simulation is missing, not unique, or contains characters that need escaping.
 
     static const std::string SIMULATION_START {R"(    <uniformTimeCourse id="simulation")"};
     static const std::string SIMULATION_END {R"( initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
@@ -1365,8 +1365,53 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndUnusableId)
 
         EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), expectedSedml);
 
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(expectedSedml.c_str()));
+
+        document = libOpenCOR::SedDocument::create(file);
+
+        EXPECT_EQ(document->simulation(0)->nlaSolver(), nullptr);
+
+        for (size_t i {1}; i <= 2; ++i) {
+            kinsol = std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(i)->nlaSolver());
+
+            ASSERT_NE(kinsol, nullptr);
+            EXPECT_EQ(kinsol->maximumNumberOfIterations(), MAXIMUM_NUMBER_OF_ITERATIONS);
+        }
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), expectedSedml);
+
         libOpenCOR::FileManager::instance().unmanage(file);
     }
+}
+
+TEST(SerialiseSedTest, nlaAlgorithmAndIgnoredElement)
+{
+    // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that
+    // is not a simulation and which is therefore ignored.
+
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const std::string LIST_OF_SIMULATIONS {"  <listOfSimulations>\n"};
+    static const auto MAXIMUM_NUMBER_OF_ITERATIONS {123};
+
+    auto sedml {roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS))};
+
+    sedml.replace(sedml.find(LIST_OF_SIMULATIONS), LIST_OF_SIMULATIONS.size(), LIST_OF_SIMULATIONS + "    <unknown/>\n");
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    ASSERT_EQ(document->simulationCount(), 1U);
+
+    auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(0)->nlaSolver())};
+
+    ASSERT_NE(kinsol, nullptr);
+    EXPECT_EQ(kinsol->maximumNumberOfIterations(), MAXIMUM_NUMBER_OF_ITERATIONS);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
 }
 
 TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
