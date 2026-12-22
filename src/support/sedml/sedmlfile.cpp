@@ -92,6 +92,17 @@ SedmlFile::Impl::~Impl()
 
 namespace {
 
+bool isLibopencorElement(xmlNodePtr pNode, const char *pName)
+{
+    // Determine whether the given node is a libOpenCOR element with the given name.
+    // Note: an element may have no namespace (e.g. because of xmlns="").
+
+    return (pNode->type == XML_ELEMENT_NODE)
+           && (xmlStrEqual(pNode->name, toConstXmlCharPtr(pName)) != 0)
+           && (pNode->ns != nullptr)
+           && (xmlStrEqual(pNode->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0);
+}
+
 std::vector<xmlNodePtr> nlaAlgorithmNodes(xmlNodePtr pRootNode, unsigned int pSimulationIndex)
 {
     // Return the nlaAlgorithm elements, if any, of the simulation at the given index.
@@ -117,9 +128,7 @@ std::vector<xmlNodePtr> nlaAlgorithmNodes(xmlNodePtr pRootNode, unsigned int pSi
             }
 
             for (auto *child {node->children}; child != nullptr; child = child->next) {
-                if ((child->type == XML_ELEMENT_NODE)
-                    && (xmlStrEqual(child->name, toConstXmlCharPtr("nlaAlgorithm")) != 0)
-                    && (xmlStrEqual(child->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
+                if (isLibopencorElement(child, "nlaAlgorithm")) {
                     res.push_back(child);
                 }
             }
@@ -195,14 +204,10 @@ NlaSolverInfo SedmlFile::Impl::nlaSolver(const libsedml::SedSimulation *pSedSimu
         auto *algorithm {new libsedml::SedAlgorithm()};
 
         for (auto *nlaAlgorithmChild {child->children}; nlaAlgorithmChild != nullptr; nlaAlgorithmChild = nlaAlgorithmChild->next) {
-            if ((nlaAlgorithmChild->type == XML_ELEMENT_NODE)
-                && (xmlStrEqual(nlaAlgorithmChild->name, toConstXmlCharPtr("listOfAlgorithmParameters")) != 0)
-                && (xmlStrEqual(nlaAlgorithmChild->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
+            if (isLibopencorElement(nlaAlgorithmChild, "listOfAlgorithmParameters")) {
                 for (auto *algorithmParameterNode {nlaAlgorithmChild->children}; algorithmParameterNode != nullptr;
                      algorithmParameterNode = algorithmParameterNode->next) {
-                    if ((algorithmParameterNode->type == XML_ELEMENT_NODE)
-                        && (xmlStrEqual(algorithmParameterNode->name, toConstXmlCharPtr("algorithmParameter")) != 0)
-                        && (xmlStrEqual(algorithmParameterNode->ns->href, toConstXmlCharPtr(LIBOPENCOR_NAMESPACE)) != 0)) {
+                    if (isLibopencorElement(algorithmParameterNode, "algorithmParameter")) {
                         auto *algorithmParameterKisaoId {xmlGetProp(algorithmParameterNode, toConstXmlCharPtr("kisaoID"))};
                         auto *algorithmParameterValue {xmlGetProp(algorithmParameterNode, toConstXmlCharPtr("value"))};
 

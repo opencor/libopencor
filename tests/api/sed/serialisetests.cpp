@@ -1455,6 +1455,51 @@ TEST(SerialiseSedTest, nlaAlgorithmAndIgnoredElement)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, nlaAlgorithmAndNoNamespace)
+{
+    // Check that an nlaAlgorithm element, or any of its descendants, that has no namespace is ignored.
+
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const std::string NLA_ALGORITHM {R"(      <nlaAlgorithm xmlns="" kisaoID="KISAO:0000282"/>
+)"};
+    static const std::string LIST_OF_ALGORITHM_PARAMETERS {R"(      <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters xmlns="">
+          <algorithmParameter kisaoID="KISAO:0000486" value="123"/>
+        </listOfAlgorithmParameters>
+      </nlaAlgorithm>
+)"};
+    static const std::string ALGORITHM_PARAMETER {R"(      <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters>
+          <algorithmParameter xmlns="" kisaoID="KISAO:0000486" value="123"/>
+        </listOfAlgorithmParameters>
+      </nlaAlgorithm>
+)"};
+    static const auto DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS {200};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(roundTripSedmlWithAlgorithm(ALGORITHM + NLA_ALGORITHM).c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_NE(document->simulation(0)->odeSolver(), nullptr);
+    EXPECT_EQ(document->simulation(0)->nlaSolver(), nullptr);
+
+    for (const auto &nlaAlgorithm : {LIST_OF_ALGORITHM_PARAMETERS, ALGORITHM_PARAMETER}) {
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm).c_str()));
+
+        document = libOpenCOR::SedDocument::create(file);
+
+        auto kinsol {std::dynamic_pointer_cast<libOpenCOR::SolverKinsol>(document->simulation(0)->nlaSolver())};
+
+        GTEST_ASSERT_NE(kinsol, nullptr);
+        EXPECT_EQ(kinsol->maximumNumberOfIterations(), DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS);
+    }
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithLegacyNlaSolver)
 {
     // Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an

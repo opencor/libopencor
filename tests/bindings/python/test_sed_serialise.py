@@ -1665,6 +1665,53 @@ def test_nla_algorithm_and_ignored_element():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_nla_algorithm_and_no_namespace():
+    # Check that an nlaAlgorithm element, or any of its descendants, that has no namespace is ignored.
+
+    ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
+    NLA_ALGORITHM = '      <nlaAlgorithm xmlns="" kisaoID="KISAO:0000282"/>\n'
+    LIST_OF_ALGORITHM_PARAMETERS = """      <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters xmlns="">
+          <algorithmParameter kisaoID="KISAO:0000486" value="123"/>
+        </listOfAlgorithmParameters>
+      </nlaAlgorithm>
+"""
+    ALGORITHM_PARAMETER = """      <nlaAlgorithm xmlns="https://opencor.ws/libopencor" kisaoID="KISAO:0000282">
+        <listOfAlgorithmParameters>
+          <algorithmParameter xmlns="" kisaoID="KISAO:0000486" value="123"/>
+        </listOfAlgorithmParameters>
+      </nlaAlgorithm>
+"""
+    DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS = 200
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(
+        round_trip_sedml_with_algorithm(ALGORITHM + NLA_ALGORITHM)
+    )
+
+    document = loc.SedDocument(file)
+
+    assert document.simulation(0).ode_solver is not None
+    assert document.simulation(0).nla_solver is None
+
+    for nla_algorithm in [LIST_OF_ALGORITHM_PARAMETERS, ALGORITHM_PARAMETER]:
+        file.contents = utils.text_to_list(
+            round_trip_sedml_with_algorithm(ALGORITHM + nla_algorithm)
+        )
+
+        document = loc.SedDocument(file)
+
+        kinsol = document.simulation(0).nla_solver
+
+        assert kinsol is not None
+        assert (
+            kinsol.maximum_number_of_iterations == DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS
+        )
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_legacy_nla_solver():
     # Check that an unchanged legacy NLA solver is serialised as is and that a changed one gets serialised as an
     # nlaAlgorithm element, with the legacy NLA solver being removed from the annotation, which itself gets removed if
