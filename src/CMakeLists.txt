@@ -761,7 +761,8 @@ install(FILES ${API_HEADER_FILES}
 install(FILES ${API_MODULE_FILE}
         DESTINATION include/${CMAKE_PROJECT_NAME_LC}/module)
 
-# Install our licence and notice files, the latter mentioning the licence of the third-party data that we embed.
+# Install our licence and notice files, the latter mentioning the licences of the third-party software and data that we
+# include.
 
 install(FILES ${CMAKE_SOURCE_DIR}/LICENSE.txt
               ${CMAKE_SOURCE_DIR}/NOTICE.txt

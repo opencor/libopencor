@@ -13,7 +13,14 @@
       "import": "./dist/libopencor.js"
     }
   },
-  "files": ["dist/libopencor.d.ts", "dist/libopencor.js", "dist/libopencor.wasm", "README.md", "LICENSE.txt"],
+  "files": [
+    "dist/libopencor.d.ts",
+    "dist/libopencor.js",
+    "dist/libopencor.wasm",
+    "README.md",
+    "LICENSE.txt",
+    "NOTICE.txt"
+  ],
   "homepage": "https://opencor.ws/libopencor/",
   "keywords": ["cellml", "combine", "omex", "opencor", "sed-ml"],
   "license": "Apache-2.0",
