@@ -25,6 +25,8 @@ limitations under the License.
 
 #include <algorithm>
 #include <memory>
+#include <unordered_map>
+#include <vector>
 
 namespace libOpenCOR {
 
@@ -320,6 +322,8 @@ void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
     // Note: a libSEDML change from which we didn't populate a change (e.g. because it is not supported or not valid) is
     //       kept as is.
 
+    std::unordered_map<const SedChange *, libsedml::SedBase *> sedmlChanges;
+
     for (auto i {pSedmlModel->getNumChanges()}; i-- > 0;) {
         const auto *sedmlChange {static_cast<const libsedml::SedModel *>(mSedmlObject)->getChange(i)};
         auto change {std::ranges::find_if(mSedmlChanges, [sedmlChange](const auto &pChange) {
@@ -331,19 +335,34 @@ void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
         }
 
         if (std::ranges::find(mChanges, *change) != mChanges.end()) {
-            (*change)->pimpl()->updateSedmlChange(pSedmlModel->getChange(i));
+            auto *updatedSedmlChange {pSedmlModel->getChange(i)};
+
+            (*change)->pimpl()->updateSedmlChange(updatedSedmlChange);
+
+            sedmlChanges.emplace(change->get(), updatedSedmlChange);
         } else {
             delete pSedmlModel->removeChange(i);
         }
     }
 
-    // Add our new changes.
+    // Add our new changes and make sure that the libSEDML changes are in the same order as our changes since the order
+    // in which some changes are applied may matter (e.g. if they are for the same variable).
+
+    std::vector<libsedml::SedBase *> orderedSedmlChanges;
 
     for (const auto &change : mChanges) {
-        if (std::ranges::find(mSedmlChanges, change) == mSedmlChanges.end()) {
+        auto sedmlChange {sedmlChanges.find(change.get())};
+
+        if (sedmlChange != sedmlChanges.end()) {
+            orderedSedmlChanges.push_back(sedmlChange->second);
+        } else {
             change->pimpl()->addSedmlChange(pSedmlModel);
+
+            orderedSedmlChanges.push_back(pSedmlModel->getChange(pSedmlModel->getNumChanges() - 1));
         }
     }
+
+    reorderSedmlObjects(pSedmlModel->getListOfChanges(), orderedSedmlChanges);
 }
 
 SedModel::SedModel(const SedDocumentPtr &pDocument, const FilePtr &pFile)

@@ -1824,6 +1824,46 @@ def test_round_trip_with_modified_model_changes():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_reordered_model_changes():
+    # Check that the order of our changes is kept, with a change that we don't support being kept where it is.
+
+    sedml = round_trip_sedml_with_model(
+        "cellml_2.cellml",
+        """      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="2"/>
+      </listOfChanges>
+""",
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    model = document.model(0)
+    change1 = model.change(0)
+    change2 = model.change(1)
+
+    assert model.remove_all_changes()
+    assert model.add_change(change2)
+    assert model.add_change(loc.SedChangeAttribute("main", "x", "3"))
+    assert model.add_change(change1)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == round_trip_sedml_with_model(
+        "cellml_2.cellml",
+        """      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="2"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="3"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+      </listOfChanges>
+""",
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_model_source():
     # Check that a model source that still refers to the model, when resolved against the base path, is serialised as is
     # and that it is otherwise serialised relative to the base path.
@@ -2008,6 +2048,66 @@ def test_round_trip_with_added_objects():
         """simulationReference="simulation"/>
     <task id="task2" modelReference="model1" simulationReference="simulation1"/>
   </listOfTasks>""",
+    )
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_reordered_objects():
+    # Check that the order of our models, simulations, and tasks is kept, including when a simulation needs an
+    # nlaAlgorithm element.
+
+    LIST_OF_MODELS = "  <listOfModels>\n"
+    LIST_OF_SIMULATIONS = "  <listOfSimulations>\n"
+    LIST_OF_TASKS = "  <listOfTasks>\n"
+    ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+
+    sedml = round_trip_sedml(4)
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    model = document.model(0)
+    simulation = document.simulation(0)
+    task = document.task(0)
+    new_model = loc.SedModel(document, model.file)
+    new_simulation = loc.SedSteadyState(document)
+    kinsol = loc.SolverKinsol()
+
+    kinsol.maximum_number_of_iterations = MAXIMUM_NUMBER_OF_ITERATIONS
+
+    simulation.nla_solver = kinsol
+
+    assert document.add_model(new_model)
+    assert document.remove_model(model)
+    assert document.add_model(model)
+    assert document.add_simulation(new_simulation)
+    assert document.remove_simulation(simulation)
+    assert document.add_simulation(simulation)
+    assert document.add_task(loc.SedTask(document, new_model, new_simulation))
+    assert document.remove_task(task)
+    assert document.add_task(task)
+
+    sedml = sedml.replace(
+        LIST_OF_MODELS,
+        LIST_OF_MODELS
+        + '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n',
+    )
+    sedml = sedml.replace(
+        LIST_OF_SIMULATIONS,
+        LIST_OF_SIMULATIONS + '    <steadyState id="simulation1"/>\n',
+    )
+    sedml = sedml.replace(
+        ALGORITHM, ALGORITHM + nla_algorithm(MAXIMUM_NUMBER_OF_ITERATIONS)
+    )
+    sedml = sedml.replace(
+        LIST_OF_TASKS,
+        LIST_OF_TASKS
+        + '    <task id="task2" modelReference="model1" simulationReference="simulation1"/>\n',
     )
 
     assert document.serialise(utils.RESOURCE_LOCATION) == sedml

@@ -514,6 +514,8 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         if (sedmlTask->getSimulationReference() != simulationReference) {
             sedmlTask->setSimulationReference(simulationReference);
         }
+
+        sedmlObjects.emplace(taskImpl, sedmlTask);
     }
 
     // Remove the libSEDML models, simulations, and tasks to which our removed models, simulations, and tasks are
@@ -538,6 +540,28 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
             removeSedmlObject(document->getListOfTasks(), linkedSedmlObject(task->pimpl()));
         }
     }
+
+    // Make sure that the libSEDML models, simulations, and tasks are in the same order as our models, simulations, and
+    // tasks.
+    // Note: one of our tasks may have no libSEDML task (see above).
+
+    auto reorder {[&sedmlObjects](libsedml::SedListOf *pSedmlList, const auto &pObjects) {
+        std::vector<libsedml::SedBase *> orderedSedmlObjects;
+
+        for (const auto &object : pObjects) {
+            auto sedmlObject {sedmlObjects.find(object->pimpl())};
+
+            if (sedmlObject != sedmlObjects.end()) {
+                orderedSedmlObjects.push_back(sedmlObject->second);
+            }
+        }
+
+        SedBase::Impl::reorderSedmlObjects(pSedmlList, orderedSedmlObjects);
+    }};
+
+    reorder(document->getListOfModels(), mModels);
+    reorder(document->getListOfSimulations(), mSimulations);
+    reorder(document->getListOfTasks(), mTasks);
 
     // Add the nlaAlgorithm elements, which libSEDML doesn't know about, to the serialised libSEDML document. To do so,
     // we insert a marker (i.e. a temporary simulation) after each simulation that needs an nlaAlgorithm element, so

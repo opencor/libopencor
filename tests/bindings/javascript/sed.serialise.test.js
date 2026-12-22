@@ -1795,6 +1795,49 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with reordered model changes', () => {
+    // Check that the order of our changes is kept, with a change that we don't support being kept where it is.
+
+    const sedml = roundTripSedmlWithModel(
+      'cellml_2.cellml',
+      `      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="2"/>
+      </listOfChanges>
+`
+    );
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const model = document.model(0);
+    const change1 = model.change(0);
+    const change2 = model.change(1);
+
+    assert.strictEqual(model.removeAllChanges(), true);
+    assert.strictEqual(model.addChange(change2), true);
+    assert.strictEqual(model.addChange(new loc.SedChangeAttribute('main', 'x', '3')), true);
+    assert.strictEqual(model.addChange(change1), true);
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      roundTripSedmlWithModel(
+        'cellml_2.cellml',
+        `      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="2"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="3"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+      </listOfChanges>
+`
+      )
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with model source', () => {
     // Check that a model source that still refers to the model, when resolved against the base path, is serialised as
     // is and that it is otherwise serialised relative to the base path.
@@ -1976,6 +2019,59 @@ test.describe('Sed serialise tests', () => {
       `simulationReference="simulation"/>
     <task id="task2" modelReference="model1" simulationReference="simulation1"/>
   </listOfTasks>`
+    );
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with reordered objects', () => {
+    // Check that the order of our models, simulations, and tasks is kept, including when a simulation needs an
+    // nlaAlgorithm element.
+
+    const LIST_OF_MODELS = '  <listOfModels>\n';
+    const LIST_OF_SIMULATIONS = '  <listOfSimulations>\n';
+    const LIST_OF_TASKS = '  <listOfTasks>\n';
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const MAXIMUM_NUMBER_OF_ITERATIONS = 123;
+
+    let sedml = roundTripSedml(4);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const model = document.model(0);
+    const simulation = document.simulation(0);
+    const task = document.task(0);
+    const newModel = new loc.SedModel(document, model.file);
+    const newSimulation = new loc.SedSteadyState(document);
+    const kinsol = new loc.SolverKinsol();
+
+    kinsol.maximumNumberOfIterations = MAXIMUM_NUMBER_OF_ITERATIONS;
+
+    simulation.nlaSolver = kinsol;
+
+    assert.strictEqual(document.addModel(newModel), true);
+    assert.strictEqual(document.removeModel(model), true);
+    assert.strictEqual(document.addModel(model), true);
+    assert.strictEqual(document.addSimulation(newSimulation), true);
+    assert.strictEqual(document.removeSimulation(simulation), true);
+    assert.strictEqual(document.addSimulation(simulation), true);
+    assert.strictEqual(document.addTask(new loc.SedTask(document, newModel, newSimulation)), true);
+    assert.strictEqual(document.removeTask(task), true);
+    assert.strictEqual(document.addTask(task), true);
+
+    sedml = sedml.replaceAll(
+      LIST_OF_MODELS,
+      LIST_OF_MODELS + '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    );
+    sedml = sedml.replaceAll(LIST_OF_SIMULATIONS, LIST_OF_SIMULATIONS + '    <steadyState id="simulation1"/>\n');
+    sedml = sedml.replaceAll(ALGORITHM, ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS));
+    sedml = sedml.replaceAll(
+      LIST_OF_TASKS,
+      LIST_OF_TASKS + '    <task id="task2" modelReference="model1" simulationReference="simulation1"/>\n'
     );
 
     assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);

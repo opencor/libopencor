@@ -1616,6 +1616,41 @@ TEST(SerialiseSedTest, roundTripWithModifiedModelChanges)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithReorderedModelChanges)
+{
+    // Check that the order of our changes is kept, with a change that we don't support being kept where it is.
+
+    auto sedml {roundTripSedmlWithModel("cellml_2.cellml", R"(      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="2"/>
+      </listOfChanges>
+)")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto model {document->model(0)};
+    auto change1 {model->change(0)};
+    auto change2 {model->change(1)};
+
+    EXPECT_TRUE(model->removeAllChanges());
+    EXPECT_TRUE(model->addChange(change2));
+    EXPECT_TRUE(model->addChange(libOpenCOR::SedChangeAttribute::create("main", "x", "3")));
+    EXPECT_TRUE(model->addChange(change1));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithModel("cellml_2.cellml", R"(      <listOfChanges>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="2"/>
+        <removeXML target="/cellml:model/cellml:component[@name=&apos;other&apos;]"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="3"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" newValue="1"/>
+      </listOfChanges>
+)"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithModelSource)
 {
     // Check that a model source that still refers to the model, when resolved against the base path, is serialised as
@@ -1799,6 +1834,58 @@ TEST(SerialiseSedTest, roundTripWithAddedObjects)
                        R"(simulationReference="simulation"/>
     <task id="task2" modelReference="model1" simulationReference="simulation1"/>
   </listOfTasks>)");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithReorderedObjects)
+{
+    // Check that the order of our models, simulations, and tasks is kept, including when a simulation needs an
+    // nlaAlgorithm element.
+
+    static const std::string LIST_OF_MODELS {"  <listOfModels>\n"};
+    static const std::string LIST_OF_SIMULATIONS {"  <listOfSimulations>\n"};
+    static const std::string LIST_OF_TASKS {"  <listOfTasks>\n"};
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const auto MAXIMUM_NUMBER_OF_ITERATIONS {123};
+
+    auto sedml {roundTripSedml(4)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto model {document->model(0)};
+    auto simulation {document->simulation(0)};
+    auto task {document->task(0)};
+    auto newModel {libOpenCOR::SedModel::create(document, model->file())};
+    auto newSimulation {libOpenCOR::SedSteadyState::create(document)};
+    auto kinsol {libOpenCOR::SolverKinsol::create()};
+
+    kinsol->setMaximumNumberOfIterations(MAXIMUM_NUMBER_OF_ITERATIONS);
+
+    simulation->setNlaSolver(kinsol);
+
+    EXPECT_TRUE(document->addModel(newModel));
+    EXPECT_TRUE(document->removeModel(model));
+    EXPECT_TRUE(document->addModel(model));
+    EXPECT_TRUE(document->addSimulation(newSimulation));
+    EXPECT_TRUE(document->removeSimulation(simulation));
+    EXPECT_TRUE(document->addSimulation(simulation));
+    EXPECT_TRUE(document->addTask(libOpenCOR::SedTask::create(document, newModel, newSimulation)));
+    EXPECT_TRUE(document->removeTask(task));
+    EXPECT_TRUE(document->addTask(task));
+
+    sedml = replaceAll(sedml, LIST_OF_MODELS, LIST_OF_MODELS + R"(    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+)");
+    sedml = replaceAll(sedml, LIST_OF_SIMULATIONS, LIST_OF_SIMULATIONS + R"(    <steadyState id="simulation1"/>
+)");
+    sedml = replaceAll(sedml, ALGORITHM, ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS));
+    sedml = replaceAll(sedml, LIST_OF_TASKS, LIST_OF_TASKS + R"(    <task id="task2" modelReference="model1" simulationReference="simulation1"/>
+)");
 
     EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
 
