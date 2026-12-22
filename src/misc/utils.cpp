@@ -1379,9 +1379,13 @@ std::string trustedCaCertificates(const Strings &pSystemFileNames)
     //       certificate authority rather than ignore what we were asked to use.
 
 #    ifdef BUILDING_USING_MSVC
-#        pragma warning(suppress: 4996)
+#        pragma warning(push)
+#        pragma warning(disable: 4996)
 #    endif
     const auto *sslCertFile {std::getenv("SSL_CERT_FILE")};
+#    ifdef BUILDING_USING_MSVC
+#        pragma warning(pop)
+#    endif
 
     if ((sslCertFile != nullptr) && !std::string_view {sslCertFile}.empty()) {
         return toString(fileContents(sslCertFile));

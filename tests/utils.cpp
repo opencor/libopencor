@@ -66,9 +66,13 @@ std::string normaliseDescription(const std::string &pDescription)
 std::optional<std::string> environmentVariable(const std::string &pName)
 {
 #ifdef BUILDING_USING_MSVC
-#    pragma warning(suppress: 4996)
+#    pragma warning(push)
+#    pragma warning(disable: 4996)
 #endif
     const auto *res {std::getenv(pName.c_str())};
+#ifdef BUILDING_USING_MSVC
+#    pragma warning(pop)
+#endif
 
     return (res != nullptr) ? std::optional<std::string> {res} : std::nullopt;
 }
