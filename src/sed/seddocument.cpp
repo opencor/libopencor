@@ -727,6 +727,8 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
     //          algorithm element, which means that the simulation has both a start tag and an end tag (rather than
     //          being an empty element), with its end tag being on its own line.
     // Note #3: a marker has no children, so it is serialised as an empty element, on its own line.
+    // Note #4: we locate a marker using only its id attribute since libSEDML serialises a marker with a prefix (e.g.
+    //          <sed:steadyState sed:id="..."/>) if the SED-ML namespace is first declared with that prefix.
 
     static const std::string MARKER_ID_PREFIX {"__libopencor_"};
 
@@ -748,7 +750,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
     auto res {libsedml::writeSedMLToStdString(document.get())};
 
     for (size_t i {0}; i < nlaAlgorithms.size(); ++i) {
-        auto markerPos {res.find("<steadyState id=\"" + MARKER_ID_PREFIX + std::to_string(i) + "\"")};
+        auto markerPos {res.find("id=\"" + MARKER_ID_PREFIX + std::to_string(i) + "\"")};
         auto markerLinePos {res.rfind('\n', markerPos) + 1};
         auto endTagLinePos {res.rfind('\n', markerLinePos - 2) + 1};
 

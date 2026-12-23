@@ -1425,6 +1425,34 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndUnusableId)
     }
 }
 
+TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndSedmlNamespacePrefix)
+{
+    // Check that an NLA solver is serialised with its simulation, even if the SED-ML namespace is also declared with a
+    // prefix, be it before or after the default namespace.
+
+    static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
+)"};
+    static const std::string NAMESPACE {R"(xmlns="http://sed-ml.org/sed-ml/level1/version4")"};
+    static const std::string PREFIXED_NAMESPACE {R"(xmlns:sed="http://sed-ml.org/sed-ml/level1/version4")"};
+    static const auto MAXIMUM_NUMBER_OF_ITERATIONS {123};
+
+    for (const auto &namespaces : {std::string(PREFIXED_NAMESPACE).append(" ").append(NAMESPACE), std::string(NAMESPACE).append(" ").append(PREFIXED_NAMESPACE)}) {
+        auto sedml {roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS))};
+
+        sedml.replace(sedml.find(NAMESPACE), NAMESPACE.size(), namespaces);
+
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}
+
 TEST(SerialiseSedTest, nlaAlgorithmAndIgnoredElement)
 {
     // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that

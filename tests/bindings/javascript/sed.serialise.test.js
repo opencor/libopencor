@@ -1613,6 +1613,32 @@ test.describe('Sed serialise tests', () => {
     }
   });
 
+  test('Round trip with NLA algorithm and SED-ML namespace prefix', () => {
+    // Check that an NLA solver is serialised with its simulation, even if the SED-ML namespace is also declared with a
+    // prefix, be it before or after the default namespace.
+
+    const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
+    const NAMESPACE = 'xmlns="http://sed-ml.org/sed-ml/level1/version4"';
+    const PREFIXED_NAMESPACE = 'xmlns:sed="http://sed-ml.org/sed-ml/level1/version4"';
+    const MAXIMUM_NUMBER_OF_ITERATIONS = 123;
+
+    for (const namespaces of [PREFIXED_NAMESPACE + ' ' + NAMESPACE, NAMESPACE + ' ' + PREFIXED_NAMESPACE]) {
+      let sedml = roundTripSedmlWithAlgorithm(ALGORITHM + nlaAlgorithm(MAXIMUM_NUMBER_OF_ITERATIONS));
+
+      sedml = sedml.replace(NAMESPACE, namespaces);
+
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
+
   test('NLA algorithm and ignored element', () => {
     // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that
     // is not a simulation and which is therefore ignored.

@@ -1635,6 +1635,36 @@ def test_round_trip_with_nla_algorithm_and_unusable_id():
         loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_nla_algorithm_and_sedml_namespace_prefix():
+    # Check that an NLA solver is serialised with its simulation, even if the SED-ML namespace is also declared with a
+    # prefix, be it before or after the default namespace.
+
+    ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n'
+    NAMESPACE = 'xmlns="http://sed-ml.org/sed-ml/level1/version4"'
+    PREFIXED_NAMESPACE = 'xmlns:sed="http://sed-ml.org/sed-ml/level1/version4"'
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+
+    for namespaces in [
+        PREFIXED_NAMESPACE + " " + NAMESPACE,
+        NAMESPACE + " " + PREFIXED_NAMESPACE,
+    ]:
+        sedml = round_trip_sedml_with_algorithm(
+            ALGORITHM + nla_algorithm(MAXIMUM_NUMBER_OF_ITERATIONS)
+        )
+
+        sedml = sedml.replace(NAMESPACE, namespaces)
+
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+        loc.FileManager.instance().unmanage(file)
+
+
 def test_nla_algorithm_and_ignored_element():
     # Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that
     # is not a simulation and which is therefore ignored.
