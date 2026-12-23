@@ -272,6 +272,26 @@ std::tuple<size_t, char32_t> utf8Sequence(const std::string &pString, size_t pIn
 
 } // namespace
 
+bool isNonAsciiUtf8(const std::string &pString)
+{
+    // Return whether the given string is valid UTF-8 and has at least one non-ASCII character.
+
+    auto res {false};
+
+    for (size_t i {0}; i < pString.size();) {
+        const auto length {std::get<0>(utf8Sequence(pString, i))};
+
+        if (length == 0) {
+            return false;
+        }
+
+        res = res || (length > 1);
+        i += length;
+    }
+
+    return res;
+}
+
 std::string percentEncodeNonXmlCharacters(const std::string &pString)
 {
     // Percent-encode the bytes of the given string that are not part of a valid UTF-8 sequence (e.g. "\xFF.cellml"

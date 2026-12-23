@@ -849,6 +849,77 @@ test.describe('File child tests', () => {
     assert.strictEqual(omexFile.masterFile, null);
   });
 
+  function utf8ZipEntryNames(zipContents) {
+    // Return the names, in the local file headers and then in the central directory, of the entries of the given ZIP
+    // file that are flagged as being encoded in UTF-8.
+    // Note: the contents and the names are Latin-1 strings, i.e. they have one character per byte.
+
+    const LOCAL_FILE_HEADER_SIGNATURE = 'PK\x03\x04';
+    const CENTRAL_DIRECTORY_HEADER_SIGNATURE = 'PK\x01\x02';
+    const LOCAL_FILE_HEADER_FLAGS_OFFSET = 6;
+    const LOCAL_FILE_HEADER_NAME_SIZE_OFFSET = 26;
+    const LOCAL_FILE_HEADER_NAME_OFFSET = 30;
+    const CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET = 8;
+    const CENTRAL_DIRECTORY_HEADER_NAME_SIZE_OFFSET = 28;
+    const CENTRAL_DIRECTORY_HEADER_NAME_OFFSET = 46;
+    const UTF8_FLAG = 0x08;
+
+    const contents = Buffer.from(zipContents).toString('latin1');
+    const res = [];
+
+    for (const [signature, flagsOffset, nameSizeOffset, nameOffset] of [
+      [
+        LOCAL_FILE_HEADER_SIGNATURE,
+        LOCAL_FILE_HEADER_FLAGS_OFFSET,
+        LOCAL_FILE_HEADER_NAME_SIZE_OFFSET,
+        LOCAL_FILE_HEADER_NAME_OFFSET
+      ],
+      [
+        CENTRAL_DIRECTORY_HEADER_SIGNATURE,
+        CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET,
+        CENTRAL_DIRECTORY_HEADER_NAME_SIZE_OFFSET,
+        CENTRAL_DIRECTORY_HEADER_NAME_OFFSET
+      ]
+    ]) {
+      for (let i = contents.indexOf(signature); i !== -1; i = contents.indexOf(signature, i + 1)) {
+        if ((zipContents[i + flagsOffset + 1] & UTF8_FLAG) !== 0) {
+          const nameStart = i + nameOffset;
+
+          res.push(contents.substring(nameStart, nameStart + zipContents[i + nameSizeOffset]));
+        }
+      }
+    }
+
+    return res;
+  }
+
+  test('OMEX contents with non-ASCII file names', () => {
+    // The non-ASCII file names of a rebuilt OMEX file are flagged as being encoded in UTF-8, so that other tools don't
+    // garble them, unless they are not valid UTF-8.
+
+    const EXPECTED_NAMES = ['mod\xC3\xA8le.txt', 'mod\xC3\xA8le.txt'];
+
+    const file = new loc.File(utils.resourcePath('cellml_2.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const someContents = new TextEncoder().encode('Some contents.');
+
+    assert.deepStrictEqual(utf8ZipEntryNames(file.omexContents()), []);
+
+    file.setChildFileContents('mod%C3%A8le.txt', someContents);
+    file.setChildFileContents('mod%E8le.txt', someContents);
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.strictEqual(omexFile.hasIssues, false);
+    assert.deepStrictEqual(utf8ZipEntryNames(omexFile.contents()), EXPECTED_NAMES);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('mod%C3%A8le.txt').contents(), someContents);
+    assert.deepStrictEqual(omexFile.childFileFromFileName('mod%E8le.txt').contents(), someContents);
+  });
+
   test('Master file after setting child file contents', () => {
     // Setting the contents of a child file, be it an existing one or a new one, may change the master file, unless it
     // is flagged as such in the manifest. If there are then several candidates, the master file is the one that the

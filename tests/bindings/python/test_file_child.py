@@ -814,6 +814,76 @@ def test_omex_contents_with_new_cellml_and_sedml_files():
     assert omex_file.master_file is None
 
 
+def utf8_zip_entry_names(contents):
+    # Return the names, in the local file headers and then in the central directory, of the entries of the given ZIP
+    # file that are flagged as being encoded in UTF-8.
+
+    LOCAL_FILE_HEADER_SIGNATURE = b"PK\x03\x04"
+    CENTRAL_DIRECTORY_HEADER_SIGNATURE = b"PK\x01\x02"
+    LOCAL_FILE_HEADER_FLAGS_OFFSET = 6
+    LOCAL_FILE_HEADER_NAME_SIZE_OFFSET = 26
+    LOCAL_FILE_HEADER_NAME_OFFSET = 30
+    CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET = 8
+    CENTRAL_DIRECTORY_HEADER_NAME_SIZE_OFFSET = 28
+    CENTRAL_DIRECTORY_HEADER_NAME_OFFSET = 46
+    UTF8_FLAG = 0x08
+
+    contents = bytes(contents)
+    res = []
+
+    for signature, flags_offset, name_size_offset, name_offset in [
+        (
+            LOCAL_FILE_HEADER_SIGNATURE,
+            LOCAL_FILE_HEADER_FLAGS_OFFSET,
+            LOCAL_FILE_HEADER_NAME_SIZE_OFFSET,
+            LOCAL_FILE_HEADER_NAME_OFFSET,
+        ),
+        (
+            CENTRAL_DIRECTORY_HEADER_SIGNATURE,
+            CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET,
+            CENTRAL_DIRECTORY_HEADER_NAME_SIZE_OFFSET,
+            CENTRAL_DIRECTORY_HEADER_NAME_OFFSET,
+        ),
+    ]:
+        i = contents.find(signature)
+
+        while i != -1:
+            if (contents[i + flags_offset + 1] & UTF8_FLAG) != 0:
+                name_start = i + name_offset
+
+                res.append(
+                    contents[name_start : name_start + contents[i + name_size_offset]]
+                )
+
+            i = contents.find(signature, i + 1)
+
+    return res
+
+
+def test_omex_contents_with_non_ascii_file_names():
+    # The non-ASCII file names of a rebuilt OMEX file are flagged as being encoded in UTF-8, so that other tools don't
+    # garble them, unless they are not valid UTF-8.
+
+    EXPECTED_NAMES = [b"mod\xc3\xa8le.txt", b"mod\xc3\xa8le.txt"]
+
+    file = loc.File(utils.resource_path("cellml_2.omex"))
+    some_contents = utils.text_to_list("Some contents.")
+
+    assert utf8_zip_entry_names(file.omex_contents()) == []
+
+    file.set_child_file_contents("mod%C3%A8le.txt", some_contents)
+    file.set_child_file_contents("mod%E8le.txt", some_contents)
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert not omex_file.has_issues
+    assert utf8_zip_entry_names(omex_file.contents) == EXPECTED_NAMES
+    assert omex_file.child_file("mod%C3%A8le.txt").contents == some_contents
+    assert omex_file.child_file("mod%E8le.txt").contents == some_contents
+
+
 def test_master_file_after_setting_child_file_contents():
     # Setting the contents of a child file, be it an existing one or a new one, may change the master file, unless it is
     # flagged as such in the manifest. If there are then several candidates, the master file is the one that the OMEX

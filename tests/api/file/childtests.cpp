@@ -709,6 +709,65 @@ TEST(ChildFileTest, omexContentsWithNewCellmlAndSedmlFiles)
     EXPECT_EQ(omexFile->masterFile(), nullptr);
 }
 
+namespace {
+
+libOpenCOR::Strings utf8ZipEntryNames(const libOpenCOR::UnsignedChars &pContents)
+{
+    // Return the names, in the local file headers and then in the central directory, of the entries of the given ZIP
+    // file that are flagged as being encoded in UTF-8.
+
+    static const std::string LOCAL_FILE_HEADER_SIGNATURE {"PK\x03\x04"};
+    static const std::string CENTRAL_DIRECTORY_HEADER_SIGNATURE {"PK\x01\x02"};
+    static constexpr size_t LOCAL_FILE_HEADER_FLAGS_OFFSET {6};
+    static constexpr size_t LOCAL_FILE_HEADER_NAME_SIZE_OFFSET {26};
+    static constexpr size_t LOCAL_FILE_HEADER_NAME_OFFSET {30};
+    static constexpr size_t CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET {8};
+    static constexpr size_t CENTRAL_DIRECTORY_HEADER_NAME_SIZE_OFFSET {28};
+    static constexpr size_t CENTRAL_DIRECTORY_HEADER_NAME_OFFSET {46};
+    static constexpr auto UTF8_FLAG {0x08U};
+
+    const std::string contents {pContents.begin(), pContents.end()};
+    libOpenCOR::Strings res;
+
+    for (const auto &[signature, flagsOffset, nameSizeOffset, nameOffset] : {std::tuple {LOCAL_FILE_HEADER_SIGNATURE, LOCAL_FILE_HEADER_FLAGS_OFFSET, LOCAL_FILE_HEADER_NAME_SIZE_OFFSET, LOCAL_FILE_HEADER_NAME_OFFSET},
+                                                                             std::tuple {CENTRAL_DIRECTORY_HEADER_SIGNATURE, CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET, CENTRAL_DIRECTORY_HEADER_NAME_SIZE_OFFSET, CENTRAL_DIRECTORY_HEADER_NAME_OFFSET}}) {
+        for (auto i {contents.find(signature)}; i != std::string::npos; i = contents.find(signature, i + 1)) {
+            if ((pContents[i + flagsOffset + 1] & UTF8_FLAG) != 0) {
+                res.push_back(contents.substr(i + nameOffset, pContents[i + nameSizeOffset]));
+            }
+        }
+    }
+
+    return res;
+}
+
+} // namespace
+
+TEST(ChildFileTest, omexContentsWithNonAsciiFileNames)
+{
+    // The non-ASCII file names of a rebuilt OMEX file are flagged as being encoded in UTF-8, so that other tools don't
+    // garble them, unless they are not valid UTF-8.
+
+    static const libOpenCOR::Strings EXPECTED_NAMES {"mod\xC3\xA8le.txt", "mod\xC3\xA8le.txt"};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+    auto someContents {libOpenCOR::charArrayToUnsignedChars("Some contents.")};
+
+    EXPECT_EQ(utf8ZipEntryNames(file->omexContents()), libOpenCOR::Strings {});
+
+    file->setChildFileContents("mod%C3%A8le.txt", someContents);
+    file->setChildFileContents("mod%E8le.txt", someContents);
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_FALSE(omexFile->hasIssues());
+    EXPECT_EQ(utf8ZipEntryNames(omexFile->contents()), EXPECTED_NAMES);
+    EXPECT_EQ(omexFile->childFile("mod%C3%A8le.txt")->contents(), someContents);
+    EXPECT_EQ(omexFile->childFile("mod%E8le.txt")->contents(), someContents);
+}
+
 TEST(ChildFileTest, masterFileAfterSettingChildFileContents)
 {
     // Setting the contents of a child file, be it an existing one or a new one, may change the master file, unless it

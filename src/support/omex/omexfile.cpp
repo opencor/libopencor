@@ -369,6 +369,58 @@ void addUnlistedFiles(UnsignedChars pOriginalContents, UnsignedChars &pContents)
     }
 }
 
+void flagUtf8FileNames(UnsignedChars &pContents)
+{
+    // Flag the non-ASCII file names of the given rebuilt OMEX file as being encoded in UTF-8, if they are, since zipper
+    // doesn't do it and other tools would otherwise garble them, and therefore not find the files that are listed in
+    // the manifest. To do so, we go through the headers of the central directory, each of which gives us the location
+    // of the corresponding local file header, which also needs to be flagged (see
+    // https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT).
+    // Note #1: the rebuilt OMEX file was created by zipper, so it is valid and has no comment, which means that its end
+    //          of central directory record is at its very end.
+    // Note #2: the central directory is followed by a record that has another signature.
+
+    static constexpr size_t END_OF_CENTRAL_DIRECTORY_RECORD_SIZE {22};
+    static constexpr size_t CENTRAL_DIRECTORY_LOCATION_OFFSET {16};
+    static constexpr size_t CENTRAL_DIRECTORY_HEADER_SIGNATURE {0x02014B50};
+    static constexpr size_t CENTRAL_DIRECTORY_HEADER_SIZE {46};
+    static constexpr size_t CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET {8};
+    static constexpr size_t FILE_NAME_SIZE_OFFSET {28};
+    static constexpr size_t EXTRA_FIELD_SIZE_OFFSET {30};
+    static constexpr size_t FILE_COMMENT_SIZE_OFFSET {32};
+    static constexpr size_t LOCAL_FILE_HEADER_LOCATION_OFFSET {42};
+    static constexpr size_t LOCAL_FILE_HEADER_FLAGS_OFFSET {6};
+    static constexpr unsigned char UTF8_FLAG {0x08}; // Bit 11 of the flags, i.e. bit 3 of their second byte.
+
+    auto number {[&pContents](size_t pOffset, size_t pByteCount) {
+        // Note: the numbers in a ZIP file are little-endian.
+
+        static constexpr size_t BITS_PER_BYTE {8};
+
+        size_t res {0};
+
+        for (size_t i {pByteCount}; i-- > 0;) {
+            res = (res << BITS_PER_BYTE) | pContents[pOffset + i];
+        }
+
+        return res;
+    }};
+    auto header {number(pContents.size() - END_OF_CENTRAL_DIRECTORY_RECORD_SIZE + CENTRAL_DIRECTORY_LOCATION_OFFSET, 4)};
+
+    while (number(header, 4) == CENTRAL_DIRECTORY_HEADER_SIGNATURE) {
+        const auto fileNameSize {number(header + FILE_NAME_SIZE_OFFSET, 2)};
+        const auto fileName {pContents.begin() + static_cast<std::ptrdiff_t>(header + CENTRAL_DIRECTORY_HEADER_SIZE)};
+
+        if (isNonAsciiUtf8({fileName, fileName + static_cast<std::ptrdiff_t>(fileNameSize)})) {
+            pContents[header + CENTRAL_DIRECTORY_HEADER_FLAGS_OFFSET + 1] |= UTF8_FLAG;
+            pContents[number(header + LOCAL_FILE_HEADER_LOCATION_OFFSET, 4) + LOCAL_FILE_HEADER_FLAGS_OFFSET + 1] |= UTF8_FLAG;
+        }
+
+        header += CENTRAL_DIRECTORY_HEADER_SIZE + fileNameSize + number(header + EXTRA_FIELD_SIZE_OFFSET, 2)
+                  + number(header + FILE_COMMENT_SIZE_OFFSET, 2);
+    }
+}
+
 } // namespace
 
 OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents)
@@ -917,6 +969,10 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     // Add the files of our original OMEX file that are not listed in our manifest.
 
     addUnlistedFiles(mArchiveContents, res);
+
+    // Flag the non-ASCII file names as being encoded in UTF-8, if they are.
+
+    flagUtf8FileNames(res);
 
     return res;
 }
