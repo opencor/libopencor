@@ -63,6 +63,11 @@ cd tests/bindings/javascript && node --test --test-name-pattern="Local file" fil
 
 5. Build and test from scratch again, so that `build` is back to its usual configuration.
 
+# Code reviews
+
+- Only report findings that have a reasonable likelihood of affecting real users, i.e. not those that need contrived or very unusual input, even if they can be reproduced.
+- For each finding, say how likely it is, not only how severe it is.
+
 # API changes
 
 When adding to or changing the C++ API (`src/api/libopencor`):
