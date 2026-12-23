@@ -316,7 +316,8 @@ def test_omex_contents():
 
 def test_omex_contents_with_no_master_file():
     # A simulation experiment description that was created from an OMEX file with no master file has no file to be
-    # written to, so the OMEX file is rebuilt as if no simulation experiment description had been given.
+    # written to, so nothing is returned rather than an OMEX file without it. The OMEX file can, however, still be
+    # rebuilt on its own.
 
     file = loc.File(
         utils.resource_path("api/sed/no_master_file_with_several_cellml_files.omex")
@@ -324,7 +325,9 @@ def test_omex_contents_with_no_master_file():
     document = loc.SedDocument(file)
     omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
 
-    omex_file.contents = file.omex_contents(document)
+    assert file.omex_contents(document) == []
+
+    omex_file.contents = file.omex_contents()
 
     assert omex_file.child_file_names == ["cellml_2_a.cellml", "cellml_2_b.cellml"]
     assert omex_file.master_file is None
@@ -332,14 +335,15 @@ def test_omex_contents_with_no_master_file():
 
 def test_omex_contents_with_unknown_master_file():
     # A simulation experiment description that was created from an OMEX file with an unknown master file (i.e. neither a
-    # CellML file nor a SED-ML file) cannot be written to it, so the OMEX file is rebuilt as if no simulation experiment
-    # description had been given.
+    # CellML file nor a SED-ML file) has no file to be written to either.
 
     file = loc.File(utils.resource_path("api/sed/unknown_direct_cellml_file.omex"))
     document = loc.SedDocument(file)
     omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
 
-    omex_file.contents = file.omex_contents(document)
+    assert file.omex_contents(document) == []
+
+    omex_file.contents = file.omex_contents()
 
     assert omex_file.child_file_names == ["file.cellml"]
     assert omex_file.master_file == omex_file.child_file("file.cellml")
@@ -376,14 +380,16 @@ def test_omex_contents_with_modified_master_file():
         loc.FileManager.instance().unmanage(file)
 
     # On the other hand, a simulation experiment description that was created from an OMEX file with an unknown master
-    # file is still not written to the OMEX file, even if that master file has since become a CellML file.
+    # file still cannot be written to the OMEX file, even if that master file has since become a CellML file.
 
     file = loc.File(utils.resource_path("api/sed/unknown_direct_cellml_file.omex"))
     document = loc.SedDocument(file)
 
     file.set_child_file_contents("file.cellml", cellml_contents)
 
-    omex_file.contents = file.omex_contents(document)
+    assert file.omex_contents(document) == []
+
+    omex_file.contents = file.omex_contents()
 
     assert omex_file.child_file_names == ["file.cellml"]
     assert omex_file.master_file == omex_file.child_file("file.cellml")
@@ -623,13 +629,14 @@ def test_omex_file_with_unreadable_manifest_file():
 def test_omex_contents_with_no_manifest_file():
     # An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
     # added to it, in which case a manifest is created for them and the original files are kept, but are not listed in
-    # that manifest.
+    # that manifest. It also has no master file, so a simulation experiment description that is created from it cannot
+    # be written to it, unless a CellML file is added to it beforehand.
 
     file = loc.File(utils.resource_path("api/sed/no_manifest_file.omex"))
 
     assert file.child_file_count == 0
     assert file.omex_contents() == file.contents
-    assert file.omex_contents(loc.SedDocument(file)) == file.contents
+    assert file.omex_contents(loc.SedDocument(file)) == []
 
     file.set_child_file_contents(
         "cellml_2.cellml",
@@ -652,7 +659,8 @@ def test_omex_contents_with_no_manifest_file():
 def test_omex_contents_with_invalid_zip_file():
     # A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It
     # has no child files, so its contents are returned as is, unless some child files are added to it, in which case an
-    # actual OMEX file is created for them.
+    # actual OMEX file is created for them. It also has no master file, so a simulation experiment description that is
+    # created from it cannot be written to it, unless a CellML file is added to it beforehand.
 
     file = loc.File(utils.resource_path("api/file/invalid.omex"), False)
 
@@ -661,7 +669,7 @@ def test_omex_contents_with_invalid_zip_file():
     assert file.type == loc.File.Type.OmexFile
     assert file.child_file_count == 0
     assert file.omex_contents() == file.contents
-    assert file.omex_contents(loc.SedDocument(file)) == file.contents
+    assert file.omex_contents(loc.SedDocument(file)) == []
 
     file.set_child_file_contents(
         "cellml_2.cellml",

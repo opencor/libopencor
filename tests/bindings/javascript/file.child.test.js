@@ -343,7 +343,8 @@ test.describe('File child tests', () => {
 
   test('OMEX contents with no master file', () => {
     // A simulation experiment description that was created from an OMEX file with no master file has no file to be
-    // written to, so the OMEX file is rebuilt as if no simulation experiment description had been given.
+    // written to, so nothing is returned rather than an OMEX file without it. The OMEX file can, however, still be
+    // rebuilt on its own.
 
     const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_several_cellml_files.omex'));
 
@@ -352,7 +353,9 @@ test.describe('File child tests', () => {
     const document = new loc.SedDocument(file);
     const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
 
-    omexFile.setContents(file.omexContents(document));
+    assert.strictEqual(file.omexContents(document).length, 0);
+
+    omexFile.setContents(file.omexContents());
 
     assert.deepStrictEqual([...omexFile.childFileNames], ['cellml_2_a.cellml', 'cellml_2_b.cellml']);
     assert.strictEqual(omexFile.masterFile, null);
@@ -360,8 +363,7 @@ test.describe('File child tests', () => {
 
   test('OMEX contents with unknown master file', () => {
     // A simulation experiment description that was created from an OMEX file with an unknown master file (i.e. neither
-    // a CellML file nor a SED-ML file) cannot be written to it, so the OMEX file is rebuilt as if no simulation
-    // experiment description had been given.
+    // a CellML file nor a SED-ML file) has no file to be written to either.
 
     const file = new loc.File(utils.resourcePath('api/sed/unknown_direct_cellml_file.omex'));
 
@@ -370,7 +372,9 @@ test.describe('File child tests', () => {
     const document = new loc.SedDocument(file);
     const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
 
-    omexFile.setContents(file.omexContents(document));
+    assert.strictEqual(file.omexContents(document).length, 0);
+
+    omexFile.setContents(file.omexContents());
 
     assert.deepStrictEqual([...omexFile.childFileNames], ['file.cellml']);
     assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('file.cellml')), true);
@@ -405,7 +409,7 @@ test.describe('File child tests', () => {
     }
 
     // On the other hand, a simulation experiment description that was created from an OMEX file with an unknown master
-    // file is still not written to the OMEX file, even if that master file has since become a CellML file.
+    // file still cannot be written to the OMEX file, even if that master file has since become a CellML file.
 
     const file = new loc.File(utils.resourcePath('api/sed/unknown_direct_cellml_file.omex'));
 
@@ -415,7 +419,9 @@ test.describe('File child tests', () => {
 
     file.setChildFileContents('file.cellml', cellmlContents);
 
-    omexFile.setContents(file.omexContents(document));
+    assert.strictEqual(file.omexContents(document).length, 0);
+
+    omexFile.setContents(file.omexContents());
 
     assert.deepStrictEqual([...omexFile.childFileNames], ['file.cellml']);
     assert.strictEqual(omexFile.masterFile.isAliasOf(omexFile.childFileFromFileName('file.cellml')), true);
@@ -680,7 +686,8 @@ test.describe('File child tests', () => {
   test('OMEX contents with no manifest file', () => {
     // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
     // added to it, in which case a manifest is created for them and the original files are kept, but are not listed in
-    // that manifest.
+    // that manifest. It also has no master file, so a simulation experiment description that is created from it cannot
+    // be written to it, unless a CellML file is added to it beforehand.
 
     const file = new loc.File(utils.resourcePath('api/sed/no_manifest_file.omex'));
 
@@ -688,7 +695,7 @@ test.describe('File child tests', () => {
 
     assert.strictEqual(file.childFileCount, 0);
     assert.deepStrictEqual(file.omexContents(), file.contents());
-    assert.deepStrictEqual(file.omexContents(new loc.SedDocument(file)), file.contents());
+    assert.strictEqual(file.omexContents(new loc.SedDocument(file)).length, 0);
 
     file.setChildFileContents('cellml_2.cellml', utils.fileContents(utils.resourcePath('cellml_2.cellml')));
 
@@ -706,7 +713,8 @@ test.describe('File child tests', () => {
   test('OMEX contents with invalid ZIP file', () => {
     // A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It
     // has no child files, so its contents are returned as is, unless some child files are added to it, in which case an
-    // actual OMEX file is created for them.
+    // actual OMEX file is created for them. It also has no master file, so a simulation experiment description that is
+    // created from it cannot be written to it, unless a CellML file is added to it beforehand.
 
     const file = new loc.File(utils.resourcePath('api/file/invalid.omex'));
 
@@ -715,7 +723,7 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
     assert.strictEqual(file.childFileCount, 0);
     assert.deepStrictEqual(file.omexContents(), file.contents());
-    assert.deepStrictEqual(file.omexContents(new loc.SedDocument(file)), file.contents());
+    assert.strictEqual(file.omexContents(new loc.SedDocument(file)).length, 0);
 
     file.setChildFileContents('cellml_2.cellml', utils.fileContents(utils.resourcePath('cellml_2.cellml')));
 

@@ -326,7 +326,9 @@ public:
      * @param pDocument The @ref SedDocument object, if any.
      *
      * @return The contents, as an @ref UnsignedChars, if the file is an OMEX file and the simulation experiment
-     * description, if any, was created from it and can be written to it, an empty @ref UnsignedChars otherwise.
+     * description, if any, was created from it and can be written to it (i.e. the OMEX file had a CellML or SED-ML
+     * master file when the simulation experiment description was created and it still has that file), an empty
+     * @ref UnsignedChars otherwise.
      */
 
     UnsignedChars omexContents(const SedDocumentPtr &pDocument = {}) const;

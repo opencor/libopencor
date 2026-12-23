@@ -784,11 +784,11 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     //          (see masterFileInfo()).
     // Note #3: the contents of the file from which the document was created may have been set since then (e.g. to some
     //          contents that are temporarily invalid), so we must not rely on its current type to determine whether it
-    //          was a CellML file. Instead, we rely on the document having a master file (i.e. it was created from a
-    //          CellML file or a SED-ML file), but no SED-ML file.
+    //          was a CellML file. Instead, we rely on the document having no SED-ML file.
     // Note #4: our OMEX file may have been loaded after the document was created (see File::setContents()), so we look
-    //          for the file from which the document was created using its file name. If we don't have it anymore, then
-    //          the document cannot be written.
+    //          for the file from which the document was created using its file name. If we don't have it anymore or if
+    //          the document was not created from a CellML file or a SED-ML file (i.e. we had no master file at the time
+    //          or an unknown one), in which case that file name is empty, then the document cannot be written.
     // Note #5: if our OMEX file was loaded with the new SED-ML file to which the document was previously written, then
     //          we write the document to that file rather than to yet another new SED-ML file. A file with the same name
     //          that was added since our OMEX file was loaded is, however, not that file, so it must be kept as is.
@@ -799,33 +799,30 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
 
     if (pDocument != nullptr) {
         auto *documentImpl {pDocument->pimpl()};
+        auto masterFileIndex {fileIndex(documentImpl->mMasterFileName)};
 
-        if (!documentImpl->mMasterFileName.empty()) {
-            auto masterFileIndex {fileIndex(documentImpl->mMasterFileName)};
-
-            if (masterFileIndex == mFiles.size()) {
-                return {};
-            }
-
-            if (documentImpl->mSedmlFile != nullptr) {
-                documentFile = mFiles[masterFileIndex];
-            } else {
-                const std::scoped_lock<std::mutex> lock {documentImpl->mNewSedmlFileNameMutex};
-                auto newSedmlFileIndex {fileIndex(documentImpl->mNewSedmlFileName)};
-
-                if (newSedmlFileIndex < mOriginalFileFormats.size()) {
-                    documentFile = mFiles[newSedmlFileIndex];
-                } else {
-                    newMasterFileName = newSedmlFileName(mFileNames[masterFileIndex]);
-
-                    documentImpl->mNewSedmlFileName = std::get<2>(fileInfo(newMasterFileName));
-                }
-            }
-
-            auto serialisation {pDocument->serialise()};
-
-            documentContents = UnsignedChars(serialisation.begin(), serialisation.end());
+        if (masterFileIndex == mFiles.size()) {
+            return {};
         }
+
+        if (documentImpl->mSedmlFile != nullptr) {
+            documentFile = mFiles[masterFileIndex];
+        } else {
+            const std::scoped_lock<std::mutex> lock {documentImpl->mNewSedmlFileNameMutex};
+            auto newSedmlFileIndex {fileIndex(documentImpl->mNewSedmlFileName)};
+
+            if (newSedmlFileIndex < mOriginalFileFormats.size()) {
+                documentFile = mFiles[newSedmlFileIndex];
+            } else {
+                newMasterFileName = newSedmlFileName(mFileNames[masterFileIndex]);
+
+                documentImpl->mNewSedmlFileName = std::get<2>(fileInfo(newMasterFileName));
+            }
+        }
+
+        auto serialisation {pDocument->serialise()};
+
+        documentContents = UnsignedChars(serialisation.begin(), serialisation.end());
     }
 
     // Determine the file, if any, that needs to be flagged as our master file in our manifest since it may otherwise

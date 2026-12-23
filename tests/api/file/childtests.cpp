@@ -289,13 +289,16 @@ TEST(ChildFileTest, omexContents)
 TEST(ChildFileTest, omexContentsWithNoMasterFile)
 {
     // A simulation experiment description that was created from an OMEX file with no master file has no file to be
-    // written to, so the OMEX file is rebuilt as if no simulation experiment description had been given.
+    // written to, so nothing is returned rather than an OMEX file without it. The OMEX file can, however, still be
+    // rebuilt on its own.
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_several_cellml_files.omex"))};
     auto document {libOpenCOR::SedDocument::create(file)};
     auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
 
-    omexFile->setContents(file->omexContents(document));
+    EXPECT_TRUE(file->omexContents(document).empty());
+
+    omexFile->setContents(file->omexContents());
 
     EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"cellml_2_a.cellml", "cellml_2_b.cellml"}));
     EXPECT_EQ(omexFile->masterFile(), nullptr);
@@ -304,14 +307,15 @@ TEST(ChildFileTest, omexContentsWithNoMasterFile)
 TEST(ChildFileTest, omexContentsWithUnknownMasterFile)
 {
     // A simulation experiment description that was created from an OMEX file with an unknown master file (i.e. neither
-    // a CellML file nor a SED-ML file) cannot be written to it, so the OMEX file is rebuilt as if no simulation
-    // experiment description had been given.
+    // a CellML file nor a SED-ML file) has no file to be written to either.
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/unknown_direct_cellml_file.omex"))};
     auto document {libOpenCOR::SedDocument::create(file)};
     auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
 
-    omexFile->setContents(file->omexContents(document));
+    EXPECT_TRUE(file->omexContents(document).empty());
+
+    omexFile->setContents(file->omexContents());
 
     EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"file.cellml"}));
     EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("file.cellml"));
@@ -344,14 +348,16 @@ TEST(ChildFileTest, omexContentsWithModifiedMasterFile)
     }
 
     // On the other hand, a simulation experiment description that was created from an OMEX file with an unknown master
-    // file is still not written to the OMEX file, even if that master file has since become a CellML file.
+    // file still cannot be written to the OMEX file, even if that master file has since become a CellML file.
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/unknown_direct_cellml_file.omex"))};
     auto document {libOpenCOR::SedDocument::create(file)};
 
     file->setChildFileContents("file.cellml", cellmlContents);
 
-    omexFile->setContents(file->omexContents(document));
+    EXPECT_TRUE(file->omexContents(document).empty());
+
+    omexFile->setContents(file->omexContents());
 
     EXPECT_EQ(omexFile->childFileNames(), libOpenCOR::Strings({"file.cellml"}));
     EXPECT_EQ(omexFile->masterFile(), omexFile->childFile("file.cellml"));
@@ -554,13 +560,14 @@ TEST(ChildFileTest, omexContentsWithNoManifestFile)
 {
     // An OMEX file with no manifest has no child files, so its contents are returned as is, unless some child files are
     // added to it, in which case a manifest is created for them and the original files are kept, but are not listed in
-    // that manifest.
+    // that manifest. It also has no master file, so a simulation experiment description that is created from it cannot
+    // be written to it, unless a CellML file is added to it beforehand.
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_manifest_file.omex"))};
 
     EXPECT_EQ(file->childFileCount(), 0);
     EXPECT_EQ(file->omexContents(), file->contents());
-    EXPECT_EQ(file->omexContents(libOpenCOR::SedDocument::create(file)), file->contents());
+    EXPECT_TRUE(file->omexContents(libOpenCOR::SedDocument::create(file)).empty());
 
     file->setChildFileContents("cellml_2.cellml", libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str()));
 
@@ -579,7 +586,8 @@ TEST(ChildFileTest, omexContentsWithInvalidZipFile)
 {
     // A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It
     // has no child files, so its contents are returned as is, unless some child files are added to it, in which case an
-    // actual OMEX file is created for them.
+    // actual OMEX file is created for them. It also has no master file, so a simulation experiment description that is
+    // created from it cannot be written to it, unless a CellML file is added to it beforehand.
 
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/invalid.omex"), false)};
 
@@ -588,7 +596,7 @@ TEST(ChildFileTest, omexContentsWithInvalidZipFile)
     EXPECT_EQ(file->type(), libOpenCOR::File::Type::OMEX_FILE);
     EXPECT_EQ(file->childFileCount(), 0);
     EXPECT_EQ(file->omexContents(), file->contents());
-    EXPECT_EQ(file->omexContents(libOpenCOR::SedDocument::create(file)), file->contents());
+    EXPECT_TRUE(file->omexContents(libOpenCOR::SedDocument::create(file)).empty());
 
     file->setChildFileContents("cellml_2.cellml", libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str()));
 
