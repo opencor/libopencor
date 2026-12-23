@@ -31,6 +31,7 @@ namespace libOpenCOR {
 class LIBOPENCOR_EXPORT SedSimulation: public SedBase
 {
     friend class SedDocument;
+    friend class SedmlFile;
     friend class SedTask;
 
 public:

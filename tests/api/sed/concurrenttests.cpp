@@ -24,8 +24,8 @@ limitations under the License.
 
 TEST(ConcurrentSedTest, parallelIndependentInstances)
 {
-    // Note: this has no JavaScript equivalent since JavaScript code cannot call libOpenCOR from several threads at
-    //       once.
+    // Note: in JavaScript, we run our instances using startRun() and waitForRun() rather than from several threads
+    //       since JavaScript code cannot call libOpenCOR from several threads at once.
 
     static const auto INSTANCE_COUNT {3U};
     static const auto SIMULATION_PROPERTY {10000};
@@ -70,8 +70,8 @@ TEST(ConcurrentSedTest, parallelIndependentInstances)
 
 TEST(ConcurrentSedTest, parallelSharedDocument)
 {
-    // Note: this has no JavaScript equivalent since JavaScript code cannot call libOpenCOR from several threads at
-    //       once.
+    // Note: in JavaScript, we run our instances using startRun() and waitForRun() rather than from several threads
+    //       since JavaScript code cannot call libOpenCOR from several threads at once.
 
     static const auto SIMULATION_PROPERTY {10000};
 
@@ -90,23 +90,23 @@ TEST(ConcurrentSedTest, parallelSharedDocument)
     std::atomic<bool> instance2Done {false};
     std::atomic<bool> instance3Done {false};
 
-    std::thread thread1([&instance1, &instance1Done]() {
+    std::thread thread1 {[&instance1, &instance1Done]() {
         instance1->run();
 
         instance1Done.store(true);
-    });
+    }};
 
-    std::thread thread2([&instance2, &instance2Done]() {
+    std::thread thread2 {[&instance2, &instance2Done]() {
         instance2->run();
 
         instance2Done.store(true);
-    });
+    }};
 
-    std::thread thread3([&instance3, &instance3Done]() {
+    std::thread thread3 {[&instance3, &instance3Done]() {
         instance3->run();
 
         instance3Done.store(true);
-    });
+    }};
 
     thread1.join();
     thread2.join();
@@ -167,13 +167,13 @@ TEST(ConcurrentSedTest, parallelInstancesWithNlaSystems)
     auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
     auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.sedml"))};
     auto document {libOpenCOR::SedDocument::create(sedmlFile)};
-    auto results = [](const libOpenCOR::SedInstancePtr &pInstance) {
+    auto results {[](const libOpenCOR::SedInstancePtr &pInstance) {
         const auto &instanceTask {pInstance->tasks()[0]};
         const auto state {instanceTask->state(0)};
         const auto algebraicVariable {instanceTask->algebraicVariable(0)};
 
         return std::vector<std::vector<double>> {{state.begin(), state.end()}, {algebraicVariable.begin(), algebraicVariable.end()}};
-    };
+    }};
     auto sequentialInstance {document->instantiate()};
 
     sequentialInstance->run();
@@ -200,4 +200,48 @@ TEST(ConcurrentSedTest, parallelInstancesWithNlaSystems)
         EXPECT_FALSE(instance->hasIssues());
         EXPECT_EQ(results(instance), expectedResults);
     }
+}
+
+TEST(ConcurrentSedTest, parallelDocumentsFromSharedFile)
+{
+    // Make sure that documents that are created from the same SED-ML file at the same time only get their own issues.
+    // Note: this has no JavaScript equivalent since JavaScript code cannot share a file between threads.
+
+    static constexpr size_t THREAD_COUNT {8};
+    static constexpr size_t DOCUMENT_COUNT {50};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/unsupported_sed_changes.omex"))};
+    auto issueDescriptions {[](const libOpenCOR::SedDocumentPtr &pDocument) {
+        libOpenCOR::Strings res;
+
+        for (const auto &issue : pDocument->issues()) {
+            res.push_back(issue->description());
+        }
+
+        return res;
+    }};
+    const auto expectedIssueDescriptions {issueDescriptions(libOpenCOR::SedDocument::create(file))};
+
+    EXPECT_EQ(expectedIssueDescriptions.size(), 4U);
+
+    std::vector<size_t> validDocumentCounts(THREAD_COUNT);
+    std::vector<std::thread> threads;
+
+    threads.reserve(THREAD_COUNT);
+
+    for (size_t i {0}; i < THREAD_COUNT; ++i) {
+        threads.emplace_back([&, i] {
+            for (size_t j {0}; j < DOCUMENT_COUNT; ++j) {
+                if (issueDescriptions(libOpenCOR::SedDocument::create(file)) == expectedIssueDescriptions) {
+                    ++validDocumentCounts[i];
+                }
+            }
+        });
+    }
+
+    for (auto &thread : threads) {
+        thread.join();
+    }
+
+    EXPECT_EQ(validDocumentCounts, std::vector<size_t>(THREAD_COUNT, DOCUMENT_COUNT));
 }

@@ -22,12 +22,12 @@ limitations under the License.
 #include <string_view>
 
 // Conversion between a std::string and a JavaScript string, to be used instead of Embind's conversion for all our
-// std::string values since a std::string may not be valid UTF-8 (e.g., the URL "https://example.com/%FF" gets
+// std::string values since a std::string may not be valid UTF-8 (e.g. the URL "https://example.com/%FF" gets
 // percent-decoded to "https://example.com/\xFF"), in which case Embind would replace an invalid byte with U+FFFD and
-// the original std::string couldn't be retrieved. So, we map an invalid byte to a lone surrogate (e.g., 0xFF to U+DCFF)
+// the original std::string couldn't be retrieved. So, we map an invalid byte to a lone surrogate (e.g. 0xFF to U+DCFF)
 // and back, meaning that a string can always be retrieved from libOpenCOR and given back to it without being altered.
-// We do, however, reject a string with any other lone surrogate (e.g., U+D800) since replacing it with U+FFFD would
-// silently alter the string (e.g., a file name or URL would then refer to another file).
+// We do, however, reject a string with any other lone surrogate (e.g. U+D800) since replacing it with U+FFFD would
+// silently alter the string (e.g. a file name or URL would then refer to another file).
 // Note #1: JsString must be registered as a "string" (see main.cpp), so that it is a string in our TypeScript
 //          declarations.
 // Note #2: the code within the EM_ASM() blocks is such that it doesn't rely on top-level commas since those can get
@@ -35,12 +35,12 @@ limitations under the License.
 // Note #3: we build our JavaScript bindings with shared memory support (see CMakeLists.txt), meaning that HEAPU8 is
 //          backed by a SharedArrayBuffer, which TextDecoder.decode() doesn't accept in a browser. So, we must copy the
 //          bytes of a std::string (using slice() rather than subarray()) before decoding them.
-// Note #4: a string that is rejected (e.g., because it has a lone surrogate) results in a JavaScript exception, which
-//          we throw using emscripten::val::throw_() rather than from within an EM_ASM() block since the latter is
-//          declared as not throwing. Also, a JavaScript exception that leaves WebAssembly doesn't restore the
-//          WebAssembly stack pointer, meaning that some of the WebAssembly stack would be leaked every time a binding
-//          throws. So, every binding that may throw (i.e. that uses fromJsString(), throwError(), or throwRangeError())
-//          must be listed in restoreStackOnThrow() (see main.cpp).
+// Note #4: a string that is rejected (e.g. because it has a lone surrogate) results in a JavaScript exception, which we
+//          throw using emscripten::val::throw_() rather than from within an EM_ASM() block since the latter is declared
+//          as not throwing. Also, a JavaScript exception that leaves WebAssembly doesn't restore the WebAssembly stack
+//          pointer, meaning that some of the WebAssembly stack would be leaked every time a binding throws. So, every
+//          binding that may throw (i.e. that uses fromJsString(), throwError(), or throwRangeError()) must be listed in
+//          restoreStackOnThrow() (see main.cpp).
 
 EMSCRIPTEN_DECLARE_VAL_TYPE(JsString);
 
@@ -190,7 +190,7 @@ inline std::string fromJsString(const JsString &pString)
 
 [[noreturn]] inline void throwError(std::string_view pMessage)
 {
-    // Throw a JavaScript Error with the given message (see Note #4), e.g., when something cannot be done in the current
+    // Throw a JavaScript Error with the given message (see Note #4), e.g. when something cannot be done in the current
     // JavaScript environment.
 
     emscripten::val::global("Error").new_(std::string(pMessage)).throw_();
@@ -198,13 +198,13 @@ inline std::string fromJsString(const JsString &pString)
 
 [[noreturn]] inline void throwRangeError(std::string_view pMessage)
 {
-    // Throw a JavaScript RangeError with the given message (see Note #4), e.g., when a value is rejected by libOpenCOR.
+    // Throw a JavaScript RangeError with the given message (see Note #4), e.g. when a value is rejected by libOpenCOR.
 
     emscripten::val::global("RangeError").new_(std::string(pMessage)).throw_();
 }
 
-// Wrappers for a method or a function that returns a std::string (e.g., libOpenCOR::Issue::description()) and for a
-// method that takes a std::string and returns whether it accepted it (e.g., libOpenCOR::SedBase::setId()), so that they
+// Wrappers for a method or a function that returns a std::string (e.g. libOpenCOR::Issue::description()) and for a
+// method that takes a std::string and returns whether it accepted it (e.g. libOpenCOR::SedBase::setId()), so that they
 // can be bound using a JsString rather than a std::string, e.g.:
 //     .property("id", &JsStringResult<&libOpenCOR::SedBase::id>::call, &JsStringArgument<&libOpenCOR::SedBase::setId, ID_ERROR>::call)
 // Note: a property setter cannot return whether the value was accepted, so we throw a RangeError with the given error

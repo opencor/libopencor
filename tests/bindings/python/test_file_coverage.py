@@ -28,7 +28,7 @@ def test_empty_file():
 def test_file_with_null_character():
     file = loc.File(utils.resource_path("file.txt"))
 
-    file.contents = utils.text_to_list("\0")
+    file.contents = [0]
 
     assert file.type == loc.File.Type.UnknownFile
 
@@ -58,14 +58,14 @@ def test_same_local_file():
 
 
 def test_same_remote_file():
-    file1 = loc.File(utils.RemoteFile)
-    file2 = loc.File(utils.RemoteFile)
+    file1 = loc.File(utils.REMOTE_FILE)
+    file2 = loc.File(utils.REMOTE_FILE)
 
     assert file1 == file2
 
 
 def test_do_not_retrieve_contents():
-    file = loc.File(utils.RemoteFile, False)
+    file = loc.File(utils.REMOTE_FILE, False)
 
     assert file.type == loc.File.Type.UnknownFile
     assert file.contents == []
@@ -97,7 +97,7 @@ def test_manage_local_file_through_manager():
 
 
 def test_manage_remote_file_through_manager():
-    file = loc.File(utils.RemoteFile)
+    file = loc.File(utils.REMOTE_FILE)
     file_manager = loc.FileManager.instance()
 
     assert file_manager.file_count == 1

@@ -20,6 +20,7 @@ limitations under the License.
 
 #include "omexfile.h"
 
+#include <tuple>
 #include <unordered_map>
 
 namespace libOpenCOR {
@@ -27,6 +28,14 @@ namespace libOpenCOR {
 class OmexFile::Impl: public Logger::Impl
 {
 public:
+    struct MasterFileInfo
+    {
+        FilePtr masterFile;
+        bool hasSeveralCandidates {false};
+        size_t cellmlFileCount {0};
+        size_t sedmlFileCount {0};
+    };
+
     UnsignedChars mArchiveContents;
     libcombine::CombineArchive *mArchive;
     std::string mArchiveLocation;
@@ -34,22 +43,40 @@ public:
     std::vector<FilePtr> mFiles;
     std::vector<std::string> mFileNames;
     std::unordered_map<std::string, size_t> mIgnoredFileNameIndexes;
-    FilePtr mMasterFile;
-    size_t mCellmlFileCount {0};
-    size_t mSedmlFileCount {0};
+    bool mHasUnreadableManifest {false};
+
+    // Note: the format, as specified in the manifest, and the version of the contents of the files with which our OMEX
+    //       file was loaded, and the master file that it had then, if any. The files that were added since then come
+    //       after those original files.
+
+    Strings mOriginalFileFormats;
+    std::vector<size_t> mOriginalFileContentsVersions;
+    FilePtr mOriginalMasterFile;
+    FilePtr mFlaggedMasterFile;
 
     explicit Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive, UnsignedChars &&pArchiveContents);
     ~Impl() override;
 
-    const FilePtr &masterFile() const;
+    std::tuple<bool, std::string, std::string> fileInfo(const std::string &pLocation) const;
+    MasterFileInfo masterFileInfo() const;
+    std::string newSedmlFileName(const std::string &pCellmlFileName) const;
+
+    bool hasModifiedFiles() const;
+    UnsignedChars contents(const SedDocumentPtr &pDocument) const;
+
+    FilePtr masterFile() const;
+
     size_t cellmlFileCount() const;
     size_t sedmlFileCount() const;
+
     bool hasFiles() const;
     size_t fileCount() const;
     const Strings &fileNames() const;
     const FilePtrs &files() const;
     const FilePtr &file(size_t pIndex) const;
     const FilePtr &file(const std::string &pFileName) const;
+
+    FilePtr setFileContents(const std::string &pFileName, const UnsignedChars &pContents);
 };
 
 } // namespace libOpenCOR

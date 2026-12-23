@@ -18,6 +18,9 @@ limitations under the License.
 
 #include "sedbase_p.h"
 
+#include "omexfile.h"
+#include "sedmlfile.h"
+
 #include "libopencor/seddocument.h"
 
 #include <unordered_set>
@@ -31,8 +34,32 @@ public:
     size_t mLevel {1};
     size_t mVersion {4};
 
+    SedmlFilePtr mSedmlFile;
+
+    // Note: the OMEX file from which we were created, if any, so that we can be written to it (see
+    //       OmexFile::contents()). We keep a weak pointer to it since it is owned by its file.
+
+    std::weak_ptr<OmexFile> mOmexFile;
+
+    // Note: the master file of the OMEX file from which we were created, if any and if it was a CellML file or a SED-ML
+    //       file, at the time we were created since that OMEX file may have another master file since then. We keep a
+    //       weak pointer to it since it is owned by its OMEX file.
+
+    std::weak_ptr<File> mMasterFile;
+
+    // Note: the base path to use when we are serialised without one, i.e. the location of the master file of the OMEX
+    //       file from which we were created, if any, so that the source of a model in that OMEX file is relative to
+    //       that master file.
+
+    std::string mDefaultBasePath;
+
     std::unordered_set<std::string> mIds;
     std::unordered_set<std::string> mImportedIds;
+
+    // Note: the ids of the elements of our SED-ML file, if any, that we don't model (e.g. data generators and outputs),
+    //       so that we don't give them to our objects since those elements are kept when we are serialised.
+
+    std::unordered_set<std::string> mUnmodelledIds;
 
     SedDataDescriptionPtrs mDataDescriptions;
     SedModelPtrs mModels;
@@ -42,6 +69,14 @@ public:
     SedOutputPtrs mOutputs;
     SedStylePtrs mStyles;
 
+    // Note: the models, simulations, and tasks with which we were populated from our SED-ML file, if any, so that we
+    //       can tell which of them have been added or removed since then.
+
+    SedModelPtrs mSedmlModels;
+    SedSimulationPtrs mSedmlSimulations;
+    SedAbstractTaskPtrs mSedmlTasks;
+
+    bool isSedmlFileId(const std::string &pId, const SedBase::Impl *pSedBase = nullptr) const;
     std::string uniqueId(const std::string &pPrefix);
     bool reserveId(SedBase::Impl *pSedBase);
     void releaseId(SedBase::Impl *pSedBase);
@@ -53,6 +88,10 @@ public:
 
     void serialise(xmlNodePtr pNode) const;
 
+    void keepTrackOfUnmodelledIds();
+    void keepTrackOfSedmlObjects();
+
+    std::string serialiseSedmlFile(const std::string &pBasePath) const;
     std::string serialise(const std::string &pBasePath = {}) const;
 
     bool hasModels() const;

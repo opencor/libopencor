@@ -23,11 +23,11 @@ namespace nb = nanobind;
 #define STRINGIFY(x) #x
 #define MACRO_STRINGIFY(x) STRINGIFY(x)
 
-void fileApi(nb::module_ &m);
-void loggerApi(nb::module_ &m);
-void sedApi(nb::module_ &m);
-void solverApi(nb::module_ &m);
-void versionApi(nb::module_ &m);
+void fileApi(nb::module_ &pModule);
+void loggerApi(nb::module_ &pModule);
+void sedApi(nb::module_ &pModule);
+void solverApi(nb::module_ &pModule);
+void versionApi(nb::module_ &pModule);
 
 NB_MODULE(module, m)
 {

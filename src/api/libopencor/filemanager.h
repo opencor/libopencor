@@ -32,6 +32,16 @@ class LIBOPENCOR_EXPORT FileManager
 
 public:
     /**
+     * Constructors and assignment operators.
+     */
+
+    FileManager(const FileManager &pOther) = delete; /**< No copy constructor allowed, @private. */
+    FileManager(FileManager &&pOther) noexcept = delete; /**< No move constructor allowed, @private. */
+
+    FileManager &operator=(const FileManager &pRhs) = delete; /**< No copy assignment operator allowed, @private. */
+    FileManager &operator=(FileManager &&pRhs) noexcept = delete; /**< No move assignment operator allowed, @private. */
+
+    /**
      * @brief Return the file manager instance.
      *
      * Return the file manager instance.

@@ -74,8 +74,8 @@ elseif(NOT ONLY_BUILD_JAVASCRIPT_THIRD_PARTY_LIBRARIES)
     # Build our package.
     # Note: libCellML, libSBML, and libCOMBINE only need libxml2's tree, parsing (incl. push parsing), serialisation,
     #       and DTD validation support (the latter needs regular expressions support), so we disable everything else
-    #       (e.g., HTML, XPath, XInclude, schemas, catalogs, FTP/HTTP support, the older SAX1 interface, and the
-    #       built-in ISO-8859-2 to ISO-8859-16 encodings, UTF-8, UTF-16, and ISO-8859-1 being always supported).
+    #       (e.g. HTML, XPath, XInclude, schemas, catalogs, FTP/HTTP support, the older SAX1 interface, and the built-in
+    #       ISO-8859-2 to ISO-8859-16 encodings, UTF-8, UTF-16, and ISO-8859-1 being always supported).
 
     build_package(${PACKAGE_NAME}
         URL
@@ -137,8 +137,8 @@ set(LIBXML2_LIBRARY libxml2::libxml2${LIBRARY_SUFFIX} CACHE INTERNAL "${PACKAGE_
 set(LIBXML2_LIBRARY_FILE ${INSTALL_DIR}/lib/libxml2${LIBRARY_SUFFIX}${CMAKE_STATIC_LIBRARY_SUFFIX} CACHE INTERNAL "${PACKAGE_NAME}'s library.")
 set(LIBXML2_DEFINITIONS LIBXML_STATIC CACHE INTERNAL "${PACKAGE_NAME}'s definitions.")
 
-# On Windows, libxml2 (2.14+) uses BCryptGenRandom() to seed its random number generator, so anything that links
-# against our copy of libxml2 also needs to link against bcrypt.
+# On Windows, libxml2 (2.14+) uses BCryptGenRandom() to seed its random number generator, so anything that links against
+# our copy of libxml2 also needs to link against bcrypt.
 # Note: this is the case whether our package was built or retrieved, hence we set it here.
 
 if(WIN32)

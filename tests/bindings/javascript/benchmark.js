@@ -89,6 +89,7 @@ function runBenchmark(name, resourcePath, odeSolver = null, numberOfSteps = 0) {
   }
 
   const REPETITION_COUNT = 5;
+
   const times = [];
 
   for (let i = 0; i < REPETITION_COUNT; ++i) {

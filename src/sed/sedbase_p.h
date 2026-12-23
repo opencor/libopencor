@@ -22,6 +22,13 @@ limitations under the License.
 
 #include "libxml/tree.h"
 
+#include <vector>
+
+namespace libsedml {
+class SedBase;
+class SedListOf;
+} // namespace libsedml
+
 namespace libOpenCOR {
 
 class SedBase::Impl: public Logger::Impl
@@ -33,6 +40,9 @@ public:
     std::weak_ptr<SedDocument> mDocument;
     bool mHasReservedId {false};
 
+    std::string mSedmlId;
+    const libsedml::SedBase *mSedmlObject {nullptr};
+
     explicit Impl(const std::string &pId = {});
     explicit Impl(const SedDocumentPtr &pDocument, const std::string &pIdPrefix);
     ~Impl() override;
@@ -43,6 +53,9 @@ public:
     bool setId(const std::string &pId);
 
     virtual void serialise(xmlNodePtr pNode) const;
+
+    static void reorderSedmlObjects(libsedml::SedListOf *pSedmlList,
+                                    const std::vector<libsedml::SedBase *> &pSedmlObjects);
 };
 
 } // namespace libOpenCOR

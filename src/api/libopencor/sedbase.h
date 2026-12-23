@@ -31,6 +31,7 @@ namespace libOpenCOR {
 class LIBOPENCOR_EXPORT SedBase: public Logger
 {
     friend class SedDocument;
+    friend class SedmlFile;
 
 public:
     /**
@@ -72,8 +73,10 @@ public:
      * @brief Return whether the given id is a duplicate.
      *
      * Return whether the given id is already used by another object of the simulation experiment description for which
-     * this object was created. The id of this object is not a duplicate unless this object was removed from its
-     * simulation experiment description and another object was then given its id.
+     * this object was created or, if that simulation experiment description was created from a SED-ML file, by an
+     * element of that SED-ML file that is not modelled, but that is kept when the simulation experiment description is
+     * serialised (e.g. a data generator or an output). The id of this object is not a duplicate unless this object was
+     * removed from its simulation experiment description and another object was then given its id.
      *
      * @param pId The id as a @c std::string.
      *

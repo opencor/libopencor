@@ -43,7 +43,10 @@ public:
 
     static OmexFilePtr create(const FilePtr &pFile);
 
-    const FilePtr &masterFile() const;
+    UnsignedChars contents(const SedDocumentPtr &pDocument = {}) const;
+
+    FilePtr masterFile() const;
+
     size_t cellmlFileCount() const;
     size_t sedmlFileCount() const;
 
@@ -53,6 +56,8 @@ public:
     const FilePtrs &files() const;
     const FilePtr &file(size_t pIndex) const;
     const FilePtr &file(const std::string &pFileName) const;
+
+    FilePtr setFileContents(const std::string &pFileName, const UnsignedChars &pContents);
 
 private:
     class Impl;

@@ -20,7 +20,7 @@ limitations under the License.
 
 TEST(CoverageFileTest, emptyFile)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("file.txt"));
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("file.txt"))};
 
     file->setContents({});
 
@@ -29,7 +29,7 @@ TEST(CoverageFileTest, emptyFile)
 
 TEST(CoverageFileTest, fileWithNullCharacter)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("file.txt"));
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("file.txt"))};
 
     file->setContents({0});
 
@@ -38,14 +38,14 @@ TEST(CoverageFileTest, fileWithNullCharacter)
 
 TEST(CoverageFileTest, sedmlFileWithNoParent)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.sedml"));
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.sedml"))};
 
     file->setContents(libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(file->path()).c_str()));
 }
 
 TEST(CoverageFileTest, irretrievableVirtualFile)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("irretrievable_file.txt"), false);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("irretrievable_file.txt"), false)};
 
     EXPECT_FALSE(file->hasIssues());
 }
@@ -58,23 +58,23 @@ TEST(CoverageFileTest, irretrievableRemoteFile)
 TEST(CoverageFileTest, sameLocalFile)
 {
     auto filePath {libOpenCOR::resourcePath("file.txt")};
-    auto file1 = libOpenCOR::File::create(filePath);
-    auto file2 = libOpenCOR::File::create(filePath);
+    auto file1 {libOpenCOR::File::create(filePath)};
+    auto file2 {libOpenCOR::File::create(filePath)};
 
     EXPECT_EQ(file1, file2);
 }
 
 TEST(CoverageFileTest, sameRemoteFile)
 {
-    auto file1 = libOpenCOR::File::create(libOpenCOR::REMOTE_FILE);
-    auto file2 = libOpenCOR::File::create(libOpenCOR::REMOTE_FILE);
+    auto file1 {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE)};
+    auto file2 {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE)};
 
     EXPECT_EQ(file1, file2);
 }
 
 TEST(CoverageFileTest, doNotRetrieveContents)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::REMOTE_FILE, false);
+    auto file {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE, false)};
 
     EXPECT_EQ(file->type(), libOpenCOR::File::Type::UNKNOWN_FILE);
     EXPECT_EQ(file->contents(), libOpenCOR::UnsignedChars());
@@ -82,8 +82,8 @@ TEST(CoverageFileTest, doNotRetrieveContents)
 
 TEST(CoverageFileTest, unmanageFileWithChildren)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"));
-    auto &fileManager = libOpenCOR::FileManager::instance();
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+    auto &fileManager {libOpenCOR::FileManager::instance()};
 
     EXPECT_EQ(fileManager.fileCount(), 3U);
 
@@ -94,8 +94,8 @@ TEST(CoverageFileTest, unmanageFileWithChildren)
 
 TEST(CoverageFileTest, manageLocalFileThroughManager)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("file.txt"));
-    auto &fileManager = libOpenCOR::FileManager::instance();
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("file.txt"))};
+    auto &fileManager {libOpenCOR::FileManager::instance()};
 
     EXPECT_EQ(fileManager.fileCount(), 1U);
 
@@ -109,8 +109,8 @@ TEST(CoverageFileTest, manageLocalFileThroughManager)
 
 TEST(CoverageFileTest, manageRemoteFileThroughManager)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::REMOTE_FILE);
-    auto &fileManager = libOpenCOR::FileManager::instance();
+    auto file {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE)};
+    auto &fileManager {libOpenCOR::FileManager::instance()};
 
     EXPECT_EQ(fileManager.fileCount(), 1U);
 

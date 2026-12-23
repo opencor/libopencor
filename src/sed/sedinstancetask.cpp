@@ -50,9 +50,9 @@ EM_JS(intptr_t, toFloat64ArrayJS, (const void* data, size_t size), {
     //       our view remains valid even after our memory has grown (as long as our results don't get reallocated).
 }); // clang-format on
 
-static emscripten::val toFloat64Array(std::span<const double> data)
+static emscripten::val toFloat64Array(std::span<const double> pData)
 {
-    return emscripten::val::take_ownership(reinterpret_cast<emscripten::EM_VAL>(toFloat64ArrayJS(data.data(), data.size())));
+    return emscripten::val::take_ownership(reinterpret_cast<emscripten::EM_VAL>(toFloat64ArrayJS(pData.data(), pData.size())));
 }
 #endif
 
@@ -135,12 +135,12 @@ SedInstanceTask::Impl::Impl(const SedAbstractTaskPtr &pTask)
     // Retrieve our various strings.
 
     if (mDifferentialModel) {
-        auto variable = mAnalyserModel->voi()->variable();
+        auto variable {mAnalyserModel->voi()->variable()};
 
         mVoiName = name(variable);
         mVoiUnit = variable->units()->name();
 
-        const auto stateCount = mStateCount;
+        const auto stateCount {mStateCount};
 
         mStateNames.resize(stateCount);
         mStateUnits.resize(stateCount);
@@ -148,7 +148,7 @@ SedInstanceTask::Impl::Impl(const SedAbstractTaskPtr &pTask)
         mRateNames.resize(stateCount);
         mRateUnits.resize(stateCount);
 
-        const auto &states = mAnalyserModel->states();
+        const auto &states {mAnalyserModel->states()};
 
         for (size_t i {0}; i < stateCount; ++i) {
             mStateNames[i] = name(states[i]->variable());
@@ -159,36 +159,36 @@ SedInstanceTask::Impl::Impl(const SedAbstractTaskPtr &pTask)
         }
     }
 
-    const auto constantCount = mConstantCount;
+    const auto constantCount {mConstantCount};
 
     mConstantNames.resize(constantCount);
     mConstantUnits.resize(constantCount);
 
-    const auto &constants = mAnalyserModel->constants();
+    const auto &constants {mAnalyserModel->constants()};
 
     for (size_t i {0}; i < constantCount; ++i) {
         mConstantNames[i] = name(constants[i]->variable());
         mConstantUnits[i] = constants[i]->variable()->units()->name();
     }
 
-    const auto computedConstantCount = mComputedConstantCount;
+    const auto computedConstantCount {mComputedConstantCount};
 
     mComputedConstantNames.resize(computedConstantCount);
     mComputedConstantUnits.resize(computedConstantCount);
 
-    const auto &computedConstants = mAnalyserModel->computedConstants();
+    const auto &computedConstants {mAnalyserModel->computedConstants()};
 
     for (size_t i {0}; i < computedConstantCount; ++i) {
         mComputedConstantNames[i] = name(computedConstants[i]->variable());
         mComputedConstantUnits[i] = computedConstants[i]->variable()->units()->name();
     }
 
-    const auto algebraicVariableCount = mAlgebraicVariableCount;
+    const auto algebraicVariableCount {mAlgebraicVariableCount};
 
     mAlgebraicVariableNames.resize(algebraicVariableCount);
     mAlgebraicVariableUnits.resize(algebraicVariableCount);
 
-    const auto &algebraicVariables = mAnalyserModel->algebraicVariables();
+    const auto &algebraicVariables {mAnalyserModel->algebraicVariables()};
 
     for (size_t i {0}; i < algebraicVariableCount; ++i) {
         mAlgebraicVariableNames[i] = name(algebraicVariables[i]->variable());
@@ -199,7 +199,7 @@ SedInstanceTask::Impl::Impl(const SedAbstractTaskPtr &pTask)
     // variable (i.e. a state, a constant, a computed constant, or an algebraic variable), so that we can reinitialise
     // them when applying our changes (see applyChanges()).
 
-    auto variableValue = [this](const libcellml::AnalyserVariablePtr &pAnalyserVariable) -> double * {
+    auto variableValue {[this](const libcellml::AnalyserVariablePtr &pAnalyserVariable) -> double * {
         const auto index {pAnalyserVariable->index()};
 
         switch (pAnalyserVariable->type()) {
@@ -212,9 +212,9 @@ SedInstanceTask::Impl::Impl(const SedAbstractTaskPtr &pTask)
         default: // libcellml::AnalyserVariable::Type::ALGEBRAIC_VARIABLE.
             return mAlgebraicVariables + index; // NOLINT
         }
-    };
+    }};
     std::unordered_set<const double *> handledVariables;
-    auto addInitialisation = [&](auto &pSelf, const libcellml::AnalyserVariablePtr &pAnalyserVariable) { // NOLINT
+    auto addInitialisation {[&](auto &pSelf, const libcellml::AnalyserVariablePtr &pAnalyserVariable) { // NOLINT
         auto *variable {variableValue(pAnalyserVariable)};
 
         if ((pAnalyserVariable->type() == libcellml::AnalyserVariable::Type::COMPUTED_CONSTANT)
@@ -241,7 +241,7 @@ SedInstanceTask::Impl::Impl(const SedAbstractTaskPtr &pTask)
         mInitialisations.push_back({variable, variableValue(initialValueAnalyserVariable),
                                     libcellml::Units::scalingFactor(pAnalyserVariable->variable()->units(), initialisingVariable->units())
                                         * libcellml::Units::scalingFactor(initialValueVariable->units(), initialValueAnalyserVariable->variable()->units())});
-    };
+    }};
 
     for (const auto &state : mAnalyserModel->states()) {
         addInitialisation(addInitialisation, state);
@@ -265,7 +265,7 @@ void SedInstanceTask::Impl::waitForResume(std::unique_lock<std::mutex> &pPauseLo
     const auto pauseStart {std::chrono::steady_clock::now()};
 
     mPauseConditionVariable->wait(pPauseLock, [this]() {
-        const auto runControl = mRunControl->load(std::memory_order_relaxed);
+        const auto runControl {mRunControl->load(std::memory_order_relaxed)};
 
         return ((runControl & INSTANCE_RUN_CONTROL_PAUSE) == 0) || ((runControl & INSTANCE_RUN_CONTROL_STOP) != 0);
     });
@@ -295,7 +295,7 @@ bool SedInstanceTask::Impl::waitForDelay()
     std::optional<std::chrono::steady_clock::time_point> deadline;
 
     {
-        std::unique_lock<std::mutex> pauseLock(*mPauseMutex);
+        std::unique_lock<std::mutex> pauseLock {*mPauseMutex};
 
         for (;;) {
             const auto runControl {mRunControl->load(std::memory_order_relaxed)};
@@ -322,10 +322,10 @@ bool SedInstanceTask::Impl::waitForDelay()
 
             deadline = mPreviousPointTime + std::chrono::nanoseconds(delay);
 
-            const auto interrupted = mPauseConditionVariable->wait_until(pauseLock, *deadline, [this, delay]() {
+            const auto interrupted {mPauseConditionVariable->wait_until(pauseLock, *deadline, [this, delay]() {
                 return (mDelay->load(std::memory_order_relaxed) != delay)
                        || ((mRunControl->load(std::memory_order_relaxed) & INTERRUPTIONS) != 0);
-            });
+            })};
 
             if (!interrupted) {
                 break;
@@ -347,7 +347,7 @@ bool SedInstanceTask::Impl::waitForDelay()
     //       and make very short delays much longer than requested. This way, if we are late for an output point, we
     //       catch up by not waiting (as much) for the next ones, meaning that our delay is honoured on average.
     //       However, we don't catch up for more than MAX_CATCH_UP, so that our output points don't get made available
-    //       in a large burst should we get delayed for a long time (e.g., because computing an output point took much
+    //       in a large burst should we get delayed for a long time (e.g. because computing an output point took much
     //       longer than our delay).
 
     static constexpr auto MAX_CATCH_UP {std::chrono::milliseconds(50)};
@@ -365,13 +365,13 @@ void SedInstanceTask::Impl::allocateResults(size_t pResultsSize)
     //          return zero-copy NumPy arrays.
     // Note #2: when (re)allocating our results, we release our previous results first (to limit our peak memory usage)
     //          and only then allocate our new results, which we do into a local structure that we move into ours once
-    //          all of its arrays have been allocated. This means that should an allocation fail (e.g., std::bad_alloc),
+    //          all of its arrays have been allocated. This means that should an allocation fail (e.g. std::bad_alloc),
     //          our results structure would be left empty rather than with an inconsistent results size and arrays of
     //          mismatched sizes (which would result in out-of-bounds accesses when retrieving our results).
-    // Note #3: on a 32-bit platform (e.g., WebAssembly), the size of an array may overflow (e.g., with many constants
-    //          and a large number of steps), in which case we would allocate an array that is too small for our
-    //          results, hence we check for it. We cannot trigger such an overflow on a 64-bit platform, so we ignore
-    //          our check during code coverage.
+    // Note #3: on a 32-bit platform (e.g. WebAssembly), the size of an array may overflow (e.g. with many constants and
+    //          a large number of steps), in which case we would allocate an array that is too small for our results,
+    //          hence we check for it. We cannot trigger such an overflow on a 64-bit platform, so we ignore our check
+    //          during code coverage.
 
     if (mResults.resultsSize == pResultsSize) {
         return;
@@ -379,7 +379,7 @@ void SedInstanceTask::Impl::allocateResults(size_t pResultsSize)
 
     mResults = {};
 
-    auto arraySize = [pResultsSize](size_t pCount) {
+    auto arraySize {[pResultsSize](size_t pCount) {
 #ifndef CODE_COVERAGE_ENABLED
         if ((pCount != 0) && (pResultsSize > (std::numeric_limits<size_t>::max() / pCount))) {
             throw std::length_error("the results are too large to be allocated");
@@ -387,7 +387,7 @@ void SedInstanceTask::Impl::allocateResults(size_t pResultsSize)
 #endif
 
         return pCount * pResultsSize;
-    };
+    }};
     SedInstanceTaskResults results;
 
     results.resultsSize = pResultsSize;
@@ -431,7 +431,7 @@ void SedInstanceTask::Impl::nanFillResults(size_t pFromIndex)
 {
     // Fill our results with NaN values from the given index onwards.
 
-    auto nanFillRowTails = [pFromIndex, this](Doubles &pResults, size_t pCount) {
+    auto nanFillRowTails {[pFromIndex, this](Doubles &pResults, size_t pCount) {
         for (size_t i {0}; i < pCount; ++i) {
             const auto rowStart {i * mResults.resultsSize};
 
@@ -439,7 +439,7 @@ void SedInstanceTask::Impl::nanFillResults(size_t pFromIndex)
                       pResults.begin() + static_cast<std::ptrdiff_t>(rowStart + mResults.resultsSize),
                       NAN);
         }
-    };
+    }};
 
     std::fill(mResults.voi.begin() + static_cast<std::ptrdiff_t>(pFromIndex),
               mResults.voi.end(),
@@ -484,12 +484,12 @@ void SedInstanceTask::Impl::applyChanges()
     // initialises a variable that depends on a computed constant when computing our computed constants, which means
     // that it may override a change to that variable).
 
-    auto isChangedVariable = [this](const double *pVariable) {
+    auto isChangedVariable {[this](const double *pVariable) {
         return std::ranges::any_of(mChanges, [pVariable](const auto &pChange) {
             return pChange.first == pVariable;
         });
-    };
-    auto setVariables = [&]() {
+    }};
+    auto setVariables {[&]() {
         for (const auto &[variable, value] : mChanges) {
             *variable = value;
         }
@@ -499,7 +499,7 @@ void SedInstanceTask::Impl::applyChanges()
                 *initialisation.variable = initialisation.scalingFactor * *initialisation.initialValue;
             }
         }
-    };
+    }};
 
     setVariables();
 
@@ -590,11 +590,11 @@ void SedInstanceTask::Impl::run(double pVoiStart, double pVoiEnd, double pVoiInt
     // Set up a guard function to fill the tail of our results with NaN values in case we exit this function before
     // reaching the end of our simulation.
 
-    auto guard = [this, &index, pTrackResults]() {
+    auto guard {[this, &index, pTrackResults]() {
         if (pTrackResults) {
             nanFillResults(index + 1);
         }
-    };
+    }};
 
     // Compute the differential model.
     // Note: when tracking our results, we take exactly as many steps as our results can hold (see run() below).
@@ -604,16 +604,16 @@ void SedInstanceTask::Impl::run(double pVoiStart, double pVoiEnd, double pVoiInt
     size_t voiCounter {0};
     auto voiEndReached {pTrackResults ? (lastVoiCounter == 0) : fuzzyCompare(mVoi, pVoiEnd)};
 
-    const auto computeRates = mRuntime->computeRates();
-    const auto computeVariablesForDifferentialModel = mRuntime->computeVariablesForDifferentialModel();
+    const auto computeRates {mRuntime->computeRates()};
+    const auto computeVariablesForDifferentialModel {mRuntime->computeVariablesForDifferentialModel()};
 
     while (!voiEndReached) {
         // Check whether a pause or stop has been requested.
 
-        const auto runControl = mRunControl->load(std::memory_order_relaxed);
+        const auto runControl {mRunControl->load(std::memory_order_relaxed)};
 
         if ((runControl & INSTANCE_RUN_CONTROL_PAUSE) != 0) {
-            std::unique_lock<std::mutex> pauseLock(*mPauseMutex);
+            std::unique_lock<std::mutex> pauseLock {*mPauseMutex};
 
             waitForResume(pauseLock);
 
@@ -722,9 +722,9 @@ bool SedInstanceTask::Impl::prepareRun()
     // Prepare ourselves to be run.
     // Note: we are called from the thread that runs us or that starts running us (see SedInstance::Impl::prepareRun()),
     //       i.e. before we actually get run. This means that our results are (re)allocated before we get run, so that
-    //       they can be safely retrieved while we are being run (e.g., to plot them progressively). This also means
-    //       that our simulation settings and model changes are those that were in effect when we were asked to be run,
-    //       even if they get changed while we are being run.
+    //       they can be safely retrieved while we are being run (e.g. to plot them progressively). This also means that
+    //       our simulation settings and model changes are those that were in effect when we were asked to be run, even
+    //       if they get changed while we are being run.
 
     // Reset our progress counters.
 
@@ -763,7 +763,7 @@ bool SedInstanceTask::Impl::prepareRun()
 
     // Retrieve our changes.
     // Note: this must be done after (re)allocating our results. Indeed, retrieving our changes may result in some
-    //       warnings (e.g., a change that cannot be applied) and should the (re)allocation of our results then throw an
+    //       warnings (e.g. a change that cannot be applied) and should the (re)allocation of our results then throw an
     //       exception, those warnings would never be reported nor reset (see SedInstance::Impl::prepareRun()), which
     //       would prevent us from ever being run again.
 
@@ -792,9 +792,9 @@ double SedInstanceTask::Impl::run()
 
     initialise();
 
-    // Make sure that our model could be (re)initialised. It may not be possible, e.g., if an NLA system cannot be
-    // solved at our initial time (which may have been changed since we were created), in which case we have no results
-    // to report. Also, we must not go any further since our ODE solver, if any, may not have been (re)initialised.
+    // Make sure that our model could be (re)initialised. It may not be possible, e.g. if an NLA system cannot be solved
+    // at our initial time (which may have been changed since we were created), in which case we have no results to
+    // report. Also, we must not go any further since our ODE solver, if any, may not have been (re)initialised.
 
     if (hasIssues()) {
         nanFillResults(0);
@@ -1110,9 +1110,9 @@ const emscripten::val &SedInstanceTask::voi() const noexcept
     static thread_local const double *cachedDataPtr {nullptr};
     static thread_local auto cachedSize {SIZE_MAX};
 
-    const auto &data = pimpl()->voi();
-    const auto *dataPtr = data.data();
-    const auto dataSize = data.size();
+    const auto &data {pimpl()->voi()};
+    const auto *dataPtr {data.data()};
+    const auto dataSize {data.size()};
 
     if ((cachedDataPtr != dataPtr) || (cachedSize != dataSize)) {
         res = toFloat64Array(data);
@@ -1153,9 +1153,9 @@ const emscripten::val &SedInstanceTask::state(size_t pIndex) const noexcept
     static thread_local const double *cachedFlatPtr {nullptr};
     static thread_local auto cachedStride {SIZE_MAX};
 
-    const auto &data = pimpl()->state(pIndex);
-    const auto *flatPtr = data.data() - pIndex * data.size();
-    const auto stride = data.size();
+    const auto &data {pimpl()->state(pIndex)};
+    const auto *flatPtr {data.data() - pIndex * data.size()};
+    const auto stride {data.size()};
 
     if ((cachedIndex != pIndex) || (cachedFlatPtr != flatPtr) || (cachedStride != stride)) {
         res = toFloat64Array(data);
@@ -1197,9 +1197,9 @@ const emscripten::val &SedInstanceTask::rate(size_t pIndex) const noexcept
     static thread_local const double *cachedFlatPtr {nullptr};
     static thread_local auto cachedStride {SIZE_MAX};
 
-    const auto &data = pimpl()->rate(pIndex);
-    const auto *flatPtr = data.data() - pIndex * data.size();
-    const auto stride = data.size();
+    const auto &data {pimpl()->rate(pIndex)};
+    const auto *flatPtr {data.data() - pIndex * data.size()};
+    const auto stride {data.size()};
 
     if ((cachedIndex != pIndex) || (cachedFlatPtr != flatPtr) || (cachedStride != stride)) {
         res = toFloat64Array(data);
@@ -1241,9 +1241,9 @@ const emscripten::val &SedInstanceTask::constant(size_t pIndex) const noexcept
     static thread_local const double *cachedFlatPtr {nullptr};
     static thread_local auto cachedStride {SIZE_MAX};
 
-    const auto &data = pimpl()->constant(pIndex);
-    const auto *flatPtr = data.data() - pIndex * data.size();
-    const auto stride = data.size();
+    const auto &data {pimpl()->constant(pIndex)};
+    const auto *flatPtr {data.data() - pIndex * data.size()};
+    const auto stride {data.size()};
 
     if ((cachedIndex != pIndex) || (cachedFlatPtr != flatPtr) || (cachedStride != stride)) {
         res = toFloat64Array(data);
@@ -1285,9 +1285,9 @@ const emscripten::val &SedInstanceTask::computedConstant(size_t pIndex) const no
     static thread_local const double *cachedFlatPtr {nullptr};
     static thread_local auto cachedStride {SIZE_MAX};
 
-    const auto &data = pimpl()->computedConstant(pIndex);
-    const auto *flatPtr = data.data() - pIndex * data.size();
-    const auto stride = data.size();
+    const auto &data {pimpl()->computedConstant(pIndex)};
+    const auto *flatPtr {data.data() - pIndex * data.size()};
+    const auto stride {data.size()};
 
     if ((cachedIndex != pIndex) || (cachedFlatPtr != flatPtr) || (cachedStride != stride)) {
         res = toFloat64Array(data);
@@ -1329,9 +1329,9 @@ const emscripten::val &SedInstanceTask::algebraicVariable(size_t pIndex) const n
     static thread_local const double *cachedFlatPtr {nullptr};
     static thread_local auto cachedStride {SIZE_MAX};
 
-    const auto &data = pimpl()->algebraicVariable(pIndex);
-    const auto *flatPtr = data.data() - pIndex * data.size();
-    const auto stride = data.size();
+    const auto &data {pimpl()->algebraicVariable(pIndex)};
+    const auto *flatPtr {data.data() - pIndex * data.size()};
+    const auto stride {data.size()};
 
     if ((cachedIndex != pIndex) || (cachedFlatPtr != flatPtr) || (cachedStride != stride)) {
         res = toFloat64Array(data);

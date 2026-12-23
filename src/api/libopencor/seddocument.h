@@ -29,6 +29,7 @@ namespace libOpenCOR {
 class LIBOPENCOR_EXPORT SedDocument: public Logger
     , public std::enable_shared_from_this<SedDocument>
 {
+    friend class OmexFile;
     friend class SedAbstractTask;
     friend class SedBase;
     friend class SedInstanceTask;
@@ -65,13 +66,25 @@ public:
     static SedDocumentPtr create(const FilePtr &pFile = {});
 
 #ifdef __EMSCRIPTEN__
+    /**
+     * @brief Create a @ref SedDocument object with no file.
+     *
+     * Factory method to create a @ref SedDocument object with no file, i.e. the same as calling @ref create() with no
+     * argument. It is only meant for our JavaScript bindings, which ignore default arguments, so that a document can be
+     * created there without passing a file.
+     *
+     * @return A smart pointer to a @ref SedDocument object.
+     */
+
     static SedDocumentPtr defaultCreate();
 #endif
 
     /**
      * @brief Return the serialised version of this simulation experiment description.
      *
-     * Return the @c std::string serialised version of this simulation experiment description.
+     * Return the @c std::string serialised version of this simulation experiment description. If this simulation
+     * experiment description was created from an OMEX file, then the location of its master file is used as the base
+     * path, so that the source of a model or data description in that OMEX file is relative to that master file.
      *
      * @return The @c std::string serialised version of this simulation experiment description.
      */
@@ -83,8 +96,8 @@ public:
      *
      * Return the @c std::string serialised version of this simulation experiment description with the given base path.
      *
-     * @param pBasePath The @c std::string base path to use to determine the relative path, if possible, of a model
-     * source.
+     * @param pBasePath The @c std::string base path to use to determine the relative path, if possible, of the source
+     * of a model or data description.
      *
      * @return The @c std::string serialised version of this simulation experiment description.
      */
@@ -137,7 +150,7 @@ public:
      * @brief Add the given model.
      *
      * Add the given model, if it was created for this simulation experiment description and if its id is not already
-     * used by another object of this simulation experiment description (e.g., because the model was removed and another
+     * used by another object of this simulation experiment description (e.g. because the model was removed and another
      * object was then given its id).
      *
      * @param pModel The @ref SedModel object to be added.
@@ -214,8 +227,8 @@ public:
      * @brief Add the given simulation.
      *
      * Add the given simulation, if it was created for this simulation experiment description and if its id is not
-     * already used by another object of this simulation experiment description (e.g., because the simulation was
-     * removed and another object was then given its id).
+     * already used by another object of this simulation experiment description (e.g. because the simulation was removed
+     * and another object was then given its id).
      *
      * @param pSimulation The @ref SedSimulation object to be added.
      *
@@ -291,7 +304,7 @@ public:
      * @brief Add the given task.
      *
      * Add the given task, if it was created for this simulation experiment description and if its id is not already
-     * used by another object of this simulation experiment description (e.g., because the task was removed and another
+     * used by another object of this simulation experiment description (e.g. because the task was removed and another
      * object was then given its id).
      *
      * @param pTask The @ref SedAbstractTask object to be added.

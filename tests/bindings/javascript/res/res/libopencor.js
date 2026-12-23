@@ -333,7 +333,7 @@ function delay() {
 }
 
 function formattedNumber(number) {
-  // Format the given number using three significant digits, but without any decimals if they are all zeroes (e.g.,
+  // Format the given number using three significant digits, but without any decimals if they are all zeroes (e.g.
   // "1.00" becomes "1" while "1.50" remains "1.50").
 
   return number.toPrecision(3).replace(/\.0+$/, '');
@@ -519,7 +519,7 @@ export function setupDelayWheel() {
   });
 
   // Scroll our wheel (sideways or up/down) to increase/decrease our delay.
-  // Note: a scroll may be expressed in lines (e.g., in Firefox) rather than in pixels, hence we convert it to pixels.
+  // Note: a scroll may be expressed in lines (e.g. in Firefox) rather than in pixels, hence we convert it to pixels.
 
   wheel.addEventListener(
     'wheel',

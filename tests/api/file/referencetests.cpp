@@ -14,8 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-#include "utils.h"
-
 #include "tests/utils.h"
 
 #include <filesystem>
@@ -85,6 +83,8 @@ TEST(ReferenceFileTest, cellmlFileWithMissingLocalImport)
 TEST(ReferenceFileTest, cellmlFileWithEmptyLocalImport)
 {
     // An empty import cannot be a model, so it is an unresolved reference, as is a managed file with no contents.
+    // Note: this has no JavaScript equivalent since there is no file system in WebAssembly, so an import can only be
+    //       retrieved if it is managed and has some contents.
 
     auto dir {std::filesystem::temp_directory_path() / "libopencor_cellml_file_with_empty_local_import"};
 
@@ -105,7 +105,9 @@ TEST(ReferenceFileTest, cellmlFileWithUnreadableLocalImport)
 {
     // An import that exists but that cannot be read is an unresolved reference.
     // Note #1: on Windows, permissions cannot prevent the owner of a file from reading it.
-    // Note #2: a privileged user (e.g., root) can read a file whatever its permissions, in which case we skip the test.
+    // Note #2: a privileged user (e.g. root) can read a file whatever its permissions, in which case we skip the test.
+    // Note #3: this has no JavaScript equivalent since there is no file system in WebAssembly, so an import can only be
+    //          retrieved if it is managed and has some contents.
 
     auto dir {std::filesystem::temp_directory_path() / "libopencor_cellml_file_with_unreadable_local_import"};
     auto importFilePath {dir / "parameters.cellml"};
@@ -159,9 +161,9 @@ TEST(ReferenceFileTest, cellmlFileWithInMemoryImports)
 
     static const std::string BASE_URL {std::string(libOpenCOR::REMOTE_BASE_PATH) + "/support/cellml/missing_imports/"};
 
-    auto contents = [](const std::string &pFileName) {
+    auto contents {[](const std::string &pFileName) {
         return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
-    };
+    }};
     auto file {libOpenCOR::File::create(BASE_URL + "model.cellml", false)};
     auto modelContents {contents("model.cellml")};
 
@@ -253,9 +255,9 @@ TEST(ReferenceFileTest, sedmlFileWithInMemoryModel)
 
     static const std::string BASE_URL {std::string(libOpenCOR::REMOTE_BASE_PATH) + "/support/cellml/missing_imports/"};
 
-    auto contents = [](const std::string &pFileName) {
+    auto contents {[](const std::string &pFileName) {
         return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
-    };
+    }};
     auto file {libOpenCOR::File::create(BASE_URL + "simulation.sedml", false)};
     auto fileContents {sedmlContents({"model.cellml"})};
 
@@ -319,15 +321,15 @@ TEST(ReferenceFileTest, remoteOmexFileWithInMemoryReferences)
 
     auto unresolvedReferences {file->unresolvedReferences()};
 
-    ASSERT_EQ(unresolvedReferences.size(), 2U);
+    GTEST_ASSERT_EQ(unresolvedReferences.size(), 2U);
     ASSERT_TRUE(unresolvedReferences[0].ends_with(libOpenCOR::pathToString(std::filesystem::path(".virtual.contents") / "components" / "component.cellml")));
 
     const auto &componentFileName {unresolvedReferences[0]};
     auto unitsFileName {componentFileName.substr(0, componentFileName.size() - std::string("components/component.cellml").size()) + "units.cellml"};
     const auto &missingModelFileName {unresolvedReferences[1]};
-    auto contents = [](const std::string &pFileName) {
+    auto contents {[](const std::string &pFileName) {
         return libOpenCOR::fileContents(libOpenCOR::resourcePath("support/cellml/model_with_nested_imports/" + pFileName));
-    };
+    }};
 
     auto componentFile {libOpenCOR::File::create(componentFileName, false)};
 

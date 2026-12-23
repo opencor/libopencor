@@ -14,8 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-#include "utils.h"
-
 #include "tests/utils.h"
 
 #include <libopencor>
@@ -25,13 +23,13 @@ limitations under the License.
 
 TEST(CoverageSedTest, initialise)
 {
-    static const std::string expectedSerialisation {R"(<?xml version="1.0" encoding="UTF-8"?>
+    static const std::string EXPECTED_SERIALISATION {R"(<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4"/>
 )"};
 
     auto document {libOpenCOR::SedDocument::create()};
 
-    EXPECT_EQ(document->serialise(), expectedSerialisation);
+    EXPECT_EQ(document->serialise(), EXPECTED_SERIALISATION);
 }
 
 TEST(CoverageSedTest, models)
@@ -102,41 +100,32 @@ TEST(CoverageSedTest, models)
 
 namespace {
 
-std::string sedChangesExpectedSerialisation(const std::string &pSource, const std::string &pChanges)
+std::string sedChangesExpectedSerialisation(const std::string &pChanges)
 {
     return std::string(R"(<?xml version="1.0" encoding="UTF-8"?>
-<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version3" xmlns:cellml="http://www.cellml.org/cellml/2.0#" level="1" version="3">
   <listOfModels>
-    <model id="model" language="urn:sedml:language:cellml" source="file://)")
-        .append(
-#ifdef BUILDING_ON_WINDOWS
-            std::string("/").append(libOpenCOR::forwardSlashPath(pSource))
-#else
-            pSource
-#endif
-                )
-        .append(pChanges.empty() ? R"("/>)" : std::string(R"(">
+    <model id="model" language="urn:sedml:language:cellml" source="file.cellml">
       <listOfChanges>)")
-                                                  .append(pChanges)
-                                                  .append(R"(      </listOfChanges>
-    </model>)"))
-        .append(R"(
+        .append(pChanges)
+        .append(R"(      </listOfChanges>
+    </model>
   </listOfModels>
   <listOfSimulations>
-    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfPoints="50000">
       <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
           <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
           <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
+          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
           <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
           <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
           <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
+          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
         </listOfAlgorithmParameters>
       </algorithm>
     </uniformTimeCourse>
@@ -156,10 +145,10 @@ TEST(CoverageSedTest, changes)
     auto document {libOpenCOR::SedDocument::create(file)};
 
     EXPECT_FALSE(document->hasIssues());
-    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='beta']" newValue="3.0"/>
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='rho']" newValue="13.0"/>
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='sigma']" newValue="9.0"/>
+    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(R"(
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;beta&apos;]" newValue="3.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;rho&apos;]" newValue="13.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;sigma&apos;]" newValue="9.0"/>
 )"));
 
     static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES_1 {{
@@ -176,8 +165,14 @@ TEST(CoverageSedTest, changes)
     document = libOpenCOR::SedDocument::create(file);
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES_1);
-    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), R"(
-        <changeAttribute target="/cellml:model/cellml:component[@name='componentName']/cellml:variable[@name='variableName']" newValue="1.23"/>
+    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(R"(
+        <changeAttribute target="invalidTarget" newValue="invalidNewValue"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName&apos;]" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName&apos;]Invalid" newValue="1.23"/>
 )"));
 
     static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES_2 {{
@@ -191,7 +186,12 @@ TEST(CoverageSedTest, changes)
     document = libOpenCOR::SedDocument::create(file);
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES_2);
-    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(file->childFile(1)->path(), {}));
+    EXPECT_EQ(document->serialise(), sedChangesExpectedSerialisation(R"(
+        <addXML/>
+        <changeXML/>
+        <removeXML/>
+        <computeChange/>
+)"));
 }
 
 TEST(CoverageSedTest, simulations)
@@ -514,11 +514,11 @@ TEST(CoverageSedTest, sedChangeAttribute)
 
 TEST(CoverageSedTest, sedOneStep)
 {
+    static const auto STEP {1.23};
+
     auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
     auto document {libOpenCOR::SedDocument::create(file)};
     auto simulation {libOpenCOR::SedOneStep::create(document)};
-
-    static const auto STEP {1.23};
 
     EXPECT_EQ(simulation->step(), 1.0);
 
@@ -658,12 +658,15 @@ TEST(CoverageSedTest, sedDocument)
     // Note: the three following URLs use http rather than https to help with coverage testing.
 
     auto file {libOpenCOR::File::create("http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.cellml")};
+
     libOpenCOR::SedDocument::create(file);
 
     file = libOpenCOR::File::create("http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.sedml");
+
     libOpenCOR::SedDocument::create(file);
 
     file = libOpenCOR::File::create("http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.omex");
+
     libOpenCOR::SedDocument::create(file);
 }
 
@@ -806,26 +809,26 @@ TEST(CoverageSedTest, mathWithVoi)
 
 TEST(CoverageSedTest, KinsolWithInfAndOrNanValues)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::ERROR, "Task instance | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values)."},
     };
 
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_inf_and_or_nan_values.cellml"));
-    auto document = libOpenCOR::SedDocument::create(file);
-    auto instance = document->instantiate();
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_inf_and_or_nan_values.cellml"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto instance {document->instantiate()};
 
     EXPECT_EQ_ISSUES(instance, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, KinsolWithNoSolution)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::ERROR, "Task instance | KINSOL: the linear solver's setup function failed in an unrecoverable manner."},
     };
 
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_no_solution.cellml"));
-    auto document = libOpenCOR::SedDocument::create(file);
-    auto instance = document->instantiate();
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_no_solution.cellml"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto instance {document->instantiate()};
 
     EXPECT_EQ_ISSUES(instance, EXPECTED_ISSUES);
 }
@@ -840,7 +843,7 @@ TEST(CoverageSedTest, KinsolWithNoSolutionOverTime)
     //          our NLA systems many times per step), results in KINSOL failing because of its line search rather than
     //          because of its maximum number of iterations.
 
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::ERROR, "Task | KINSOL: the maximum number of iterations was reached before convergence."},
     };
     static const std::string CVODE_KINSOL_ERROR {"Task | KINSOL: the line search algorithm was unable to find an iterate sufficiently distinct from the current iterate."};
@@ -850,8 +853,8 @@ TEST(CoverageSedTest, KinsolWithNoSolutionOverTime)
     static constexpr auto STEP {0.01};
     static constexpr auto LAST_VALID_INDEX {6};
 
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_no_solution_over_time.cellml"));
-    auto document = libOpenCOR::SedDocument::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_no_solution_over_time.cellml"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
     const auto &simulation {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulations()[0])};
     auto forwardEuler {libOpenCOR::SolverForwardEuler::create()};
 
@@ -894,24 +897,24 @@ TEST(CoverageSedTest, KinsolWithNoSolutionWhenInitialising)
     // whether we use a fixed-step ODE solver or CVODE. Our simulation should therefore stop there and we should have no
     // results to report.
 
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::ERROR, "Task | KINSOL: the linear solver's setup function failed in an unrecoverable manner."},
     };
     static constexpr auto OUTPUT_END_TIME {2.0};
     static constexpr auto NUMBER_OF_STEPS {20};
     static constexpr auto STEP {0.01};
 
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_no_solution_over_time.cellml"));
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/kinsol_with_no_solution_over_time.cellml"))};
     auto forwardEuler {libOpenCOR::SolverForwardEuler::create()};
 
     forwardEuler->setStep(STEP);
 
-    auto isNan = [](double pValue) {
+    auto isNan {[](double pValue) {
         return std::isnan(pValue);
-    };
+    }};
 
     for (const libOpenCOR::SolverOdePtr &odeSolver : {libOpenCOR::SolverOdePtr {forwardEuler}, libOpenCOR::SolverOdePtr {libOpenCOR::SolverCvode::create()}}) {
-        auto document = libOpenCOR::SedDocument::create(file);
+        auto document {libOpenCOR::SedDocument::create(file)};
         const auto &simulation {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulations()[0])};
 
         simulation->setOutputEndTime(OUTPUT_END_TIME);
@@ -938,139 +941,139 @@ TEST(CoverageSedTest, KinsolWithNoSolutionWhenInitialising)
 
 TEST(CoverageSedTest, sedmlFileNlaAlgorithmAndNlaAlgorithm)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: the NLA solver is already set for the simulation 'simulation1'. The one specified in the nlaAlgorithm element will be ignored."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_nla_algorithm_and_nla_algorithm.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_nla_algorithm_and_nla_algorithm.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, sedmlFileSeveralNlaAlgorithms)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: multiple nlaAlgorithm elements have been found for the simulation 'simulation1'. The first one will be used."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_several_nla_algorithms.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_several_nla_algorithms.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, sedmlFileUnknownNlaAlgorithm)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: the NLA solver 'KISAO:0000000' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_unknown_nla_algorithm.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_unknown_nla_algorithm.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, sedmlFileBranchCoverage)
 {
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_branch_coverage.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_branch_coverage.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 }
 
 TEST(CoverageSedTest, sedmlFileNoNlaAlgorithm)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: the NLA solver '' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_no_nla_algorithm.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_no_nla_algorithm.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, legacySedmlFileNlaAlgorithmAndNlaSolver)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: the NLA solver 'KINSOL' is specified in both the algorithm element and in the annotation of the simulation 'simulation1'. The one specified in the algorithm element will be used."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_nla_algorithm_and_nla_solver.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_nla_algorithm_and_nla_solver.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, legacySedmlFileSeveralNlaSolvers)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: multiple NLA solvers have been found in the annotation of the simulation 'simulation1'. The first one will be used."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_several_nla_solvers.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_several_nla_solvers.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, legacySedmlFileUnknownNamespace)
 {
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_namespace.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_namespace.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 }
 
 TEST(CoverageSedTest, legacySedmlFileUnknownElement)
 {
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_element.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_element.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 }
 
 TEST(CoverageSedTest, legacySedmlFileUnknownNlaSolver)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: the NLA solver 'UNKNOWN' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_nla_solver.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_nla_solver.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
 
 TEST(CoverageSedTest, legacySedmlFileUnknownPropertyNamespace)
 {
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_property_namespace.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_property_namespace.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 }
 
 TEST(CoverageSedTest, legacySedmlFileUnknownPropertyElement)
 {
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_property_element.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_property_element.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 }
 
 TEST(CoverageSedTest, legacySedmlFileUnknownProperty)
 {
-    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES = {
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: the NLA solver property 'Unknown' is not recognised. It will be ignored."},
     };
 
-    auto cellmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"));
-    auto sedmlFile = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_property.sedml"));
-    auto document = libOpenCOR::SedDocument::create(sedmlFile);
+    auto cellmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model.cellml"))};
+    auto sedmlFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/dae/model_legacy_unknown_property.sedml"))};
+    auto document {libOpenCOR::SedDocument::create(sedmlFile)};
 
     EXPECT_EQ_ISSUES(document, EXPECTED_ISSUES);
 }
@@ -1129,7 +1132,7 @@ TEST(CoverageSedTest, sedmlFileWithInvalidIdsAndChangeNames)
 TEST(CoverageSedTest, sedmlFileWithInvalidIdsAndClashingValidIds)
 {
     // An id that is not a valid SED-ML identifier is replaced with the one generated by libOpenCOR, which must not be
-    // the id of another model or simulation (e.g., "model1" and "simulation1" below).
+    // the id of another model or simulation (e.g. "model1" and "simulation1" below).
 
     static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {{
         {libOpenCOR::Issue::Type::WARNING, "SED-ML file: the id 'my model' of the model is not a valid SED-ML identifier. The id 'model2' has been used instead."},

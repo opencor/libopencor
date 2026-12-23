@@ -20,6 +20,11 @@ limitations under the License.
 
 #include "libopencor/sedchange.h"
 
+namespace libsedml {
+class SedChange;
+class SedModel;
+} // namespace libsedml
+
 namespace libOpenCOR {
 
 class SedChange::Impl: public SedBase::Impl
@@ -33,6 +38,9 @@ public:
     virtual void setTarget(const std::string &pTarget) = 0;
 
     void serialise(xmlNodePtr pNode) const override;
+
+    virtual void updateSedmlChange(libsedml::SedChange *pSedmlChange) const = 0;
+    virtual void addSedmlChange(libsedml::SedModel *pSedmlModel) const = 0;
 };
 
 } // namespace libOpenCOR

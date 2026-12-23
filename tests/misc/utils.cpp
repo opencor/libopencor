@@ -14,13 +14,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-#include "utils.h"
-
 #include "tests/utils.h"
 
 #include <clocale>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <limits>
 
 #ifdef NAN
@@ -276,7 +275,7 @@ TEST(UtilsTest, retrieveFileInfo)
 TEST(UtilsTest, stringToPathAndPathToString)
 {
     // A file name can always be converted to a path and back without being altered, be it valid UTF-8 or not, and even
-    // if it contains the three-byte encoding of a surrogate (e.g., "\xED\xA0\x80" for U+D800), possibly followed by a
+    // if it contains the three-byte encoding of a surrogate (e.g. "\xED\xA0\x80" for U+D800), possibly followed by a
     // byte that is not valid UTF-8 (in which case they must not be converted to a valid surrogate pair on Windows).
 
     for (const auto &fileName : std::vector<std::string> {"model.cellml", "\xC3\xA9t\xC3\xA9.cellml", "\xF0\x9F\x98\x80.cellml",
@@ -305,7 +304,7 @@ TEST(UtilsTest, stringToPathAndPathToString)
     }
 
     // A path with lone surrogates that stand for bytes that form a valid UTF-8 sequence cannot, however, be converted
-    // to a file name and back without being altered (e.g., U+DCC3 U+DCA9 and U+00E9 are both converted to "\xC3\xA9").
+    // to a file name and back without being altered (e.g. U+DCC3 U+DCA9 and U+00E9 are both converted to "\xC3\xA9").
 
     static constexpr wchar_t ESCAPED_C3_SURROGATE {0xDCC3};
     static constexpr wchar_t ESCAPED_A9_SURROGATE {0xDCA9};
@@ -349,7 +348,7 @@ TEST(UtilsTest, isSedmlId)
     EXPECT_FALSE(libOpenCOR::isSedmlId("mod\xC3\xA9le"));
     EXPECT_FALSE(libOpenCOR::isSedmlId("\xFF"));
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, 'a');
 
@@ -376,7 +375,7 @@ TEST(UtilsTest, isCellmlIdentifier)
     EXPECT_FALSE(libOpenCOR::isCellmlIdentifier("\xC3\xA9t\xC3\xA9"));
     EXPECT_FALSE(libOpenCOR::isCellmlIdentifier("\xFF"));
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, '_');
 
@@ -491,7 +490,7 @@ TEST(UtilsTest, isDoubleAndToDouble)
         EXPECT_TRUE(std::isnan(libOpenCOR::toDouble(string))) << string;
     }
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, '0');
 
@@ -499,7 +498,7 @@ TEST(UtilsTest, isDoubleAndToDouble)
     EXPECT_EQ(libOpenCOR::toDouble(LONG_STRING + "1.5" + LONG_STRING), 1.5);
     EXPECT_FALSE(libOpenCOR::isDouble(LONG_STRING + "x"));
 
-    // A double value doesn't depend on the current C locale, e.g., a French locale which decimal point is a comma.
+    // A double value doesn't depend on the current C locale, e.g. a French locale which decimal point is a comma.
     // Note: we check this only if such a locale is available.
 
     const std::string previousLocale {std::setlocale(LC_NUMERIC, nullptr)};
@@ -573,7 +572,7 @@ TEST(UtilsTest, isIntAndToInt)
         EXPECT_EQ(libOpenCOR::toInt(string), 0) << string;
     }
 
-    // A very long string can also be checked (e.g., without a stack overflow).
+    // A very long string can also be checked (e.g. without a stack overflow).
 
     static const std::string LONG_STRING(1000000, '0');
 
@@ -699,4 +698,80 @@ TEST(UtilsTest, canonicalUrl)
 #ifdef BUILDING_ON_WINDOWS
     EXPECT_EQ(libOpenCOR::canonicalUrl(R"(https://example.com\a\..\model.cellml)"), "https://example.com/model.cellml");
 #endif
+}
+
+TEST(UtilsTest, caCertificates)
+{
+    // Make sure that we have a list of complete certificates and nothing else (e.g. no comments).
+
+    static const std::string BEGIN_CERTIFICATE {"-----BEGIN CERTIFICATE-----\n"};
+    static const std::string END_CERTIFICATE {"\n-----END CERTIFICATE-----\n"};
+    static constexpr size_t MINIMUM_CERTIFICATE_COUNT {100};
+
+    const auto &caCertificates {libOpenCOR::caCertificates()};
+    size_t certificateCount {0};
+    size_t position {0};
+
+    while (position < caCertificates.size()) {
+        ASSERT_EQ(caCertificates.compare(position, BEGIN_CERTIFICATE.size(), BEGIN_CERTIFICATE), 0);
+
+        const auto contentsPosition {position + BEGIN_CERTIFICATE.size()};
+        const auto endPosition {caCertificates.find(END_CERTIFICATE, contentsPosition)};
+
+        ASSERT_NE(endPosition, std::string::npos);
+        EXPECT_EQ(caCertificates.substr(contentsPosition, endPosition - contentsPosition).find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=\n"), std::string::npos);
+
+        position = endPosition + END_CERTIFICATE.size();
+
+        ++certificateCount;
+    }
+
+    EXPECT_GE(certificateCount, MINIMUM_CERTIFICATE_COUNT);
+}
+
+TEST(UtilsTest, trustedCaCertificates)
+{
+    static const std::string CERTIFICATES {"-----BEGIN CERTIFICATE-----\nTRUSTED\n-----END CERTIFICATE-----\n"};
+    static const std::string OTHER_CERTIFICATES {"-----BEGIN CERTIFICATE-----\nOTHER\n-----END CERTIFICATE-----\n"};
+
+    const auto directory {std::filesystem::temp_directory_path()};
+    const auto certificatesFileName {(directory / "libopencor_certificates.pem").string()};
+    const auto otherCertificatesFileName {(directory / "libopencor_other_certificates.pem").string()};
+    const auto noCertificatesFileName {(directory / "libopencor_no_certificates.pem").string()};
+    const auto nonExistingFileName {(directory / "libopencor_non_existing_certificates.pem").string()};
+
+    std::ofstream {certificatesFileName, std::ios::binary} << CERTIFICATES;
+    std::ofstream {otherCertificatesFileName, std::ios::binary} << OTHER_CERTIFICATES;
+    std::ofstream {noCertificatesFileName, std::ios::binary} << "No certificates.\n";
+
+    {
+        // The first system file with some certificates is used and, failing that, our own certificates are.
+        // Note: an empty SSL_CERT_FILE is the same as no SSL_CERT_FILE.
+
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", ""};
+
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({nonExistingFileName, noCertificatesFileName, certificatesFileName, otherCertificatesFileName}), CERTIFICATES);
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({nonExistingFileName, noCertificatesFileName}), libOpenCOR::caCertificates());
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({}), libOpenCOR::caCertificates());
+    }
+
+    {
+        // SSL_CERT_FILE takes precedence over everything else.
+
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", otherCertificatesFileName};
+
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({certificatesFileName}), OTHER_CERTIFICATES);
+    }
+
+    {
+        // SSL_CERT_FILE is used even if it is set to a file that doesn't exist.
+
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", nonExistingFileName};
+
+        EXPECT_EQ(libOpenCOR::trustedCaCertificates({certificatesFileName}), "");
+    }
+
+    std::filesystem::remove(certificatesFileName);
+    std::filesystem::remove(otherCertificatesFileName);
+    std::filesystem::remove(noCertificatesFileName);
 }

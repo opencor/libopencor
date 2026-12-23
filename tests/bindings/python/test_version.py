@@ -15,29 +15,40 @@
 
 import libopencor as loc
 import pathlib
+import re
 
 
 def test_libopencor():
-    with open(pathlib.Path(__file__).parent.parent.parent / "VERSION.txt") as file:
-        version_string = file.read().strip()
+    TEN_BILLION = 10000000000
+    TEN_THOUSAND = 10000
+    HUNDRED = 100
+    TEN = 10
 
-    major_version, date_string, patch_version = version_string.split(".")
-    major_version = int(major_version)
-    year = int(date_string[:4])
-    month = int(date_string[4:6])
-    day = int(date_string[6:8])
-    patch_version = int(patch_version)
+    with open(pathlib.Path(__file__).parent.parent.parent / "VERSION.txt") as file:
+        version_string = file.readline().rstrip("\r\n")
+
+    VERSION_REGEX = re.compile(r"(\d+)\.(\d{8})\.(\d+)")
+
+    match = VERSION_REGEX.fullmatch(version_string)
+
+    assert match is not None
+
+    major_version = int(match[1])
+    year = int(match[2][0:4])
+    month = int(match[2][4:6])
+    day = int(match[2][6:8])
+    patch_version = int(match[3])
     version = 0
     number = (
-        10000000000 * major_version
-        + 100 * (10000 * year + 100 * month + day)
+        TEN_BILLION * major_version
+        + HUNDRED * (TEN_THOUSAND * year + HUNDRED * month + day)
         + patch_version
     )
     i = 0
 
     while number != 0:
-        version |= (number % 10) << i
-        number //= 10
+        version |= (number % TEN) << i
+        number //= TEN
         i += 4
 
     assert loc.version() == version

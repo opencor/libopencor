@@ -58,6 +58,8 @@ public:
 
     void populateDocument(const SedDocumentPtr &pDocument);
 
+    bool imports(const FilePtr &pFile) const;
+
     const Strings &unresolvedReferences() const;
 
     libcellml::AnalyserModel::Type type() const;

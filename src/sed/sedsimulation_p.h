@@ -18,7 +18,16 @@ limitations under the License.
 
 #include "sedbase_p.h"
 
+#include "utils.h"
+
 #include "libopencor/sedsimulation.h"
+
+#include <tuple>
+
+namespace libsedml {
+class SedDocument;
+class SedSimulation;
+} // namespace libsedml
 
 namespace libOpenCOR {
 
@@ -27,6 +36,12 @@ class SedSimulation::Impl: public SedBase::Impl
 public:
     SolverOdePtr mOdeSolver;
     SolverNlaPtr mNlaSolver;
+
+    SolverPtr mSedmlAlgorithmSolver;
+    StringStringMap mSedmlAlgorithmProperties;
+
+    SolverPtr mSedmlLegacyNlaSolver;
+    StringStringMap mSedmlLegacyNlaSolverProperties;
 
     explicit Impl(const SedDocumentPtr &pDocument);
 
@@ -39,6 +54,24 @@ public:
     void setNlaSolver(const SolverNlaPtr &pNlaSolver);
 
     void serialise(xmlNodePtr pNode) const override;
+
+    static bool isDifferent(double pValue, double pSedmlValue);
+
+    std::tuple<SolverPtr, StringStringMap> algorithmSolver() const;
+
+    void keepTrackOfSedmlAlgorithm();
+    void keepTrackOfSedmlLegacyNlaSolver();
+
+    bool hasUnchangedSedmlLegacyNlaSolver() const;
+
+    std::string sedmlNlaAlgorithm() const;
+
+    void updateSedmlAlgorithm(libsedml::SedSimulation *pSedmlSimulation) const;
+    void updateSedmlLegacyNlaSolver(libsedml::SedSimulation *pSedmlSimulation) const;
+
+    virtual libsedml::SedSimulation *createSedmlSimulation(libsedml::SedDocument *pSedmlDocument) const = 0;
+
+    virtual void updateSedmlSimulation(libsedml::SedSimulation *pSedmlSimulation) const;
 };
 
 } // namespace libOpenCOR

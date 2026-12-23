@@ -41,6 +41,7 @@ limitations under the License.
 namespace libOpenCOR {
 
 static constexpr auto LIBOPENCOR_NAMESPACE {"https://opencor.ws/libopencor"};
+static constexpr auto OPENCOR_NAMESPACE {"http://www.opencor.ws/"};
 
 static constexpr auto INF {std::numeric_limits<double>::infinity()};
 static constexpr auto NAN {std::numeric_limits<double>::quiet_NaN()};
@@ -115,8 +116,14 @@ struct FileLocation
 
 FileLocation fileLocation(bool pIsLocalFile, const std::string &pFileNameOrUrl);
 std::optional<std::string> resolveUriReference(const FileLocation &pFileLocation, const std::string &pUriReference);
+std::string uriReference(const std::string &pFileNameOrUrl, const std::string &pBasePath);
+std::string updatedUriReference(const std::string &pUriReference, const std::string &pFileNameOrUrl,
+                                const std::string &pBasePath);
 
 #ifndef __EMSCRIPTEN__
+const std::string LIBOPENCOR_UNIT_TESTING_EXPORT &caCertificates();
+std::string LIBOPENCOR_UNIT_TESTING_EXPORT trustedCaCertificates(const Strings &pSystemFileNames);
+
 std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl);
 
 UnsignedChars LIBOPENCOR_UNIT_TESTING_EXPORT fileContents(const std::filesystem::path &pFilePath);
@@ -140,6 +147,8 @@ std::string toString(double pNumber);
 std::string LIBOPENCOR_UNIT_TESTING_EXPORT toString(const UnsignedChars &pBytes);
 
 const xmlChar *toConstXmlCharPtr(const std::string &pString);
+
+std::string expandedXmlEntities(const std::string &pContents);
 
 bool LIBOPENCOR_UNIT_TESTING_EXPORT isSedmlId(const std::string &pString);
 bool LIBOPENCOR_UNIT_TESTING_EXPORT isCellmlIdentifier(const std::string &pString);

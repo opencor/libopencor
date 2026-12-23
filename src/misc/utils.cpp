@@ -20,6 +20,8 @@ limitations under the License.
 #include "libopencor/logger.h"
 
 #ifndef __EMSCRIPTEN__
+#    include "cacertificates.h"
+
 #    include "curl/curl.h"
 #endif
 
@@ -32,6 +34,9 @@ limitations under the License.
 #ifdef BUILDING_ON_MACOS
 #    include <xlocale.h>
 #endif
+
+#include "libxml/parser.h"
+#include "libxml/tree.h"
 
 #include <algorithm>
 #include <clocale>
@@ -175,7 +180,7 @@ namespace {
 
 bool isPercentEncodedCharacter(const std::string &pUrl, size_t pIndex)
 {
-    // Check whether there is a percent-encoded character (e.g., "%20") at the given index of the given URL.
+    // Check whether there is a percent-encoded character (e.g. "%20") at the given index of the given URL.
 
     return (pUrl[pIndex] == '%')
            && (pIndex + 2 < pUrl.size())
@@ -185,7 +190,7 @@ bool isPercentEncodedCharacter(const std::string &pUrl, size_t pIndex)
 
 void appendPercentEncodedByte(std::string &pString, unsigned char pByte)
 {
-    // Append the percent-encoded version of the given byte (e.g., "%FF" for 0xFF) to the given string.
+    // Append the percent-encoded version of the given byte (e.g. "%FF" for 0xFF) to the given string.
 
     static constexpr std::string_view HEX_DIGITS {"0123456789ABCDEF"};
     static constexpr unsigned int HEX_HIGH_NIBBLE_SHIFT {4U};
@@ -269,14 +274,14 @@ std::tuple<size_t, char32_t> utf8Sequence(const std::string &pString, size_t pIn
 
 std::string percentEncodeNonXmlCharacters(const std::string &pString)
 {
-    // Percent-encode the bytes of the given string that are not part of a valid UTF-8 sequence (e.g., "\xFF.cellml"
+    // Percent-encode the bytes of the given string that are not part of a valid UTF-8 sequence (e.g. "\xFF.cellml"
     // becomes "%FF.cellml") or that are part of a valid UTF-8 sequence for a code point that is not allowed in an XML
-    // document (e.g., "\x01.cellml" becomes "%01.cellml" and "\xEF\xBF\xBF.cellml" becomes "%EF%BF%BF.cellml"), leaving
+    // document (e.g. "\x01.cellml" becomes "%01.cellml" and "\xEF\xBF\xBF.cellml" becomes "%EF%BF%BF.cellml"), leaving
     // everything else as is.
     // Note #1: an XML document may only contain the tab, line feed, and carriage return control characters, and no
     //          U+FFFE and U+FFFF noncharacters (see https://www.w3.org/TR/xml/#charsets). A null character would, in
-    //          addition, truncate the string when used as a C string (e.g., by libxml2).
-    // Note #2: libxml2 escapes the tab, line feed, and carriage return control characters in an XML attribute (e.g.,
+    //          addition, truncate the string when used as a C string (e.g. by libxml2).
+    // Note #2: libxml2 escapes the tab, line feed, and carriage return control characters in an XML attribute (e.g.
     //          "\t" becomes "&#9;"), so that they don't get normalised to a space when the XML document is parsed,
     //          hence we leave them as is.
 
@@ -322,7 +327,7 @@ std::string encodeUrl(const std::string &pUrl)
     static constexpr std::string_view SCHEME_SEPARATOR {"://"};
     static constexpr std::string_view AUTHORITY_TERMINATORS {"/?#"};
 
-    // Determine where the authority of the URL is (e.g., "example.com:8080" in "https://example.com:8080/a/b"), if any.
+    // Determine where the authority of the URL is (e.g. "example.com:8080" in "https://example.com:8080/a/b"), if any.
 
     auto authorityStart {pUrl.find(SCHEME_SEPARATOR)};
     auto authorityEnd {std::string::npos};
@@ -340,7 +345,7 @@ std::string encodeUrl(const std::string &pUrl)
         const auto urlChar {pUrl[i]};
         const auto unsignedChar {static_cast<unsigned char>(urlChar)};
 
-        // Keep a percent-encoded character as is (e.g., "%2F" in "https://example.com/a%2Fb"), so that it doesn't get
+        // Keep a percent-encoded character as is (e.g. "%2F" in "https://example.com/a%2Fb"), so that it doesn't get
         // encoded twice.
 
         if (isPercentEncodedCharacter(pUrl, i)) {
@@ -349,7 +354,7 @@ std::string encodeUrl(const std::string &pUrl)
             continue;
         }
 
-        // Keep the square brackets of an IP literal as is (e.g., "[::1]" in "https://[::1]:8080/a/b"), since they are
+        // Keep the square brackets of an IP literal as is (e.g. "[::1]" in "https://[::1]:8080/a/b"), since they are
         // only allowed in the authority of a URL (see https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2) and
         // encoding them would result in a host name that cannot be resolved.
 
@@ -379,18 +384,18 @@ std::string decodeUrl(const std::string &pUrl, bool pDecodeReservedCharacters)
     // Note #1: if pDecodeReservedCharacters is false, we don't decode the characters that have a meaning in a URL, i.e.
     //          the reserved characters (see https://www.rfc-editor.org/rfc/rfc3986#section-2.2) and the percent sign
     //          (see https://www.rfc-editor.org/rfc/rfc3986#section-2.4). Indeed, decoding them would result in a
-    //          different URL (e.g., "https://example.com/a%2Fb" and "https://example.com/a/b" are two different URLs).
+    //          different URL (e.g. "https://example.com/a%2Fb" and "https://example.com/a/b" are two different URLs).
     //          We do, however, uppercase their hexadecimal digits (see
     //          https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2.1), so that "https://example.com/a%2fb" and
     //          "https://example.com/a%2Fb" are considered to be the same URL. We also don't decode the backslash since
-    //          canonicalUrl() considers it to be a forward slash on Windows (e.g., "https://example.com/a%5Cb" and
+    //          canonicalUrl() considers it to be a forward slash on Windows (e.g. "https://example.com/a%5Cb" and
     //          "https://example.com/a/b" would otherwise be the same URL on Windows, but not on other platforms).
     // Note #2: if pDecodeReservedCharacters is false, we also percent-encode a percent sign that doesn't start a
-    //          percent-encoded character (e.g., "https://example.com/100%" becomes "https://example.com/100%25"), so
-    //          that decoding a decoded URL doesn't change it (e.g., "https://example.com/%%32%30" would otherwise
-    //          become "https://example.com/%20" and then "https://example.com/ ").
+    //          percent-encoded character (e.g. "https://example.com/100%" becomes "https://example.com/100%25"), so
+    //          that decoding a decoded URL doesn't change it (e.g. "https://example.com/%%32%30" would otherwise become
+    //          "https://example.com/%20" and then "https://example.com/ ").
     // Note #3: we never decode the null character since it cannot be part of a file name or URL, and since a file name
-    //          with an embedded null character would get truncated when used by the operating system (e.g.,
+    //          with an embedded null character would get truncated when used by the operating system (e.g.
     //          "file:///some/path/file.txt%00.cellml" would otherwise refer to "/some/path/file.txt").
 
     static constexpr auto BASE_16 {16};
@@ -439,21 +444,21 @@ std::string forwardSlashPath(const std::string &pPath)
 namespace {
 
 // Conversion between a UTF-8 std::string and a UTF-16 std::wstring, to be used instead of the one done by
-// std::filesystem::path since a std::string may not be valid UTF-8 (e.g., "file:///some/path/%FF.txt" gets
+// std::filesystem::path since a std::string may not be valid UTF-8 (e.g. "file:///some/path/%FF.txt" gets
 // percent-decoded to "/some/path/\xFF.txt"), in which case std::filesystem::path would throw an exception. So, we map
-// an invalid byte to a lone surrogate (e.g., 0xFF to U+DCFF), which a Windows file name may contain, and back, meaning
+// an invalid byte to a lone surrogate (e.g. 0xFF to U+DCFF), which a Windows file name may contain, and back, meaning
 // that a file name can always be converted to a path and back without being altered.
-// Note #1: a path may also contain some other lone surrogates (e.g., U+D800), which cannot be mapped to a byte, in
-//          which case we encode them as if they were valid code points (i.e. using three bytes, e.g., "\xED\xA0\x80"
-//          for U+D800) and decode them back (see stringToUtf16()), meaning that such a path can be converted to a file
-//          name and back without being altered, unless it also has some lone surrogates as described in Note #2 (see
+// Note #1: a path may also contain some other lone surrogates (e.g. U+D800), which cannot be mapped to a byte, in which
+//          case we encode them as if they were valid code points (i.e. using three bytes, e.g. "\xED\xA0\x80" for
+//          U+D800) and decode them back (see stringToUtf16()), meaning that such a path can be converted to a file name
+//          and back without being altered, unless it also has some lone surrogates as described in Note #2 (see
 //          stringToUtf16()).
 // Note #2: a path with lone surrogates that stand for bytes (i.e. U+DC80 to U+DCFF) that form a valid UTF-8 sequence
-//          (e.g., U+DCC3 U+DCA9, i.e. "\xC3\xA9") or the three-byte encoding of a surrogate (e.g., U+DCED U+DCA0
-//          U+DC80, i.e. "\xED\xA0\x80") cannot, however, be converted to a file name and back without being altered
-//          since that file name is also the one for another path (e.g., U+00E9 or U+D800, respectively). This is
-//          inherent to mapping an invalid byte to a lone surrogate, and only a path that was not created by us could
-//          have such lone surrogates.
+//          (e.g. U+DCC3 U+DCA9, i.e. "\xC3\xA9") or the three-byte encoding of a surrogate (e.g. U+DCED U+DCA0 U+DC80,
+//          i.e. "\xED\xA0\x80") cannot, however, be converted to a file name and back without being altered since that
+//          file name is also the one for another path (e.g. U+00E9 or U+D800, respectively). This is inherent to
+//          mapping an invalid byte to a lone surrogate, and only a path that was not created by us could have such lone
+//          surrogates.
 
 constexpr char32_t FIRST_TWO_BYTE_CODE_POINT {0x80};
 constexpr char32_t FIRST_THREE_BYTE_CODE_POINT {0x800};
@@ -469,8 +474,8 @@ constexpr char32_t SURROGATE_MASK {0x3FF};
 
 std::wstring utf8ToUtf16(const std::string &pString, bool pDecodeSurrogates)
 {
-    // Convert the given string to UTF-16, mapping an invalid byte to a lone surrogate (e.g., 0xFF to U+DCFF) and, if
-    // requested, decoding a three-byte encoding of a surrogate (e.g., "\xED\xA0\x80" for U+D800) to that surrogate.
+    // Convert the given string to UTF-16, mapping an invalid byte to a lone surrogate (e.g. 0xFF to U+DCFF) and, if
+    // requested, decoding a three-byte encoding of a surrogate (e.g. "\xED\xA0\x80" for U+D800) to that surrogate.
 
     static constexpr unsigned char SURROGATE_LEAD {0xED};
     static constexpr unsigned char FIRST_SURROGATE_CONTINUATION_BYTE {0xA0};
@@ -563,11 +568,11 @@ std::string utf16ToUtf8(const std::wstring &pString)
 
 std::wstring stringToUtf16(const std::string &pString)
 {
-    // Convert the given string to UTF-16, decoding a three-byte encoding of a surrogate (e.g., "\xED\xA0\x80" for
+    // Convert the given string to UTF-16, decoding a three-byte encoding of a surrogate (e.g. "\xED\xA0\x80" for
     // U+D800) to that surrogate, as long as the result converts back to the given string. This may not be the case
-    // (e.g., "\xED\xA0\x80\xFF" would be converted to U+D800 U+DCFF, which is a valid surrogate pair, i.e. U+100FF,
-    // that converts back to "\xF4\x80\x83\xBF"), in which case we don't decode any such encoding (i.e. each of its
-    // bytes is mapped to a lone surrogate), which always converts back to the given string.
+    // (e.g. "\xED\xA0\x80\xFF" would be converted to U+D800 U+DCFF, which is a valid surrogate pair, i.e. U+100FF, that
+    // converts back to "\xF4\x80\x83\xBF"), in which case we don't decode any such encoding (i.e. each of its bytes is
+    // mapped to a lone surrogate), which always converts back to the given string.
 
     auto res {utf8ToUtf16(pString, true)};
 
@@ -602,12 +607,12 @@ std::string canonicalFileName(const std::string &pFileName)
     // Determine the canonical version of the file name.
     // Note #1: we must never change the current working directory here since it is shared by all the threads of the
     //          process.
-    // Note #2: we use the std::error_code versions of the std::filesystem functions so that nothing gets thrown (e.g.,
+    // Note #2: we use the std::error_code versions of the std::filesystem functions so that nothing gets thrown (e.g.
     //          if the file name is too long or if the file gets deleted while we are dealing with it).
     // Note #3: when building using Emscripten, the file system is virtual and std::filesystem::weakly_canonical()
-    //          doesn't work as expected (e.g., it throws an exception rather than return "/" for "/some/path/../.."),
-    //          so we only ever normalise the file name lexically.
-    // Note #4: a file name with a null character (e.g., "/some/path/file.txt\0.cellml") cannot exist, so we only ever
+    //          doesn't work as expected (e.g. it throws an exception rather than return "/" for "/some/path/../.."), so
+    //          we only ever normalise the file name lexically.
+    // Note #4: a file name with a null character (e.g. "/some/path/file.txt\0.cellml") cannot exist, so we only ever
     //          normalise it lexically (the std::filesystem functions would otherwise only consider the file name up to
     //          that null character, i.e. "/some/path/file.txt").
 
@@ -625,7 +630,7 @@ std::string canonicalFileName(const std::string &pFileName)
         return pathToString(filePath.lexically_normal());
     }
 
-    // If the file name has a root directory (i.e., it is an absolute file name or, on Windows, a file name relative to
+    // If the file name has a root directory (i.e. it is an absolute file name or, on Windows, a file name relative to
     // the root of the current drive) then use std::filesystem::canonical() if the file exists since it resolves
     // symbolic links, etc. or std::filesystem::weakly_canonical() otherwise since it returns a file name that is as
     // close to the canonical version as possible.
@@ -649,7 +654,7 @@ std::string canonicalFileName(const std::string &pFileName)
     } else {
         // The file name is relative, so normalise it lexically (see below), except that a ".." component must not
         // cancel a component that is a symbolic link since it then refers to the parent directory of the target of that
-        // symbolic link (e.g., "link/../file.txt" doesn't refer to "file.txt" if "link" is a symbolic link to
+        // symbolic link (e.g. "link/../file.txt" doesn't refer to "file.txt" if "link" is a symbolic link to
         // "some/path/dir", but to "some/path/file.txt"), so we keep both components.
         // Note: whether a component is a symbolic link depends on the current working directory, but a file name that
         //       has no symbolic link followed by a ".." component is normalised lexically, as below.
@@ -699,7 +704,7 @@ std::string canonicalFileName(const std::string &pFileName)
     // The file name is relative (and has no symbolic link followed by a ".." component) or something went wrong, so
     // normalise it lexically. Unlike std::filesystem::canonical() and std::filesystem::weakly_canonical(), this doesn't
     // depend on the current working directory (whether the file exists or not), and it keeps leading ".." components
-    // (e.g., "a/../../b" becomes "../b").
+    // (e.g. "a/../../b" becomes "../b").
 
     return pathToString(filePath.lexically_normal());
 }
@@ -707,7 +712,7 @@ std::string canonicalFileName(const std::string &pFileName)
 std::string canonicalUrl(const std::string &pUrl)
 {
     // Determine the canonical version of the URL, i.e. remove the "." and ".." segments from its path, as described in
-    // RFC 3986 (https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4), as well as its empty segments (e.g., "/a//b"
+    // RFC 3986 (https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4), as well as its empty segments (e.g. "/a//b"
     // becomes "/a/b").
     // Note: a URL is never a local file name, so we must not access the file system (a local file that happens to have
     //       the same name as the host and path of the URL would otherwise be used) or use std::filesystem::path (its
@@ -723,8 +728,8 @@ std::string canonicalUrl(const std::string &pUrl)
     const auto &url {pUrl};
 #endif
 
-    // Retrieve the scheme and authority (e.g., "https://example.com"), the path (e.g., "/some/path/file.txt"), and the
-    // query and/or fragment (e.g., "?a=b#c") of the URL.
+    // Retrieve the scheme and authority (e.g. "https://example.com"), the path (e.g. "/some/path/file.txt"), and the
+    // query and/or fragment (e.g. "?a=b#c") of the URL.
 
     static constexpr auto SCHEME_SEPARATOR {"://"};
     static const auto SCHEME_SEPARATOR_LENGTH {strlen(SCHEME_SEPARATOR)};
@@ -741,7 +746,7 @@ std::string canonicalUrl(const std::string &pUrl)
     auto path {url.substr(pathPos, (queryOrFragmentPos == std::string::npos) ? std::string::npos : queryOrFragmentPos - pathPos)};
 
     // Remove the ".", "..", and empty segments from the path, keeping a trailing forward slash if the last segment is a
-    // ".", "..", or empty segment (e.g., "/a/b/.." and "/a//" become "/a/").
+    // ".", "..", or empty segment (e.g. "/a/b/.." and "/a//" become "/a/").
     // Note: path starts with a forward slash, so the first segment that we retrieve is always empty and we skip it.
 
     std::vector<std::string> segments;
@@ -789,8 +794,8 @@ namespace {
 
 bool startsWithIgnoringCase(const std::string &pString, std::string_view pPrefix)
 {
-    // Check whether the given string starts with the given (lowercase) prefix, ignoring case, e.g., since a scheme and
-    // a host are case-insensitive (see https://www.rfc-editor.org/rfc/rfc3986#section-3.1 and
+    // Check whether the given string starts with the given (lowercase) prefix, ignoring case, e.g. since a scheme and a
+    // host are case-insensitive (see https://www.rfc-editor.org/rfc/rfc3986#section-3.1 and
     // https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2).
 
     return (pString.size() >= pPrefix.size())
@@ -801,15 +806,15 @@ bool startsWithIgnoringCase(const std::string &pString, std::string_view pPrefix
 
 std::string lowercaseHost(const std::string &pUrl, size_t pAuthorityPos)
 {
-    // Lowercase the host of the given URL (e.g., "EXAMPLE.com" in "https://user:PASS@EXAMPLE.com:8080/a/b") since it is
-    // case-insensitive (see https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2), but not its userinfo (e.g.,
+    // Lowercase the host of the given URL (e.g. "EXAMPLE.com" in "https://user:PASS@EXAMPLE.com:8080/a/b") since it is
+    // case-insensitive (see https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2), but not its userinfo (e.g.
     // "user:PASS"), which is case-sensitive.
     // Note #1: a backslash also ends the authority of the URL since canonicalUrl() considers it to be a forward slash
-    //          on Windows (e.g., "https://EXAMPLE.com\A" would otherwise become "https://example.com/a" on Windows).
-    // Note #2: we don't lowercase a percent-encoded character (e.g., "%2F") since its hexadecimal digits are uppercase
-    //          (see decodeUrl()) nor the zone identifier of an IPv6 address (e.g., "en0" in "[fe80::1%25en0]") since it
+    //          on Windows (e.g. "https://EXAMPLE.com\A" would otherwise become "https://example.com/a" on Windows).
+    // Note #2: we don't lowercase a percent-encoded character (e.g. "%2F") since its hexadecimal digits are uppercase
+    //          (see decodeUrl()) nor the zone identifier of an IPv6 address (e.g. "en0" in "[fe80::1%25en0]") since it
     //          is the name of a network interface.
-    // Note #3: we only lowercase ASCII letters since a non-ASCII character (e.g., in an internationalised domain name)
+    // Note #3: we only lowercase ASCII letters since a non-ASCII character (e.g. in an internationalised domain name)
     //          is percent-decoded to UTF-8 bytes, which std::tolower() could alter depending on the current locale.
 
     static constexpr std::string_view AUTHORITY_TERMINATORS {"/?#\\"};
@@ -841,25 +846,25 @@ std::tuple<bool, std::string> retrieveFileInfo(const std::string &pFileNameOrUrl
 {
     // Check whether the given file name or URL is a local file name or a URL.
     // Note #1: a URL represents a local file when used with the "file" scheme and either no host or the "localhost"
-    //          host (e.g., "file:///some/path/file.txt", "file://localhost/some/path/file.txt", or
+    //          host (e.g. "file:///some/path/file.txt", "file://localhost/some/path/file.txt", or
     //          "file:/some/path/file.txt", see https://www.rfc-editor.org/rfc/rfc8089#section-2). A "file" URL with
-    //          another host (e.g., "file://example.com/some/path/file.txt") represents a remote file, so it is handled
+    //          another host (e.g. "file://example.com/some/path/file.txt") represents a remote file, so it is handled
     //          like an "http" or "https" URL.
-    // Note #2: a scheme and a host are case-insensitive (e.g., "HTTPS://EXAMPLE.com/file.txt" and
+    // Note #2: a scheme and a host are case-insensitive (e.g. "HTTPS://EXAMPLE.com/file.txt" and
     //          "https://example.com/file.txt" are the same file), so we normalise them to lowercase (see
     //          https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2.1 and lowercaseHost()).
-    // Note #3: the percent-encoded characters of a URL are decoded (e.g., "https://example.com/my%20file.txt" and
+    // Note #3: the percent-encoded characters of a URL are decoded (e.g. "https://example.com/my%20file.txt" and
     //          "https://example.com/my file.txt" are the same file), except for those that have a meaning in a URL (see
     //          decodeUrl()). The path of a "file" URL is, however, always fully decoded since it is a local file name.
     //          On the other hand, a local file name is never decoded since a percent sign is a valid character in a
-    //          file name (e.g., "/some/path/my%20file.txt" and "/some/path/my file.txt" are two different files).
-    // Note #4: on Windows, the path of a "file" URL starts with a forward slash that precedes the drive letter (e.g.,
+    //          file name (e.g. "/some/path/my%20file.txt" and "/some/path/my file.txt" are two different files).
+    // Note #4: on Windows, the path of a "file" URL starts with a forward slash that precedes the drive letter (e.g.
     //          "/C:/some/path/file.txt" for "file:///C:/some/path/file.txt"), which is not part of the file name.
-    // Note #5: the query and fragment of a local "file" URL (e.g., "?a=b" and "#c" in
+    // Note #5: the query and fragment of a local "file" URL (e.g. "?a=b" and "#c" in
     //          "file:///some/path/file.txt?a=b#c") are not part of its path, so they are ignored. Indeed, a "file" URL
     //          cannot have a query (see https://www.rfc-editor.org/rfc/rfc8089#section-2) and a fragment identifies a
     //          part of a file, not another file. A file name with a question mark or a number sign must therefore be
-    //          percent-encoded (e.g., "file:///some/path/file%3F%23.txt" for "/some/path/file?#.txt").
+    //          percent-encoded (e.g. "file:///some/path/file%3F%23.txt" for "/some/path/file?#.txt").
 
     static constexpr std::string_view FILE_SCHEME {"file:"};
     static constexpr std::string_view HTTP_SCHEME {"http://"};
@@ -869,11 +874,11 @@ std::tuple<bool, std::string> retrieveFileInfo(const std::string &pFileNameOrUrl
     static constexpr std::string_view PATH_START_OR_QUERY_OR_FRAGMENT_START {"/?#"};
     static constexpr std::string_view QUERY_OR_FRAGMENT_START {"?#"};
 
-    auto remoteFileInfo = [&](std::string_view pScheme) -> std::tuple<bool, std::string> {
+    auto remoteFileInfo {[&](std::string_view pScheme) -> std::tuple<bool, std::string> {
         auto res {lowercaseHost(decodeUrl(std::string(pScheme) + pFileNameOrUrl.substr(pScheme.size()), false), pScheme.size())};
 
         return {false, pCanonicalise ? canonicalUrl(res) : res};
-    };
+    }};
 
     for (const auto &scheme : {HTTP_SCHEME, HTTPS_SCHEME}) {
         if (startsWithIgnoringCase(pFileNameOrUrl, scheme)) {
@@ -951,7 +956,7 @@ std::string urlPath(const std::string &pPath)
 
 #ifdef BUILDING_ON_WINDOWS
     // A relative file name is used as is, but its backslashes must become forward slashes since it is used as a
-    // relative URI reference (e.g., "some\path\model.cellml" must become "some/path/model.cellml").
+    // relative URI reference (e.g. "some\path\model.cellml" must become "some/path/model.cellml").
 
     if (isLocalPath) {
         return forwardSlashPath(path);
@@ -963,11 +968,11 @@ std::string urlPath(const std::string &pPath)
 
 bool hasScheme(const std::string &pUriReference)
 {
-    // Check whether the given URI reference has a scheme (e.g., "urn" in "urn:miriam:biomodels.db:BIOMD0000000012"),
+    // Check whether the given URI reference has a scheme (e.g. "urn" in "urn:miriam:biomodels.db:BIOMD0000000012"),
     // i.e. whether it starts with a letter followed by any number of letters, digits, plus signs, hyphens, and periods,
     // and then a colon (see https://www.rfc-editor.org/rfc/rfc3986#section-3.1).
     // Note: a single-letter scheme is not considered to be a scheme since it is the drive letter of a Windows file name
-    //       (e.g., "C:/some/path/model.cellml").
+    //       (e.g. "C:/some/path/model.cellml").
 
     static constexpr size_t MINIMUM_SCHEME_LENGTH {2};
 
@@ -986,7 +991,7 @@ bool hasScheme(const std::string &pUriReference)
 FileLocation fileLocation(bool pIsLocalFile, const std::string &pFileNameOrUrl)
 {
     // Determine the location of a file, i.e. what a relative URI reference in that file is relative to.
-    // Note: for a remote file, we must not use std::filesystem::path since its separators are platform specific (e.g.,
+    // Note: for a remote file, we must not use std::filesystem::path since its separators are platform specific (e.g.
     //       "https://example.com/dir" would become "https:\\example.com\dir" on Windows) and since the query and/or
     //       fragment of the URL, if any, may contain forward slashes.
 
@@ -1002,11 +1007,11 @@ FileLocation fileLocation(bool pIsLocalFile, const std::string &pFileNameOrUrl)
             res.location += "/";
         }
     } else {
-        // Note #1: the URL may have no path (e.g., "https://example.com?a=b"), in which case its location is its root
-        //          (e.g., "https://example.com/").
-        // Note #2: we also keep track of the scheme (e.g., "https:") and origin (e.g., "https://example.com") of the
-        //          URL, as well as of the URL without its query and fragment (e.g., "https://example.com/dir/file.xml")
-        //          and without its fragment (e.g., "https://example.com/dir/file.xml?a=b"), which a network-path, an
+        // Note #1: the URL may have no path (e.g. "https://example.com?a=b"), in which case its location is its root
+        //          (e.g. "https://example.com/").
+        // Note #2: we also keep track of the scheme (e.g. "https:") and origin (e.g. "https://example.com") of the URL,
+        //          as well as of the URL without its query and fragment (e.g. "https://example.com/dir/file.xml") and
+        //          without its fragment (e.g. "https://example.com/dir/file.xml?a=b"), which a network-path, an
         //          absolute-path, a query-only, and a fragment-only URI reference, respectively, are relative to (see
         //          resolveUriReference()).
 
@@ -1034,7 +1039,7 @@ std::optional<std::string> resolveUriReference(const FileLocation &pFileLocation
     // Note #1: a relative URI reference is relative to the file, not to the current working directory, so we only
     //          canonicalise it once we have resolved it against the location of the file (see FileManager::file() and
     //          File::create()).
-    // Note #2: a URI reference (see https://www.rfc-editor.org/rfc/rfc3986#section-4.1) may be percent-encoded (e.g.,
+    // Note #2: a URI reference (see https://www.rfc-editor.org/rfc/rfc3986#section-4.1) may be percent-encoded (e.g.
     //          "my%20model.cellml"). If the file is a local file and the URI reference is a file name (i.e. neither a
     //          URL nor a "file" URL, which path is decoded by retrieveFileInfo()) then we must decode the URI reference
     //          to get the corresponding file name. We must, however, do this after having checked whether the URI
@@ -1042,19 +1047,19 @@ std::optional<std::string> resolveUriReference(const FileLocation &pFileLocation
     //          reference absolute. If the file is a remote file then a relative URI reference is decoded as part of the
     //          resolved URL (see retrieveFileInfo()).
     // Note #3: if the file is a remote file then a URI reference that is a file name is never a local file name, but a
-    //          reference that is relative to the URL of the file, i.e. a network-path reference (e.g.,
-    //          "//example.org/models/model.cellml") is relative to its scheme, an absolute-path reference (e.g.,
-    //          "/models/model.cellml") to its origin, a query-only reference (e.g., "?model=1") to its URL without its
-    //          query and fragment, a fragment-only reference (e.g., "#model") to its URL without its fragment, and a
-    //          relative-path reference (e.g., "../models/model.cellml") to its location (see
+    //          reference that is relative to the URL of the file, i.e. a network-path reference (e.g.
+    //          "//example.org/models/model.cellml") is relative to its scheme, an absolute-path reference (e.g.
+    //          "/models/model.cellml") to its origin, a query-only reference (e.g. "?model=1") to its URL without its
+    //          query and fragment, a fragment-only reference (e.g. "#model") to its URL without its fragment, and a
+    //          relative-path reference (e.g. "../models/model.cellml") to its location (see
     //          https://www.rfc-editor.org/rfc/rfc3986#section-5.2.2).
-    // Note #4: a URI reference with a scheme other than "http", "https", or "file" (e.g.,
+    // Note #4: a URI reference with a scheme other than "http", "https", or "file" (e.g.
     //          "urn:miriam:biomodels.db:BIOMD0000000012") is an absolute URI (see
     //          https://www.rfc-editor.org/rfc/rfc3986#section-4.3), not a reference that is relative to the file. We
     //          cannot retrieve such a file, so we return no resolved URI reference.
     // Note #5: if the file is a local file and the URI reference is a file name then the query and fragment of the URI
-    //          reference (e.g., "?a=b" and "#c" in "model.cellml?a=b#c") are not part of its path, so we ignore them
-    //          (see retrieveFileInfo()). A query-only or fragment-only URI reference (e.g., "?model=1" or "#model")
+    //          reference (e.g. "?a=b" and "#c" in "model.cellml?a=b#c") are not part of its path, so we ignore them
+    //          (see retrieveFileInfo()). A query-only or fragment-only URI reference (e.g. "?model=1" or "#model")
     //          therefore refers to the file itself (see https://www.rfc-editor.org/rfc/rfc3986#section-5.2.2).
 
     auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(pUriReference, false)};
@@ -1096,13 +1101,140 @@ std::optional<std::string> resolveUriReference(const FileLocation &pFileLocation
     return isRelativeFileName ? pFileLocation.location + fileNameOrUrl : fileNameOrUrl;
 }
 
+namespace {
+
+std::string rawUriReference(const std::string &pFileNameOrUrl, const std::string &pBasePath)
+{
+    // Return a URI reference to the given (canonical) file name or URL, relative to the given base path, if any, or
+    // absolute otherwise.
+
+    auto isLocalFile {std::get<0>(retrieveFileInfo(pFileNameOrUrl, false))};
+    auto res {pBasePath.empty() ?
+                  urlPath(pFileNameOrUrl) :
+#ifdef BUILDING_ON_WINDOWS
+                  forwardSlashPath(relativePath(pFileNameOrUrl, pBasePath))};
+#else
+                  relativePath(pFileNameOrUrl, pBasePath)};
+#endif
+
+    // A URI reference gets decoded when it is for a local file and its query and fragment are then ignored (see
+    // retrieveFileInfo() and resolveUriReference()). So, for a local file, we must percent-encode the percent signs,
+    // question marks, and number signs in its file name (e.g. "my%20model#1.cellml" must become
+    // "my%2520model%231.cellml"), so that the URI reference can be decoded back to the file name.
+
+    if (isLocalFile) {
+        std::string encodedRes;
+
+        encodedRes.reserve(res.size());
+
+        for (const auto resChar : res) {
+            if (resChar == '%') {
+                encodedRes += "%25";
+            } else if (resChar == '?') {
+                encodedRes += "%3F";
+            } else if (resChar == '#') {
+                encodedRes += "%23";
+            } else {
+                encodedRes += resChar;
+            }
+        }
+
+        res = std::move(encodedRes);
+    }
+
+    // A relative URI reference which first segment contains a colon (e.g. "my:model.cellml") would be mistaken for a
+    // URI with a scheme (i.e. "my"), so we prefix it with "./" (i.e. "./my:model.cellml"), as recommended by
+    // https://www.rfc-editor.org/rfc/rfc3986#section-4.2.
+    // Note: a URI reference is relative if we were given a base path (see relativePath()) or if the file name of a
+    //       local file is relative (see urlPath()). An absolute file name, including one with the drive letter of a
+    //       Windows file name (e.g. "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
+
+    if ((!pBasePath.empty() || (isLocalFile && !stringToPath(pFileNameOrUrl).is_absolute()))
+        && (res.find(':') < res.find('/'))) {
+        res.insert(0, "./");
+    }
+
+    // The file name or URL may not be valid UTF-8 (e.g. "file:///some/path/%FF.cellml" gets percent-decoded to
+    // "/some/path/\xFF.cellml") or may contain characters that are not allowed in an XML document (e.g.
+    // "/some/path/\x01.cellml"), but the URI reference must be valid since it is to be used as an XML attribute. So, we
+    // percent-encode those bytes (e.g. "\xFF.cellml" becomes "%FF.cellml"), which get decoded back when the URI
+    // reference is resolved.
+    // Note #1: this must be done after percent-encoding the percent signs of a local file name, so that the percent
+    //          signs that we add here don't get percent-encoded.
+    // Note #2: a null character is also percent-encoded (i.e. "%00"), so that the URI reference doesn't get truncated
+    //          (and refer to another file). It doesn't, however, get decoded back (see decodeUrl()), so the URI
+    //          reference won't refer to the file when it is resolved, but such a file cannot exist on disk anyway.
+
+    return percentEncodeNonXmlCharacters(res);
+}
+
+bool isUriReferenceTo(const std::string &pUriReference, const std::string &pFileNameOrUrl, const std::string &pBasePath)
+{
+    // Determine whether the given URI reference refers to the given (canonical) file name or URL when resolved against
+    // the given base path, in the same way that it is resolved against the location of a SED-ML file when that file is
+    // loaded (see SedmlFile::Impl::populateDocument() and FileManager::file()).
+    // Note #1: the base path may be a URL, in which case we must not use std::filesystem::path since its separators are
+    //          platform specific (see fileLocation()).
+    // Note #2: making sure that the base path ends with a separator (by appending an empty path to it, if it is a local
+    //          path) ensures that its location is the base path itself rather than its parent.
+    // Note #3: a URI reference with an unsupported scheme cannot be resolved, but our callers ignore such a URI
+    //          reference. Still, we fall back to the given URI reference itself, which cannot refer to the file.
+
+    auto isLocalBasePath {std::get<0>(retrieveFileInfo(pBasePath, false))};
+    auto location {isLocalBasePath ?
+                       fileLocation(true, pathToString(stringToPath(pBasePath) / "")) :
+                       fileLocation(false, pBasePath.ends_with('/') ? pBasePath : pBasePath + "/")};
+    auto resolvedUriReference {resolveUriReference(location, pUriReference)};
+    auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(resolvedUriReference.value_or(pUriReference))};
+
+    return (isLocalFile == std::get<0>(retrieveFileInfo(pFileNameOrUrl, false))) && (fileNameOrUrl == pFileNameOrUrl);
+}
+
+} // namespace
+
+std::string uriReference(const std::string &pFileNameOrUrl, const std::string &pBasePath)
+{
+    // Return a URI reference to the given (canonical) file name or URL, which is relative to the given base path, if
+    // there is one and if that URI reference refers to the file when resolved against that base path, or which is
+    // absolute otherwise (e.g. if the file is remote and the base path is local, or if they don't have the same scheme
+    // or host).
+
+    if (!pBasePath.empty()) {
+        auto res {rawUriReference(pFileNameOrUrl, pBasePath)};
+
+        if (isUriReferenceTo(res, pFileNameOrUrl, pBasePath)) {
+            return res;
+        }
+    }
+
+    return rawUriReference(pFileNameOrUrl, {});
+}
+
+std::string updatedUriReference(const std::string &pUriReference, const std::string &pFileNameOrUrl,
+                                const std::string &pBasePath)
+{
+    // Return the given URI reference, but only if it still refers to the given (canonical) file name or URL when
+    // resolved against the given base path, or an updated URI reference otherwise.
+    // Note: a URI reference that is empty or that only consists of a fragment (e.g. "#model", i.e. a model that is
+    //       derived from another model) refers to the file that contains it (see
+    //       https://www.rfc-editor.org/rfc/rfc3986#section-4.4), whatever the base path, so it must always be kept as
+    //       is.
+
+    if (pUriReference.empty() || pUriReference.starts_with('#')
+        || isUriReferenceTo(pUriReference, pFileNameOrUrl, pBasePath)) {
+        return pUriReference;
+    }
+
+    return uriReference(pFileNameOrUrl, pBasePath);
+}
+
 #ifndef __EMSCRIPTEN__
 namespace {
 
 using TimeVal = struct
 {
     uint64_t seconds;
-    uint64_t microeconds;
+    uint64_t microseconds;
 };
 
 void getTimeOfDay(TimeVal &pTimeVal)
@@ -1113,7 +1245,7 @@ void getTimeOfDay(TimeVal &pTimeVal)
     const auto seconds {std::chrono::duration_cast<std::chrono::seconds>(duration)};
 
     pTimeVal.seconds = static_cast<uint64_t>(seconds.count());
-    pTimeVal.microeconds = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(duration - seconds).count());
+    pTimeVal.microseconds = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(duration - seconds).count());
 }
 
 std::filesystem::path uniqueFilePath()
@@ -1135,13 +1267,6 @@ std::filesystem::path uniqueFilePath()
 
     static const std::string LETTERS {"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"};
     static const uint64_t LETTERS_SIZE {LETTERS.size()};
-
-    // Note: our caller must ensure that only one thread at a time calls us and creates the file (see downloadFile()),
-    //       so that two threads cannot end up with the same file path.
-
-    static const auto TEST_FILE {pathToString(std::filesystem::temp_directory_path() / "libOpenCOR_XXXXXX.tmp")};
-
-    static const size_t XXXXXX_POS {TEST_FILE.size() - 6 - 4};
     static constexpr uint64_t MICROSECONDS_SHIFT {16U};
     static constexpr uint64_t PID_SHIFT {32U};
 #    ifndef CODE_COVERAGE_ENABLED
@@ -1149,12 +1274,19 @@ std::filesystem::path uniqueFilePath()
 #    endif
     static constexpr uint64_t XXXXXX_POS_SHIFT {6U};
 
-    auto testFile {TEST_FILE};
+    // Note: our caller must ensure that only one thread at a time calls us and creates the file (see downloadFile()),
+    //       so that two threads cannot end up with the same file path.
+
+    static const auto testFileTemplate {pathToString(std::filesystem::temp_directory_path() / "libOpenCOR_XXXXXX.tmp")};
+
+    static const size_t xxxxxxPos {testFileTemplate.size() - 6 - 4};
+
+    auto testFile {testFileTemplate};
     TimeVal timeVal;
 
     getTimeOfDay(timeVal);
 
-    auto value {(timeVal.microeconds << MICROSECONDS_SHIFT) ^ timeVal.seconds};
+    auto value {(timeVal.microseconds << MICROSECONDS_SHIFT) ^ timeVal.seconds};
 
 #    ifdef BUILDING_USING_MSVC
     value ^= static_cast<uint64_t>(_getpid()) << PID_SHIFT;
@@ -1170,7 +1302,7 @@ std::filesystem::path uniqueFilePath()
         uint64_t val {value};
 
         for (uint64_t i {0}; i < XXXXXX_POS_SHIFT; ++i) {
-            testFile[XXXXXX_POS + i] = LETTERS[val % LETTERS_SIZE];
+            testFile[xxxxxxPos + i] = LETTERS[val % LETTERS_SIZE];
             val /= LETTERS_SIZE;
         }
 
@@ -1221,6 +1353,55 @@ size_t curlWriteFunction(char *pData, size_t pSize, size_t pDataSize, void *pUse
 
 } // namespace
 
+const std::string &caCertificates()
+{
+    // Return, in PEM format, the certificates of the certificate authorities that we trust by default.
+
+    static const std::string res {[] {
+        std::string certificates;
+
+        for (const auto &certificate : CA_CERTIFICATES) {
+            certificates += certificate;
+        }
+
+        return certificates;
+    }()};
+
+    return res;
+}
+
+std::string trustedCaCertificates(const Strings &pSystemFileNames)
+{
+    // Return, in PEM format, the certificates of the certificate authorities that we trust, i.e. those in the file
+    // specified by the SSL_CERT_FILE environment variable, if it is set (and not empty), or those in the first of the
+    // given system files that has some certificates or, failing that, our own ones.
+    // Note: if SSL_CERT_FILE is set to a file that cannot be read or that has no certificates, then we don't trust any
+    //       certificate authority rather than ignore what we were asked to use.
+
+#    ifdef BUILDING_USING_MSVC
+#        pragma warning(push)
+#        pragma warning(disable: 4996)
+#    endif
+    const auto *sslCertFile {std::getenv("SSL_CERT_FILE")};
+#    ifdef BUILDING_USING_MSVC
+#        pragma warning(pop)
+#    endif
+
+    if ((sslCertFile != nullptr) && !std::string_view {sslCertFile}.empty()) {
+        return toString(fileContents(sslCertFile));
+    }
+
+    for (const auto &systemFileName : pSystemFileNames) {
+        auto res {toString(fileContents(systemFileName))};
+
+        if (res.find("-----BEGIN ") != std::string::npos) {
+            return res;
+        }
+    }
+
+    return caCertificates();
+}
+
 std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
 {
     static const std::tuple<bool, std::filesystem::path> NO_TUPLE {false, std::filesystem::path()};
@@ -1236,7 +1417,7 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     std::ofstream file;
 
     {
-        const std::scoped_lock<std::mutex> lock(uniqueFilePathMutex);
+        const std::scoped_lock<std::mutex> lock {uniqueFilePathMutex};
 
         filePath = uniqueFilePath();
 
@@ -1249,6 +1430,42 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     }
 #    endif
 
+    // Limits after which we give up downloading the file.
+    // Note: we give up if we cannot connect to the server within CONNECTION_TIMEOUT seconds or if we then receive, on
+    //       average, fewer than MINIMUM_SPEED bytes per second for STALL_TIMEOUT seconds. Otherwise, we could wait
+    //       forever (e.g. if the connection gets lost while the computer is asleep). We don't limit the total time that
+    //       a download can take since a big file may legitimately take a long time to download over a slow connection.
+
+    static constexpr auto CONNECTION_TIMEOUT {30L};
+    static constexpr auto MINIMUM_SPEED {1L};
+    static constexpr auto STALL_TIMEOUT {60L};
+
+    // Retrieve the certificates of the certificate authorities that we trust, so that we only download a file from a
+    // server which certificate is valid.
+    // Note #1: we don't rely on libcurl's default file since it is the one that was found on the machine on which
+    //          libcurl was built, i.e. it may not exist on the machine on which we are running (e.g. a file that only
+    //          exists on Red Hat-like systems) and there is none on Windows.
+    // Note #2: Windows has a certificate store rather than a file. It may be missing some certificates since Windows
+    //          only adds some of them the first time it needs them, so we use it in addition to our own certificates,
+    //          unless we were asked to use a specific file.
+    // Note #3: libcurl ignores our certificates if there are none, in which case it would use its default file, so we
+    //          make sure that it doesn't have one.
+
+#    ifdef BUILDING_ON_WINDOWS
+    static const Strings SYSTEM_FILE_NAMES;
+#    else
+    static const Strings SYSTEM_FILE_NAMES {
+        "/etc/ssl/certs/ca-certificates.crt", // Debian, Ubuntu, Arch Linux, Gentoo, etc.
+        "/etc/pki/tls/certs/ca-bundle.crt", // Red Hat, Fedora, etc.
+        "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", // Recent versions of Red Hat, Fedora, etc.
+        "/etc/ssl/ca-bundle.pem", // openSUSE.
+        "/etc/ssl/cert.pem", // macOS, Alpine Linux, etc.
+    };
+#    endif
+
+    auto certificates {trustedCaCertificates(SYSTEM_FILE_NAMES)};
+    curl_blob certificatesBlob {certificates.data(), certificates.size(), CURL_BLOB_NOCOPY};
+
     // Make sure that libcurl is initialised.
     // Note: libcurl must only be initialised once (and only be cleaned up once no thread uses it anymore), hence we
     //       initialise it the first time a file is downloaded (in a thread-safe way, this being a function-local static
@@ -1260,11 +1477,21 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     auto res {false};
     auto *curl {curl_easy_init()};
 
+    curl_easy_setopt(curl, CURLOPT_CAINFO, nullptr);
+    curl_easy_setopt(curl, CURLOPT_CAINFO_BLOB, &certificatesBlob);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, CONNECTION_TIMEOUT);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0);
+    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, MINIMUM_SPEED);
+    curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, STALL_TIMEOUT);
     curl_easy_setopt(curl, CURLOPT_URL, encodeUrl(pUrl).c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, static_cast<void *>(&file));
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curlWriteFunction);
+
+#    ifdef BUILDING_ON_WINDOWS
+    if (certificates == caCertificates()) {
+        curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+    }
+#    endif
 
     if (curl_easy_perform(curl) == CURLE_OK) {
         static constexpr int64_t HTTP_OK {200};
@@ -1296,7 +1523,7 @@ UnsignedChars fileContents(const std::filesystem::path &pFilePath)
     static const UnsignedChars NO_UNSIGNED_CHARS;
 
     // Retrieve and return the contents of the given file.
-    // Note: a file path with a null character (e.g., "/some/path/file.txt\0.cellml") cannot exist, so we don't try to
+    // Note: a file path with a null character (e.g. "/some/path/file.txt\0.cellml") cannot exist, so we don't try to
     //       open it (std::ifstream would otherwise only consider the file path up to that null character, i.e.
     //       "/some/path/file.txt").
 
@@ -1304,14 +1531,14 @@ UnsignedChars fileContents(const std::filesystem::path &pFilePath)
         return NO_UNSIGNED_CHARS;
     }
 
-    std::ifstream file(pFilePath, std::ios_base::binary);
+    std::ifstream file {pFilePath, std::ios_base::binary};
 
     if (!file.is_open()) {
         return NO_UNSIGNED_CHARS;
     }
 
-    // Note: we use the std::error_code version of std::filesystem::file_size() so that nothing gets thrown (e.g., if
-    //       the file is actually a directory, which can be opened on some platforms).
+    // Note: we use the std::error_code version of std::filesystem::file_size() so that nothing gets thrown (e.g. if the
+    //       file is actually a directory, which can be opened on some platforms).
 
     std::error_code errorCode;
     const auto fileSize {std::filesystem::file_size(pFilePath, errorCode)};
@@ -1359,8 +1586,8 @@ namespace {
 
 // Note: we check the syntax of an int value, a double value, a CellML identifier, and a SED-ML identifier ourselves
 //       rather than using std::regex since those strings may come from a SED-ML file (i.e. be arbitrarily long) and
-//       std::regex may need some stack space for each character of a string (e.g., libstdc++ may then crash with a
-//       stack overflow while MSVC may throw an std::regex_error exception).
+//       std::regex may need some stack space for each character of a string (e.g. libstdc++ may then crash with a stack
+//       overflow while MSVC may throw an std::regex_error exception).
 
 bool isAsciiLetter(char pChar)
 {
@@ -1383,12 +1610,12 @@ bool isDecimalNumber(const std::string &pString)
     // optional exponent, i.e. whether it matches "^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$".
 
     size_t i {0};
-    auto skipSign = [&]() {
+    auto skipSign {[&]() {
         if ((i < pString.size()) && ((pString[i] == '+') || (pString[i] == '-'))) {
             ++i;
         }
-    };
-    auto skipDigits = [&]() {
+    }};
+    auto skipDigits {[&]() {
         auto start {i};
 
         while ((i < pString.size()) && isAsciiDigit(pString[i])) {
@@ -1396,7 +1623,7 @@ bool isDecimalNumber(const std::string &pString)
         }
 
         return i - start;
-    };
+    }};
 
     skipSign();
 
@@ -1428,9 +1655,8 @@ bool isDecimalNumber(const std::string &pString)
 std::optional<int> parseInt(const std::string &pString)
 {
     // Parse the given string as an int value, i.e. as 0 or as a non-zero decimal number with an optional sign, no
-    // leading zero, and an optional non-negative exponent (e.g., "-123" or "1e3", i.e. 1000), i.e. whether it matches
-    // "^([-+]?[1-9][0-9]*([eE][+]?[0-9]+)?|0)$", which value must fit in an int (e.g., "1e10" is not a valid int
-    // value).
+    // leading zero, and an optional non-negative exponent (e.g. "-123" or "1e3", i.e. 1000), i.e. whether it matches
+    // "^([-+]?[1-9][0-9]*([eE][+]?[0-9]+)?|0)$", which value must fit in an int (e.g. "1e10" is not a valid int value).
     // Note: we compute the absolute value of the int value using a 64-bit integer and stop as soon as it is too big, so
     //       that it never overflows. Also, since that absolute value is at least 1, an exponent of 10 or more would
     //       always result in a value that is too big.
@@ -1512,14 +1738,14 @@ std::optional<int> parseInt(const std::string &pString)
 std::optional<double> parseDouble(const std::string &pString)
 {
     // Parse the given string as a double value, i.e. as a decimal number with an optional sign, an optional fractional
-    // part, and an optional exponent (e.g., "1", "-1.", ".5", or "+1.5e-3"), which value must be finite once rounded to
-    // the nearest double value (e.g., "1e400" is not a valid double value while "1e-400" is, i.e. 0).
+    // part, and an optional exponent (e.g. "1", "-1.", ".5", or "+1.5e-3"), which value must be finite once rounded to
+    // the nearest double value (e.g. "1e400" is not a valid double value while "1e-400" is, i.e. 0).
     // Note #1: we check the syntax of the string ourselves since strtod() also accepts some leading whitespace, a
     //          hexadecimal number, an infinity, and a NaN, none of which we want to accept.
-    // Note #2: strtod() uses the decimal point of the current C locale (e.g., a comma in a French locale, in which case
+    // Note #2: strtod() uses the decimal point of the current C locale (e.g. a comma in a French locale, in which case
     //          "1.5" would be parsed as 1), so we use the C locale instead. We don't use std::from_chars() since it is
     //          not available for floating-point numbers before macOS 26 nor an input string stream since its handling
-    //          of a value that underflows depends on the C++ standard library (e.g., libc++ considers that "1e-400" is
+    //          of a value that underflows depends on the C++ standard library (e.g. libc++ considers that "1e-400" is
     //          not a valid double value while libstdc++ considers that it is).
 
     if (!isDecimalNumber(pString)) {
@@ -1584,6 +1810,45 @@ const xmlChar *toConstXmlCharPtr(const std::string &pString)
     return reinterpret_cast<const xmlChar *>(pString.c_str());
 }
 
+std::string expandedXmlEntities(const std::string &pContents)
+{
+    // Return the given contents with their XML entities, if any, expanded.
+    // Note #1: neither libCellML nor libSEDML expands XML entities. libSEDML considers a file with a reference to an
+    //          XML entity to be invalid while libCellML crashes if an element contains such a reference, and this
+    //          whatever the type of the file since we use libCellML to determine whether a file is a CellML file.
+    // Note #2: we only return the root element, i.e. not the document type declaration, so that neither libCellML nor
+    //          libSEDML knows about any XML entity.
+    // Note #3: we never load an external XML entity since it could be used to access any file, so a reference to it is
+    //          ignored.
+    // Note #4: if the contents cannot be parsed (e.g. because of an XML entity that references itself or because
+    //          expanding the XML entities would require too much memory) then we return an empty string, which is not
+    //          valid XML, rather than the original contents, which could result in libCellML crashing.
+
+    static constexpr auto XML_ENTITY_DECLARATION {"<!ENTITY"};
+    static constexpr auto XML_OPTIONS {XML_PARSE_NOENT | XML_PARSE_NO_XXE | XML_PARSE_NONET | XML_PARSE_NOERROR | XML_PARSE_NOWARNING}; // NOLINT(hicpp-signed-bitwise)
+
+    if (pContents.find(XML_ENTITY_DECLARATION) == std::string::npos) {
+        return pContents;
+    }
+
+    auto *doc {xmlReadMemory(pContents.c_str(), static_cast<int>(pContents.size()), nullptr, nullptr, XML_OPTIONS)};
+
+    if (doc == nullptr) {
+        return {};
+    }
+
+    auto *buffer {xmlBufferCreate()};
+
+    xmlNodeDump(buffer, doc, xmlDocGetRootElement(doc), 0, 0);
+
+    std::string res {reinterpret_cast<const char *>(xmlBufferContent(buffer))};
+
+    xmlBufferFree(buffer);
+    xmlFreeDoc(doc);
+
+    return res;
+}
+
 bool isSedmlId(const std::string &pString)
 {
     // Check whether the given string is a valid SED-ML identifier, i.e. an SId, which starts with a letter or an
@@ -1607,10 +1872,10 @@ namespace {
 
 bool isCombineSpecificationsFormat(const std::string &pFormat, std::initializer_list<std::string_view> pSpecifications)
 {
-    // Check whether the given format is one of the given COMBINE specifications (e.g., "cellml.2.0" for
+    // Check whether the given format is one of the given COMBINE specifications (e.g. "cellml.2.0" for
     // "http://identifiers.org/combine.specifications/cellml.2.0").
     // Note: identifiers.org can be accessed using either the "http" or the "https" scheme, and both are used in OMEX
-    //       files (e.g., "https://identifiers.org/combine.specifications/sed-ml.level-1.version-2" is used by some OMEX
+    //       files (e.g. "https://identifiers.org/combine.specifications/sed-ml.level-1.version-2" is used by some OMEX
     //       files on BioModels).
 
     static constexpr std::string_view HTTP_COMBINE_SPECIFICATIONS {"http://identifiers.org/combine.specifications/"};

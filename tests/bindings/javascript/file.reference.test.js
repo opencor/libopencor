@@ -30,14 +30,6 @@ test.describe('File reference tests', () => {
   // Note: there is no file system in WebAssembly, so a file can only be retrieved if it is managed and has some
   //       contents, hence we create a file and set its contents for every file that must be retrievable.
 
-  function file(fileNameOrUrl, contents) {
-    const res = new loc.File(fileNameOrUrl);
-
-    res.setContents(contents === undefined ? utils.fileContents(fileNameOrUrl) : contents);
-
-    return res;
-  }
-
   function sedmlContents(modelSources) {
     let models = '';
 
@@ -54,66 +46,73 @@ ${models}    </listOfModels>
   }
 
   function sedmlFile(modelSources) {
-    return file(utils.resourcePath('my_file.sedml'), sedmlContents(modelSources));
-  }
+    const res = new loc.File(utils.resourcePath('my_file.sedml'));
 
-  function nestedImportsContents(fileName) {
-    return utils.fileContents(utils.resourcePath(`support/cellml/model_with_nested_imports/${fileName}`));
-  }
+    res.setContents(sedmlContents(modelSources));
 
-  function unresolvedReferences(file) {
-    return [...file.unresolvedReferences];
+    return res;
   }
 
   test('Non-CellML file', () => {
-    const nonCellmlFile = file(utils.resourcePath('unknown_file.txt'));
+    const file = new loc.File(utils.resourcePath('unknown_file.txt'));
 
-    assert.deepStrictEqual(unresolvedReferences(nonCellmlFile), []);
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('CellML file with no imports', () => {
-    const cellmlFile = file(utils.resourcePath('cellml_2.cellml'));
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
-    assert.deepStrictEqual(unresolvedReferences(cellmlFile), []);
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('CellML file with resolved imports', () => {
-    const files = [];
+    const unitsFile = new loc.File(utils.resourcePath('support/cellml/model_with_nested_imports/units.cellml'));
+    const componentFile = new loc.File(
+      utils.resourcePath('support/cellml/model_with_nested_imports/components/component.cellml')
+    );
+    const file = new loc.File(utils.resourcePath('support/cellml/model_with_nested_imports/model.cellml'));
 
-    for (const fileName of ['units.cellml', 'components/component.cellml', 'model.cellml']) {
-      files.push(file(utils.resourcePath(`support/cellml/model_with_nested_imports/${fileName}`)));
-    }
+    unitsFile.setContents(utils.fileContents(unitsFile.path));
+    componentFile.setContents(utils.fileContents(componentFile.path));
+    file.setContents(utils.fileContents(file.path));
 
-    assert.deepStrictEqual(unresolvedReferences(files[files.length - 1]), []);
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('CellML file with missing local import', () => {
-    const cellmlFile = file(utils.resourcePath('support/cellml/model_with_invalid_imports.cellml'));
+    const file = new loc.File(utils.resourcePath('support/cellml/model_with_invalid_imports.cellml'));
 
-    assert.deepStrictEqual(unresolvedReferences(cellmlFile), [utils.resourcePath('support/cellml/parameters.cellml')]);
+    file.setContents(utils.fileContents(file.path));
+
+    assert.deepStrictEqual([...file.unresolvedReferences], [utils.resourcePath('support/cellml/parameters.cellml')]);
   });
-
-  // Note: the "CellML file with empty local import" and "CellML file with unreadable local import" tests are not done
-  //       here since they require a file system, and there is no file system in WebAssembly.
 
   test('CellML file with unsupported scheme import', () => {
     // An import with an unsupported scheme cannot be retrieved, so there is no point in reporting it.
 
-    const cellmlFile = file(utils.resourcePath('support/cellml/model_with_unsupported_scheme_import.cellml'));
+    const file = new loc.File(utils.resourcePath('support/cellml/model_with_unsupported_scheme_import.cellml'));
 
-    assert.strictEqual(cellmlFile.hasIssues, true);
-    assert.deepStrictEqual(unresolvedReferences(cellmlFile), []);
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.hasIssues, true);
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('CellML file with invalid XML import', () => {
     // An import that is not valid XML can be retrieved, so it is not an unresolved reference.
 
-    file(utils.resourcePath('unknown_file.txt'));
+    const importFile = new loc.File(utils.resourcePath('unknown_file.txt'));
+    const file = new loc.File(utils.resourcePath('support/cellml/model_with_invalid_xml_import.cellml'));
 
-    const cellmlFile = file(utils.resourcePath('support/cellml/model_with_invalid_xml_import.cellml'));
+    importFile.setContents(utils.fileContents(importFile.path));
+    file.setContents(utils.fileContents(file.path));
 
-    assert.strictEqual(cellmlFile.hasIssues, true);
-    assert.deepStrictEqual(unresolvedReferences(cellmlFile), []);
+    assert.strictEqual(file.hasIssues, true);
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('CellML file with in-memory imports', () => {
@@ -121,81 +120,97 @@ ${models}    </listOfModels>
     // JavaScript.
     // Note: the base URL doesn't exist, so the imported files can only be retrieved from memory.
 
-    const baseUrl = `${utils.REMOTE_BASE_PATH}/support/cellml/missing_imports/`;
-    const modelContents = nestedImportsContents('model.cellml');
-    const modelFile = file(`${baseUrl}model.cellml`, modelContents);
+    const BASE_URL = `${utils.REMOTE_BASE_PATH}/support/cellml/missing_imports/`;
 
-    assert.strictEqual(modelFile.hasErrors, true);
-    assert.deepStrictEqual(unresolvedReferences(modelFile), [`${baseUrl}components/component.cellml`]);
+    const contents = (fileName) =>
+      utils.fileContents(utils.resourcePath(`support/cellml/model_with_nested_imports/${fileName}`));
+    const file = new loc.File(`${BASE_URL}model.cellml`);
+    const modelContents = contents('model.cellml');
 
-    file(`${baseUrl}components/component.cellml`, nestedImportsContents('components/component.cellml'));
-    modelFile.setContents(modelContents);
+    file.setContents(modelContents);
 
-    assert.strictEqual(modelFile.hasErrors, true);
-    assert.deepStrictEqual(unresolvedReferences(modelFile), [`${baseUrl}units.cellml`]);
+    assert.strictEqual(file.hasErrors, true);
+    assert.deepStrictEqual([...file.unresolvedReferences], [`${BASE_URL}components/component.cellml`]);
 
-    file(`${baseUrl}units.cellml`, nestedImportsContents('units.cellml'));
-    modelFile.setContents(modelContents);
+    const componentFile = new loc.File(`${BASE_URL}components/component.cellml`);
 
-    assert.strictEqual(modelFile.hasIssues, false);
-    assert.deepStrictEqual(unresolvedReferences(modelFile), []);
+    componentFile.setContents(contents('components/component.cellml'));
+    file.setContents(modelContents);
+
+    assert.strictEqual(file.hasErrors, true);
+    assert.deepStrictEqual([...file.unresolvedReferences], [`${BASE_URL}units.cellml`]);
+
+    const unitsFile = new loc.File(`${BASE_URL}units.cellml`);
+
+    unitsFile.setContents(contents('units.cellml'));
+    file.setContents(modelContents);
+
+    assert.strictEqual(file.hasIssues, false);
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('SED-ML file with resolved model', () => {
-    file(utils.resourcePath('cellml_2.cellml'));
+    const modelFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
+    const file = new loc.File(utils.resourcePath('cellml_2.sedml'));
 
-    const sedml = file(utils.resourcePath('cellml_2.sedml'));
+    modelFile.setContents(utils.fileContents(modelFile.path));
+    file.setContents(utils.fileContents(file.path));
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), []);
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('SED-ML file with unsupported scheme model', () => {
     // A model source with an unsupported scheme cannot be retrieved, so there is no point in reporting it.
 
-    const sedml = sedmlFile(['urn:miriam:biomodels.db:BIOMD0000000012']);
+    const file = sedmlFile(['urn:miriam:biomodels.db:BIOMD0000000012']);
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), []);
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('SED-ML file with missing models', () => {
     // A model source that is used several times is only reported once.
 
-    const sedml = sedmlFile(['missing_file.cellml', 'other_missing_file.cellml', 'missing_file.cellml']);
+    const file = sedmlFile(['missing_file.cellml', 'other_missing_file.cellml', 'missing_file.cellml']);
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), [
-      utils.resourcePath('missing_file.cellml'),
-      utils.resourcePath('other_missing_file.cellml')
-    ]);
+    assert.deepStrictEqual(
+      [...file.unresolvedReferences],
+      [utils.resourcePath('missing_file.cellml'), utils.resourcePath('other_missing_file.cellml')]
+    );
   });
 
   test('SED-ML file with model with missing import', () => {
     // The unresolved references of a model source that is a CellML file are reported, and this only once even if that
     // model source is used several times.
 
-    const modelSource = 'support/cellml/model_with_invalid_imports.cellml';
-    file(utils.resourcePath(modelSource));
+    const MODEL_SOURCE = 'support/cellml/model_with_invalid_imports.cellml';
 
-    const sedml = sedmlFile([modelSource, modelSource]);
+    const modelFile = new loc.File(utils.resourcePath(MODEL_SOURCE));
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), [utils.resourcePath('support/cellml/parameters.cellml')]);
+    modelFile.setContents(utils.fileContents(modelFile.path));
+
+    const file = sedmlFile([MODEL_SOURCE, MODEL_SOURCE]);
+
+    assert.deepStrictEqual([...file.unresolvedReferences], [utils.resourcePath('support/cellml/parameters.cellml')]);
   });
 
   test('SED-ML file with missing model that is also a missing import', () => {
     // A missing model source that is also a missing import of another model source is only reported once.
 
-    file(utils.resourcePath('support/cellml/model_with_invalid_imports.cellml'));
+    const modelFile = new loc.File(utils.resourcePath('support/cellml/model_with_invalid_imports.cellml'));
 
-    const sedml = sedmlFile(['support/cellml/model_with_invalid_imports.cellml', 'support/cellml/parameters.cellml']);
+    modelFile.setContents(utils.fileContents(modelFile.path));
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), [utils.resourcePath('support/cellml/parameters.cellml')]);
+    const file = sedmlFile(['support/cellml/model_with_invalid_imports.cellml', 'support/cellml/parameters.cellml']);
+
+    assert.deepStrictEqual([...file.unresolvedReferences], [utils.resourcePath('support/cellml/parameters.cellml')]);
   });
 
   test('SED-ML file with itself as model', () => {
     // A model source that is not a CellML file (here, the SED-ML file itself) has no unresolved references of its own.
 
-    const sedml = sedmlFile(['my_file.sedml']);
+    const file = sedmlFile(['my_file.sedml']);
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), []);
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('SED-ML file with in-memory model', () => {
@@ -205,34 +220,46 @@ ${models}    </listOfModels>
     // Note #2: setting the contents of the SED-ML file again has its model resolve its imports again, so there is no
     //          need for us to set the contents of the model again.
 
-    const baseUrl = `${utils.REMOTE_BASE_PATH}/support/cellml/missing_imports/`;
-    const sedmlContentsValue = sedmlContents(['model.cellml']);
-    const sedml = file(`${baseUrl}simulation.sedml`, sedmlContentsValue);
+    const BASE_URL = `${utils.REMOTE_BASE_PATH}/support/cellml/missing_imports/`;
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), [`${baseUrl}model.cellml`]);
+    const contents = (fileName) =>
+      utils.fileContents(utils.resourcePath(`support/cellml/model_with_nested_imports/${fileName}`));
+    const file = new loc.File(`${BASE_URL}simulation.sedml`);
+    const fileContents = sedmlContents(['model.cellml']);
 
-    const modelFile = file(`${baseUrl}model.cellml`, nestedImportsContents('model.cellml'));
+    file.setContents(fileContents);
 
-    sedml.setContents(sedmlContentsValue);
+    assert.deepStrictEqual([...file.unresolvedReferences], [`${BASE_URL}model.cellml`]);
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), [`${baseUrl}components/component.cellml`]);
+    const modelFile = new loc.File(`${BASE_URL}model.cellml`);
 
-    file(`${baseUrl}components/component.cellml`, nestedImportsContents('components/component.cellml'));
-    sedml.setContents(sedmlContentsValue);
+    modelFile.setContents(contents('model.cellml'));
+    file.setContents(fileContents);
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), [`${baseUrl}units.cellml`]);
+    assert.deepStrictEqual([...file.unresolvedReferences], [`${BASE_URL}components/component.cellml`]);
 
-    file(`${baseUrl}units.cellml`, nestedImportsContents('units.cellml'));
-    sedml.setContents(sedmlContentsValue);
+    const componentFile = new loc.File(`${BASE_URL}components/component.cellml`);
 
-    assert.deepStrictEqual(unresolvedReferences(sedml), []);
+    componentFile.setContents(contents('components/component.cellml'));
+    file.setContents(fileContents);
+
+    assert.deepStrictEqual([...file.unresolvedReferences], [`${BASE_URL}units.cellml`]);
+
+    const unitsFile = new loc.File(`${BASE_URL}units.cellml`);
+
+    unitsFile.setContents(contents('units.cellml'));
+    file.setContents(fileContents);
+
+    assert.strictEqual(file.unresolvedReferences.length, 0);
     assert.strictEqual(modelFile.hasIssues, false);
   });
 
   test('OMEX file with resolved references', () => {
-    const omexFile = file(utils.resourcePath('support/omex/model_with_nested_imports.omex'));
+    const file = new loc.File(utils.resourcePath('support/omex/model_with_nested_imports.omex'));
 
-    assert.deepStrictEqual(unresolvedReferences(omexFile), []);
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 
   test('OMEX file with missing references', () => {
@@ -240,12 +267,17 @@ ${models}    </listOfModels>
     // CellML file outside of the OMEX file, which is missing. The missing import is reported by both the SED-ML file
     // and the CellML file, but it is only reported once.
 
-    const omexFile = file(utils.resourcePath('support/omex/model_with_missing_references.omex'));
+    const file = new loc.File(utils.resourcePath('support/omex/model_with_missing_references.omex'));
 
-    assert.deepStrictEqual(unresolvedReferences(omexFile), [
-      utils.resourcePath('support/omex/model_with_missing_references.omex.contents/components/component.cellml'),
-      utils.resourcePath('support/omex/missing_model.cellml')
-    ]);
+    file.setContents(utils.fileContents(file.path));
+
+    assert.deepStrictEqual(
+      [...file.unresolvedReferences],
+      [
+        utils.resourcePath('support/omex/model_with_missing_references.omex.contents/components/component.cellml'),
+        utils.resourcePath('support/omex/missing_model.cellml')
+      ]
+    );
   });
 
   test('Remote OMEX file with in-memory references', () => {
@@ -254,30 +286,41 @@ ${models}    </listOfModels>
     // Note: a remote OMEX file that is not downloaded has a virtual location, which must not change when its contents
     //       are set again, since its unresolved references would otherwise never get resolved.
 
+    const file = new loc.File(`${utils.REMOTE_BASE_PATH}/support/omex/model_with_missing_references.omex`);
     const fileContents = utils.fileContents(utils.resourcePath('support/omex/model_with_missing_references.omex'));
-    const omexFile = file(`${utils.REMOTE_BASE_PATH}/support/omex/model_with_missing_references.omex`, fileContents);
-    const references = unresolvedReferences(omexFile);
 
-    assert.strictEqual(references.length, 2);
-    assert.strictEqual(references[0].endsWith('.virtual.contents/components/component.cellml'), true);
+    file.setContents(fileContents);
 
-    const componentFileName = references[0];
+    const unresolvedReferences = [...file.unresolvedReferences];
+
+    assert.strictEqual(unresolvedReferences.length, 2);
+    assert.strictEqual(unresolvedReferences[0].endsWith('.virtual.contents/components/component.cellml'), true);
+
+    const componentFileName = unresolvedReferences[0];
     const unitsFileName = `${componentFileName.slice(0, -'components/component.cellml'.length)}units.cellml`;
-    const missingModelFileName = references[1];
+    const missingModelFileName = unresolvedReferences[1];
+    const contents = (fileName) =>
+      utils.fileContents(utils.resourcePath(`support/cellml/model_with_nested_imports/${fileName}`));
 
-    file(componentFileName, nestedImportsContents('components/component.cellml'));
-    omexFile.setContents(fileContents);
+    const componentFile = new loc.File(componentFileName);
 
-    assert.deepStrictEqual(unresolvedReferences(omexFile), [unitsFileName, missingModelFileName]);
+    componentFile.setContents(contents('components/component.cellml'));
+    file.setContents(fileContents);
 
-    file(unitsFileName, nestedImportsContents('units.cellml'));
-    omexFile.setContents(fileContents);
+    assert.deepStrictEqual([...file.unresolvedReferences], [unitsFileName, missingModelFileName]);
 
-    assert.deepStrictEqual(unresolvedReferences(omexFile), [missingModelFileName]);
+    const unitsFile = new loc.File(unitsFileName);
 
-    file(missingModelFileName, utils.fileContents(utils.resourcePath('cellml_2.cellml')));
-    omexFile.setContents(fileContents);
+    unitsFile.setContents(contents('units.cellml'));
+    file.setContents(fileContents);
 
-    assert.deepStrictEqual(unresolvedReferences(omexFile), []);
+    assert.deepStrictEqual([...file.unresolvedReferences], [missingModelFileName]);
+
+    const missingModelFile = new loc.File(missingModelFileName);
+
+    missingModelFile.setContents(utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+    file.setContents(fileContents);
+
+    assert.strictEqual(file.unresolvedReferences.length, 0);
   });
 });

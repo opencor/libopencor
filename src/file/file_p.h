@@ -42,6 +42,7 @@ public:
     bool mRetrieveContents {true};
     bool mContentsRetrieved {false};
     UnsignedChars mContents;
+    size_t mContentsVersion {0};
     bool mDownloaded {false};
 
     CellmlFilePtr mCellmlFile;
@@ -63,6 +64,8 @@ public:
 
     Strings unresolvedReferences() const;
 
+    FilePtr masterFile() const;
+
     bool hasChildFiles() const;
     size_t childFileCount() const;
     const Strings &childFileNames() const;
@@ -73,6 +76,10 @@ public:
 #else
     const FilePtr &childFile(const std::string &pFileName) const;
 #endif
+
+    FilePtr setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents) const;
+
+    UnsignedChars omexContents(const SedDocumentPtr &pDocument) const;
 };
 
 } // namespace libOpenCOR

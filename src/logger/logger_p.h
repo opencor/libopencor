@@ -65,6 +65,7 @@ public:
     IssuePtr warning(size_t pIndex) const;
 
     void addIssues(const LoggerPtr &pLogger, const std::string &pContext);
+    void addIssues(const Impl &pLogger, const std::string &pContext);
     void addIssues(const libcellml::LoggerPtr &pLogger, const std::string &pContext);
 
     void addIssue(Issue::Type pType, const std::string &pDescription, const std::string &pContext = "");

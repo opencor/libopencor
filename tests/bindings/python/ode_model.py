@@ -29,10 +29,13 @@ def run(
     algebraic_values,
     algebraic_abs_tols,
 ):
+    OUTPUT_END_TIME = 50.0
+    NUMBER_OF_STEPS = 50000
+
     simulation = document.simulations[0]
 
-    simulation.output_end_time = 50.0
-    simulation.number_of_steps = 50000
+    simulation.output_end_time = OUTPUT_END_TIME
+    simulation.number_of_steps = NUMBER_OF_STEPS
 
     instance = document.instantiate()
 

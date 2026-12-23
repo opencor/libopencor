@@ -69,7 +69,7 @@ std::string pathFromUrl(const std::string &pUrl)
 std::optional<std::string> importedFileContents(bool pIsLocalFile, const std::string &pFileNameOrUrl)
 {
     // Use the contents of the managed file, if any, with the given file name or URL. This is the case for a file in an
-    // OMEX file or for a file which contents were set in memory (e.g., from JavaScript).
+    // OMEX file or for a file which contents were set in memory (e.g. from JavaScript).
 
 #ifdef __EMSCRIPTEN__
     auto file {FileManager::instance().fileFromFileNameOrUrl(pFileNameOrUrl)};
@@ -90,13 +90,13 @@ std::optional<std::string> importedFileContents(bool pIsLocalFile, const std::st
 #else
     // Retrieve the contents of the local file or download the remote file and retrieve its contents.
     // Note #1: we use the std::error_code version of std::filesystem::is_regular_file() so that nothing gets thrown
-    //          (e.g., if the file name is too long), in which case we consider that the file doesn't exist.
+    //          (e.g. if the file name is too long), in which case we consider that the file doesn't exist.
     // Note #2: the file name cannot contain a null character (which would truncate it) since it comes from an XML
     //          attribute, which cannot contain one, and since decodeUrl() never decodes a percent-encoded null
     //          character.
-    // Note #3: fileContents() returns empty contents if a file cannot be read (e.g., because of its permissions), as
-    //          it does for an empty file. Neither can be a model, so we consider that we could not retrieve the file,
-    //          as we do above for a managed file that has no contents.
+    // Note #3: fileContents() returns empty contents if a file cannot be read (e.g. because of its permissions), as it
+    //          does for an empty file. Neither can be a model, so we consider that we could not retrieve the file, as
+    //          we do above for a managed file that has no contents.
 
     UnsignedChars contents;
 
@@ -147,7 +147,7 @@ Strings importUrls(const libcellml::ModelPtr &pModel)
     Strings res;
     std::unordered_set<std::string> urls;
 
-    auto addUrl = [&](const libcellml::ImportedEntityPtr &pImportedEntity) {
+    auto addUrl {[&](const libcellml::ImportedEntityPtr &pImportedEntity) {
         if (pImportedEntity->isImport()) {
             const auto &url {pImportedEntity->importSource()->url()};
 
@@ -155,7 +155,7 @@ Strings importUrls(const libcellml::ModelPtr &pModel)
                 res.push_back(url);
             }
         }
-    };
+    }};
 
     for (size_t i {0}; i < pModel->unitsCount(); ++i) {
         addUrl(pModel->units(i));
@@ -219,7 +219,7 @@ libcellml::ModelPtr retrieveImportedModel(ImportedFileContentsCache &pCache, boo
 
     auto parser {libcellml::Parser::create(pStrict)};
 
-    res = parser->parseModel(*contents->second);
+    res = parser->parseModel(expandedXmlEntities(*contents->second));
 
     if (hasXmlError(parser)) {
         res = nullptr;
@@ -238,7 +238,7 @@ libcellml::ModelPtr retrieveImportedModel(ImportedFileContentsCache &pCache, boo
 
 void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libcellml::ModelPtr &pModel,
                              const FileLocation &pLocation, const std::string &pFileNameOrUrl, Strings &pErrors,
-                             Strings &pUnresolvedReferences)
+                             Strings &pImportedFileNamesOrUrls, Strings &pUnresolvedReferences)
 {
     // Populate the library of the given importer with the models that are (directly or indirectly) imported by the
     // given model.
@@ -257,8 +257,10 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
     //          library of the importer, and libCellML will report the issue when trying to resolve the imports. On the
     //          other hand, if an imported model has some other errors then we add it to the library, and report its
     //          errors, if any, through the given errors.
-    // Note #5: the imported files that we cannot retrieve are reported through the given unresolved references (in
-    //          alphabetical order), so that the caller can supply them (e.g., from JavaScript) and try again.
+    // Note #5: all the imported files are reported through the given imported file names or URLs, whether we can
+    //          retrieve them or not, so that the caller can tell whether the given model depends on a given file.
+    // Note #6: the imported files that we cannot retrieve are reported through the given unresolved references (in
+    //          alphabetical order), so that the caller can supply them (e.g. from JavaScript) and try again.
 
     std::stack<ImportingModel> importingModels;
     ImportedFileContentsCache importedFileContentsCache;
@@ -281,7 +283,7 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
                 continue;
             }
 
-            // Resolve the URL against the location of the importing model, skipping it if it cannot be retrieved, e.g.,
+            // Resolve the URL against the location of the importing model, skipping it if it cannot be retrieved, e.g.
             // if it has an unsupported scheme.
 
             auto resolvedUrl {resolveUriReference(importingModel.location, url)};
@@ -322,6 +324,8 @@ void populateImporterLibrary(const libcellml::ImporterPtr &pImporter, const libc
     }
 
     for (const auto &[fileNameOrUrl, contents] : importedFileContentsCache) {
+        pImportedFileNamesOrUrls.push_back(fileNameOrUrl);
+
         if (!contents.has_value()) {
             pUnresolvedReferences.push_back(fileNameOrUrl);
         }
@@ -342,7 +346,7 @@ CellmlFile::Impl::Impl(const FilePtr &pFile, const libcellml::ModelPtr &pModel, 
 
     // Analyse the model.
     // Note: we do this even if there are some errors (as a result of resolving imports). This is so that we can
-    //       retrieve the analyser's issues if needed (e.g., when wanting to retrieve a runtime) and so that we don't
+    //       retrieve the analyser's issues if needed (e.g. when wanting to retrieve a runtime) and so that we don't
     //       have to test mAnalyserModel for nullity everywhere.
 
     mAnalyser->analyseModel(mModel);
@@ -365,7 +369,7 @@ void CellmlFile::Impl::resolveImports(const FilePtr &pFile, bool pStrict)
 
     Strings errors;
 
-    populateImporterLibrary(importer, mModel, location, fileNameOrUrl, errors, mUnresolvedReferences);
+    populateImporterLibrary(importer, mModel, location, fileNameOrUrl, errors, mImportedFileNamesOrUrls, mUnresolvedReferences);
 
     for (const auto &error : errors) {
         addError("Importer: " + error);
@@ -418,6 +422,13 @@ void CellmlFile::Impl::populateDocument(const SedDocumentPtr &pDocument) const
     pDocument->addTask(SedTask::create(pDocument, model, simulation));
 }
 
+bool CellmlFile::Impl::imports(const FilePtr &pFile) const
+{
+    // Return whether the given file is (directly or indirectly) imported by our model.
+
+    return std::ranges::find(mImportedFileNamesOrUrls, pFile->path()) != mImportedFileNamesOrUrls.end();
+}
+
 const Strings &CellmlFile::Impl::unresolvedReferences() const
 {
     return mUnresolvedReferences;
@@ -443,8 +454,8 @@ CellmlFileRuntimePtr CellmlFile::Impl::runtime(const CellmlFilePtr &pCellmlFile,
     // Check whether we already have a compiled runtime and if so then return it.
 
     {
-        const std::scoped_lock<std::mutex> lock(sRuntimesMutex);
-        const auto it = sRuntimes.find(pCellmlFile.get());
+        const std::scoped_lock<std::mutex> lock {sRuntimesMutex};
+        const auto it {sRuntimes.find(pCellmlFile.get())};
 
         if (it != sRuntimes.end()) {
             return it->second;
@@ -453,10 +464,10 @@ CellmlFileRuntimePtr CellmlFile::Impl::runtime(const CellmlFilePtr &pCellmlFile,
 
     // There is no compiled runtime for this CellML file, so create one, track it, and return it.
 
-    auto runtime = CellmlFileRuntime::create(pCellmlFile, pNlaSolver);
+    auto runtime {CellmlFileRuntime::create(pCellmlFile, pNlaSolver)};
 
     {
-        const std::scoped_lock<std::mutex> lock(sRuntimesMutex);
+        const std::scoped_lock<std::mutex> lock {sRuntimesMutex};
 
         sRuntimes.try_emplace(pCellmlFile.get(), runtime);
     }
@@ -474,7 +485,7 @@ CellmlFile::~CellmlFile()
     // Stop tracking our compiled runtime.
 
     {
-        const std::scoped_lock<std::mutex> lock(sRuntimesMutex);
+        const std::scoped_lock<std::mutex> lock {sRuntimesMutex};
 
         sRuntimes.erase(this);
     }
@@ -510,7 +521,7 @@ CellmlFilePtr CellmlFile::create(const FilePtr &pFile)
     // Try to parse the file contents as a CellML file, be it a CellML 1.x or a CellML 2.0 file.
 
     auto parser {libcellml::Parser::create(false)};
-    auto model {parser->parseModel(toString(pFile->contents()))};
+    auto model {parser->parseModel(expandedXmlEntities(toString(pFile->contents())))};
 
     if (parser->errorCount() == 0) {
         return CellmlFilePtr {new CellmlFile {pFile, model, false}};
@@ -522,6 +533,11 @@ CellmlFilePtr CellmlFile::create(const FilePtr &pFile)
 void CellmlFile::populateDocument(const SedDocumentPtr &pDocument)
 {
     pimpl()->populateDocument(pDocument);
+}
+
+bool CellmlFile::imports(const FilePtr &pFile) const
+{
+    return pimpl()->imports(pFile);
 }
 
 const Strings &CellmlFile::unresolvedReferences() const

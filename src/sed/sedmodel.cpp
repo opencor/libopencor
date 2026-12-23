@@ -21,8 +21,12 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedModel.h"
+
 #include <algorithm>
 #include <memory>
+#include <unordered_map>
+#include <vector>
 
 namespace libOpenCOR {
 
@@ -120,8 +124,8 @@ bool SedModel::Impl::addChange(const SedChangePtr &pChange)
         return false;
     }
 
-    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &c) {
-        return c == pChange;
+    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &pExistingChange) {
+        return pExistingChange == pChange;
     })};
 
     if (change != mChanges.end()) {
@@ -135,8 +139,8 @@ bool SedModel::Impl::addChange(const SedChangePtr &pChange)
 
 bool SedModel::Impl::removeChange(const SedChangePtr &pChange)
 {
-    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &c) {
-        return c == pChange;
+    auto change {std::ranges::find_if(mChanges, [&pChange](const auto &pExistingChange) {
+        return pExistingChange == pChange;
     })};
 
     if (change != mChanges.end()) {
@@ -166,6 +170,11 @@ void SedModel::Impl::setBasePath(const std::string &pBasePath)
     mBasePath = pBasePath;
 }
 
+std::string SedModel::Impl::source() const
+{
+    return uriReference(mFile->path(), mBasePath);
+}
+
 void SedModel::Impl::serialise(xmlNodePtr pNode) const
 {
     auto *node {xmlNewNode(nullptr, toConstXmlCharPtr("model"))};
@@ -173,68 +182,7 @@ void SedModel::Impl::serialise(xmlNodePtr pNode) const
     SedBase::Impl::serialise(node);
 
     xmlNewProp(node, toConstXmlCharPtr("language"), toConstXmlCharPtr("urn:sedml:language:cellml"));
-
-    auto source {mBasePath.empty() ?
-                     urlPath(mFile->path()) :
-#ifdef BUILDING_ON_WINDOWS
-                     forwardSlashPath(relativePath(mFile->path(), mBasePath))};
-#else
-                     relativePath(mFile->path(), mBasePath)};
-#endif
-
-    // A model source is a URI reference, which gets decoded when it is for a local file and which query and fragment
-    // are then ignored (see retrieveFileInfo() and SedmlFile::Impl::populateDocument()). So, for a local file, we must
-    // percent-encode the percent signs, question marks, and number signs in its file name (e.g., "my%20model#1.cellml"
-    // must become "my%2520model%231.cellml"), so that the model source can be decoded back to the file name of the
-    // model.
-
-    if (mFile->url().empty()) {
-        std::string encodedSource;
-
-        encodedSource.reserve(source.size());
-
-        for (const auto sourceChar : source) {
-            if (sourceChar == '%') {
-                encodedSource += "%25";
-            } else if (sourceChar == '?') {
-                encodedSource += "%3F";
-            } else if (sourceChar == '#') {
-                encodedSource += "%23";
-            } else {
-                encodedSource += sourceChar;
-            }
-        }
-
-        source = std::move(encodedSource);
-    }
-
-    // A relative model source which first segment contains a colon (e.g., "my:model.cellml") would be mistaken for a
-    // URI with a scheme (i.e. "my"), so we prefix it with "./" (i.e. "./my:model.cellml"), as recommended by
-    // https://www.rfc-editor.org/rfc/rfc3986#section-4.2.
-    // Note: a model source is relative if we were given a base path (see relativePath()) or if the file name of a local
-    //       model is relative (see urlPath()). An absolute file name, including one with the drive letter of a Windows
-    //       file name (e.g., "C:/some/path/model.cellml"), becomes a "file" URL, which must not be prefixed.
-
-    if ((!mBasePath.empty() || (mFile->url().empty() && !stringToPath(mFile->path()).is_absolute()))
-        && (source.find(':') < source.find('/'))) {
-        source.insert(0, "./");
-    }
-
-    // The file name or URL of the model may not be valid UTF-8 (e.g., "file:///some/path/%FF.cellml" gets
-    // percent-decoded to "/some/path/\xFF.cellml") or may contain characters that are not allowed in an XML document
-    // (e.g., "/some/path/\x01.cellml"), but the model source must be valid since it is an XML attribute. So, we
-    // percent-encode those bytes (e.g., "\xFF.cellml" becomes "%FF.cellml"), which get decoded back when the SED-ML
-    // file is loaded.
-    // Note #1: this must be done after percent-encoding the percent signs of a local file name, so that the percent
-    //          signs that we add here don't get percent-encoded.
-    // Note #2: a null character is also percent-encoded (i.e. "%00"), so that the model source doesn't get truncated
-    //          (and refer to another file). It doesn't, however, get decoded back (see decodeUrl()), so the model
-    //          source won't refer to the model when the SED-ML file is loaded, but such a model cannot exist on disk
-    //          anyway.
-
-    source = percentEncodeNonXmlCharacters(source);
-
-    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source));
+    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source()));
 
     xmlAddChild(pNode, node);
 
@@ -249,6 +197,66 @@ void SedModel::Impl::serialise(xmlNodePtr pNode) const
             change->pimpl()->serialise(sedListOfChangeNodes);
         }
     }
+}
+
+void SedModel::Impl::keepTrackOfSedmlChanges()
+{
+    mSedmlChanges = mChanges;
+}
+
+void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
+{
+    // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (see
+    // updatedUriReference()).
+
+    pSedmlModel->setSource(updatedUriReference(pSedmlModel->getSource(), mFile->path(), mBasePath));
+
+    // Update or remove the libSEDML changes from which our changes were populated, going backwards so that the index of
+    // a libSEDML change remains valid.
+    // Note: a libSEDML change from which we didn't populate a change (e.g. because it is not supported or not valid) is
+    //       kept as is.
+
+    std::unordered_map<const SedChange *, libsedml::SedBase *> sedmlChanges;
+
+    for (auto i {pSedmlModel->getNumChanges()}; i-- > 0;) {
+        const auto *sedmlChange {static_cast<const libsedml::SedModel *>(mSedmlObject)->getChange(i)};
+        auto change {std::ranges::find_if(mSedmlChanges, [sedmlChange](const auto &pChange) {
+            return pChange->pimpl()->mSedmlObject == sedmlChange;
+        })};
+
+        if (change == mSedmlChanges.end()) {
+            continue;
+        }
+
+        if (std::ranges::find(mChanges, *change) != mChanges.end()) {
+            auto *updatedSedmlChange {pSedmlModel->getChange(i)};
+
+            (*change)->pimpl()->updateSedmlChange(updatedSedmlChange);
+
+            sedmlChanges.emplace(change->get(), updatedSedmlChange);
+        } else {
+            delete pSedmlModel->removeChange(i);
+        }
+    }
+
+    // Add our new changes and make sure that the libSEDML changes are in the same order as our changes since the order
+    // in which some changes are applied may matter (e.g. if they are for the same variable).
+
+    std::vector<libsedml::SedBase *> orderedSedmlChanges;
+
+    for (const auto &change : mChanges) {
+        auto sedmlChange {sedmlChanges.find(change.get())};
+
+        if (sedmlChange != sedmlChanges.end()) {
+            orderedSedmlChanges.push_back(sedmlChange->second);
+        } else {
+            change->pimpl()->addSedmlChange(pSedmlModel);
+
+            orderedSedmlChanges.push_back(pSedmlModel->getChange(pSedmlModel->getNumChanges() - 1));
+        }
+    }
+
+    reorderSedmlObjects(pSedmlModel->getListOfChanges(), orderedSedmlChanges);
 }
 
 SedModel::SedModel(const SedDocumentPtr &pDocument, const FilePtr &pFile)

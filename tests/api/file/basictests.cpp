@@ -14,8 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-#include "utils.h"
-
 #include "tests/utils.h"
 
 #include <atomic>
@@ -139,7 +137,7 @@ TEST(BasicFileTest, tooLongLocalFileName)
 
 TEST(BasicFileTest, localFileWithNullCharacter)
 {
-    // A file name with a null character cannot exist and must never be truncated at that null character (e.g.,
+    // A file name with a null character cannot exist and must never be truncated at that null character (e.g.
     // "/some/path/file.txt\0.cellml" must not be considered to be "/some/path/file.txt").
 
     auto filePath {libOpenCOR::resourcePath("cellml_2.cellml")};
@@ -157,7 +155,7 @@ TEST(BasicFileTest, localFileWithNullCharacter)
 
 TEST(BasicFileTest, localFileWithNonUtf8Character)
 {
-    // A file name that is not valid UTF-8 (e.g., "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
+    // A file name that is not valid UTF-8 (e.g. "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
     // gets percent-decoded to) must not result in an exception being thrown and must be kept as is.
 
     auto fileName {libOpenCOR::resourcePath("\xFF.cellml")};
@@ -176,7 +174,7 @@ TEST(BasicFileTest, localFileWithNonUtf8Character)
     EXPECT_EQ(libOpenCOR::File::create(std::string("file://") + libOpenCOR::resourcePath("%FF.cellml")), file);
 #endif
 
-    // A file name with a character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also kept as is.
+    // A file name with a character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also kept as is.
 
     auto emojiFileName {libOpenCOR::resourcePath("\xF0\x9F\x98\x80.cellml")};
     auto emojiFile {libOpenCOR::File::create(emojiFileName)};
@@ -250,9 +248,10 @@ TEST(BasicFileTest, localFilesWithPercentSigns)
 {
     // A local file name is never decoded since a percent sign is a valid character in a file name.
 
+    static const std::string NOT_A_MODEL {"not a model"};
+
     auto dir {std::filesystem::temp_directory_path() / "libopencor_local_files_with_percent_signs"};
     auto cellmlContents {libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml"))};
-    static const std::string NOT_A_MODEL {"not a model"};
 
     std::filesystem::create_directories(dir);
     std::ofstream(dir / "a%20model.cellml", std::ios::binary) << cellmlContents;
@@ -343,7 +342,7 @@ TEST(BasicFileTest, remoteFilesWithPercentEncodedCharacters)
     EXPECT_EQ(nonUtf8File->url(), "https://example.com/\xFF.cellml");
     EXPECT_EQ(libOpenCOR::File::create(nonUtf8File->url(), false), nonUtf8File);
 
-    // A percent-encoded character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also decoded.
+    // A percent-encoded character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also decoded.
 
     auto emojiFile {libOpenCOR::File::create("https://example.com/%F0%9F%98%80.cellml", false)};
 
@@ -416,6 +415,31 @@ TEST(BasicFileTest, encodedRemoteFile)
     EXPECT_FALSE(file->contents().empty());
 }
 
+TEST(BasicFileTest, remoteFileWithUntrustedCertificate)
+{
+    // A file must not be downloaded if the certificate of the server is not trusted, which is the case of any
+    // certificate if we use a file that has no certificates.
+    // Note: this has no JavaScript equivalent since our JavaScript bindings never retrieve the contents of a file, so a
+    //       remote file is never downloaded.
+
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {{
+        {libOpenCOR::Issue::Type::ERROR, "The file could not be downloaded."},
+    }};
+
+    for (const auto &fileName : {"unknown_file.txt", "non_existing_file.txt"}) {
+        const libOpenCOR::ScopedEnvironmentVariable sslCertFile {"SSL_CERT_FILE", libOpenCOR::resourcePath(fileName)};
+        auto file {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE)};
+
+        EXPECT_EQ(file->type(), libOpenCOR::File::Type::IRRETRIEVABLE_FILE);
+        EXPECT_EQ(file->fileName(), "");
+        EXPECT_EQ_ISSUES(file, EXPECTED_ISSUES);
+    }
+
+    auto file {libOpenCOR::File::create(libOpenCOR::REMOTE_FILE)};
+
+    EXPECT_EQ(file->type(), libOpenCOR::File::Type::CELLML_FILE);
+}
+
 TEST(BasicFileTest, remoteFileWithDotSegments)
 {
     auto file {libOpenCOR::File::create("https://example.com/a/./b/../../c/model.cellml", false)};
@@ -482,7 +506,7 @@ TEST(BasicFileTest, concurrentFileCreations)
     auto origDir {std::filesystem::current_path()};
     std::atomic<bool> done {false};
     std::atomic<bool> workingDirectoryChanged {false};
-    std::thread checker([&] {
+    std::thread checker {[&] {
         auto &fileManager {libOpenCOR::FileManager::instance()};
 
         while (!done) {
@@ -493,15 +517,15 @@ TEST(BasicFileTest, concurrentFileCreations)
             fileManager.file("https://example.com/model.cellml");
             fileManager.files();
         }
-    });
+    }};
     auto createFiles {[] {
         for (int i {0}; i < FILE_CREATION_COUNT; ++i) {
             libOpenCOR::File::create("https://example.com/model.cellml", false);
             libOpenCOR::File::create("non_existing_dir/../non_existing_file.txt", false);
         }
     }};
-    std::thread thread1(createFiles);
-    std::thread thread2(createFiles);
+    std::thread thread1 {createFiles};
+    std::thread thread2 {createFiles};
 
     thread1.join();
     thread2.join();
