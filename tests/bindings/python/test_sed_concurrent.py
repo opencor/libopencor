@@ -218,3 +218,48 @@ def test_parallel_documents_from_shared_file():
         thread.join()
 
     assert valid_document_counts == [DOCUMENT_COUNT] * THREAD_COUNT
+
+
+def test_parallel_serialisations_of_shared_document():
+    # Make sure that serialising the same document from several threads at the same time, using different base paths,
+    # always uses the correct base path, be it for a document created from a CellML file or from a SED-ML file.
+    # Note: this has no JavaScript equivalent since JavaScript code cannot share a document between threads.
+
+    THREAD_COUNT = 8
+    SERIALISATION_COUNT = 50
+
+    for file_name in ["cellml_2.cellml", "api/sed/dae/model.sedml"]:
+        file = loc.File(utils.resource_path(file_name))
+        document = loc.SedDocument(file)
+        base_paths = [utils.RESOURCE_LOCATION, utils.resource_path("api/sed")]
+        expected_serialisations = [
+            document.serialise(base_paths[0]),
+            document.serialise(base_paths[1]),
+        ]
+
+        assert expected_serialisations[0] != expected_serialisations[1]
+
+        valid_serialisation_counts = [0] * THREAD_COUNT
+
+        def serialise_document(i):
+            index = i % len(base_paths)
+
+            for _ in range(SERIALISATION_COUNT):
+                if (
+                    document.serialise(base_paths[index])
+                    == expected_serialisations[index]
+                ):
+                    valid_serialisation_counts[i] += 1
+
+        threads = [
+            threading.Thread(target=serialise_document, args=(i,))
+            for i in range(THREAD_COUNT)
+        ]
+
+        for thread in threads:
+            thread.start()
+
+        for thread in threads:
+            thread.join()
+
+        assert valid_serialisation_counts == [SERIALISATION_COUNT] * THREAD_COUNT

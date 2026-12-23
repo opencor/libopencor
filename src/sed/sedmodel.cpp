@@ -165,24 +165,19 @@ bool SedModel::Impl::removeAllChanges()
     return true;
 }
 
-void SedModel::Impl::setBasePath(const std::string &pBasePath)
+std::string SedModel::Impl::source(const std::string &pBasePath) const
 {
-    mBasePath = pBasePath;
+    return uriReference(mFile->path(), pBasePath);
 }
 
-std::string SedModel::Impl::source() const
-{
-    return uriReference(mFile->path(), mBasePath);
-}
-
-void SedModel::Impl::serialise(xmlNodePtr pNode) const
+void SedModel::Impl::serialiseModel(xmlNodePtr pNode, const std::string &pBasePath) const
 {
     auto *node {xmlNewNode(nullptr, toConstXmlCharPtr("model"))};
 
     SedBase::Impl::serialise(node);
 
     xmlNewProp(node, toConstXmlCharPtr("language"), toConstXmlCharPtr("urn:sedml:language:cellml"));
-    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source()));
+    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source(pBasePath)));
 
     xmlAddChild(pNode, node);
 
@@ -204,12 +199,12 @@ void SedModel::Impl::keepTrackOfSedmlChanges()
     mSedmlChanges = mChanges;
 }
 
-void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel) const
+void SedModel::Impl::updateSedmlModel(libsedml::SedModel *pSedmlModel, const std::string &pBasePath) const
 {
     // Update the source of the given libSEDML model, but only if it doesn't refer to our file anymore (see
     // updatedUriReference()).
 
-    pSedmlModel->setSource(updatedUriReference(pSedmlModel->getSource(), mFile->path(), mBasePath));
+    pSedmlModel->setSource(updatedUriReference(pSedmlModel->getSource(), mFile->path(), pBasePath));
 
     // Update or remove the libSEDML changes from which our changes were populated, going backwards so that the index of
     // a libSEDML change remains valid.

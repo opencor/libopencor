@@ -587,17 +587,15 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         auto *modelImpl {model->pimpl()};
         auto *sedmlModel {static_cast<libsedml::SedModel *>(linkedSedmlObject(modelImpl))};
 
-        modelImpl->setBasePath(pBasePath);
-
         if (sedmlModel == nullptr) {
             sedmlModel = document->createModel();
 
             sedmlModel->setId(modelImpl->mId);
             sedmlModel->setLanguage("urn:sedml:language:cellml");
-            sedmlModel->setSource(modelImpl->source());
+            sedmlModel->setSource(modelImpl->source(pBasePath));
         }
 
-        modelImpl->updateSedmlModel(sedmlModel);
+        modelImpl->updateSedmlModel(sedmlModel, pBasePath);
 
         sedmlObjects.emplace(modelImpl, sedmlModel);
     }
@@ -800,8 +798,7 @@ std::string SedDocument::Impl::serialise(const std::string &pBasePath) const
         xmlAddChild(node, sedListOfModels);
 
         for (const auto &model : mModels) {
-            model->pimpl()->setBasePath(pBasePath);
-            model->pimpl()->serialise(sedListOfModels);
+            model->pimpl()->serialiseModel(sedListOfModels, pBasePath);
         }
     }
 

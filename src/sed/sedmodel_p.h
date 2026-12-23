@@ -29,7 +29,6 @@ namespace libOpenCOR {
 class SedModel::Impl: public SedBase::Impl
 {
 public:
-    std::string mBasePath;
     FilePtr mFile;
 
     SedChangePtrs mChanges;
@@ -53,13 +52,12 @@ public:
     bool removeChange(const SedChangePtr &pChange);
     bool removeAllChanges();
 
-    void setBasePath(const std::string &pBasePath);
-    std::string source() const;
-    void serialise(xmlNodePtr pNode) const override;
+    std::string source(const std::string &pBasePath) const;
+    void serialiseModel(xmlNodePtr pNode, const std::string &pBasePath) const;
 
     void keepTrackOfSedmlChanges();
 
-    void updateSedmlModel(libsedml::SedModel *pSedmlModel) const;
+    void updateSedmlModel(libsedml::SedModel *pSedmlModel, const std::string &pBasePath) const;
 };
 
 } // namespace libOpenCOR
