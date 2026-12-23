@@ -2176,6 +2176,69 @@ TEST(SerialiseSedTest, roundTripWithModifiedImplicitTask)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithImplicitTaskAndAddedObjects)
+{
+    // Check that the task that we create when there is no task to populate it from is also serialised once a model, a
+    // simulation, or a task has been added to the document and not anymore once it has been removed.
+
+    static const std::string MODELS_END {"  </listOfModels>\n"};
+    static const std::string NEW_MODEL {R"(    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
+)"};
+    static const std::string SIMULATIONS_END {"  </listOfSimulations>\n"};
+    static const std::string NEW_SIMULATION {R"(    <steadyState id="simulation1"/>
+)"};
+    static const std::string TASKS_START {"  <listOfTasks>\n"};
+    static const std::string TASKS_END {"  </listOfTasks>\n"};
+    static const std::string IMPLICIT_TASK {R"(    <task id="task1" modelReference="model" simulationReference="simulation"/>
+)"};
+    static const std::string NEW_TASK {R"(    <task id="task2" modelReference="model" simulationReference="simulation1"/>
+)"};
+
+    auto sedml {replaceAll(roundTripSedml(4), R"(  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+)",
+                           "")};
+    auto sedmlWithTask {replaceAll(sedml, SIMULATIONS_END, SIMULATIONS_END + TASKS_START + IMPLICIT_TASK + TASKS_END)};
+    auto sedmlWithSimulation {replaceAll(sedmlWithTask, SIMULATIONS_END, NEW_SIMULATION + SIMULATIONS_END)};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto model {libOpenCOR::SedModel::create(document, document->model(0)->file())};
+
+    EXPECT_TRUE(document->addModel(model));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedmlWithTask, MODELS_END, NEW_MODEL + MODELS_END));
+
+    EXPECT_TRUE(document->removeModel(model));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto simulation {libOpenCOR::SedSteadyState::create(document)};
+
+    EXPECT_TRUE(document->addSimulation(simulation));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedmlWithSimulation);
+
+    auto task {libOpenCOR::SedTask::create(document, document->model(0), simulation)};
+
+    EXPECT_TRUE(document->addTask(task));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedmlWithSimulation, TASKS_END, NEW_TASK + TASKS_END));
+
+    EXPECT_TRUE(document->removeSimulation(simulation));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), replaceAll(sedmlWithTask, TASKS_END, NEW_TASK + TASKS_END));
+
+    EXPECT_TRUE(document->removeTask(task));
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithTaskReferencingRemovedObjects)
 {
     // Check that a task references a model or a simulation that is not in the document anymore using the id of the
@@ -2495,6 +2558,8 @@ TEST(SerialiseSedTest, roundTripWithTaskReferencingUnusableIds)
 
     static const std::string TASK {R"(    <task id="task" modelReference="model" simulationReference="simulation"/>
 )"};
+    static const std::string IMPLICIT_TASK {R"(    <task id="task1" modelReference="model1" simulationReference="simulation1"/>
+)"};
     static const std::string NEW_TASK {R"(    <task id="myTask" modelReference="model1" simulationReference="simulation1"/>
 )"};
 
@@ -2517,7 +2582,7 @@ TEST(SerialiseSedTest, roundTripWithTaskReferencingUnusableIds)
 
         sedml = replaceAll(sedml, std::string("<model").append(id).append(" language"), R"(<model id="model1" language)");
         sedml = replaceAll(sedml, std::string("<uniformTimeCourse").append(id).append(" initialTime"), R"(<uniformTimeCourse id="simulation1" initialTime)");
-        sedml = replaceAll(sedml, TASK, std::string(TASK).append(NEW_TASK));
+        sedml = replaceAll(sedml, TASK, std::string(TASK).append(IMPLICIT_TASK).append(NEW_TASK));
 
         EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
 
@@ -2531,6 +2596,8 @@ TEST(SerialiseSedTest, roundTripWithTaskReferencingMissingIdsAndUnmodelledIds)
     // generator, or an output), so that its id is unique once a new task references it.
 
     static const std::string TASK {R"(    <task id="model1" modelReference="model" simulationReference="simulation"/>
+)"};
+    static const std::string IMPLICIT_TASK {R"(    <task id="task1" modelReference="model3" simulationReference="simulation2"/>
 )"};
     static const std::string NEW_TASK {R"(    <task id="myTask" modelReference="model3" simulationReference="simulation2"/>
 )"};
@@ -2558,7 +2625,7 @@ TEST(SerialiseSedTest, roundTripWithTaskReferencingMissingIdsAndUnmodelledIds)
 
     sedml = replaceAll(sedml, "<model language", R"(<model id="model3" language)");
     sedml = replaceAll(sedml, "<uniformTimeCourse initialTime", R"(<uniformTimeCourse id="simulation2" initialTime)");
-    sedml = replaceAll(sedml, TASK, std::string(TASK).append(NEW_TASK));
+    sedml = replaceAll(sedml, TASK, std::string(TASK).append(IMPLICIT_TASK).append(NEW_TASK));
 
     EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
 

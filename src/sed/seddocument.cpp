@@ -496,14 +496,15 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
     // mistaken for the first libSEDML object that has that id (see renameSedmlIds()).
     // Note #1: the ids of our objects are both valid and unique.
     // Note #2: a task with which we were populated, but which is not linked to a libSEDML task (i.e. a task that we
-    //          created ourselves), is only added if it has changed since then, so that serialising an unchanged
-    //          document doesn't add a task to it.
+    //          created ourselves), is only added if it or our list of models, simulations, or tasks has changed since
+    //          then, so that serialising an unchanged document doesn't add a task to it, but that no task is lost when,
+    //          for example, adding a simulation and a task to it.
 
-    auto isUnchangedImplicitTask {[this, &linkedSedmlObject](const SedAbstractTaskPtr &pTask) {
+    const auto hasSameObjects {(mModels == mSedmlModels) && (mSimulations == mSedmlSimulations) && (mTasks == mSedmlTasks)};
+    auto isUnchangedImplicitTask {[hasSameObjects, &linkedSedmlObject](const SedAbstractTaskPtr &pTask) {
         const auto *taskImpl {static_cast<const SedTask::Impl *>(pTask->pimpl())};
 
-        return (linkedSedmlObject(taskImpl) == nullptr)
-               && (std::ranges::find(mSedmlTasks, pTask) != mSedmlTasks.end())
+        return hasSameObjects && (linkedSedmlObject(taskImpl) == nullptr)
                && (taskImpl->mId == taskImpl->mSedmlId) && (taskImpl->mModel == taskImpl->mSedmlModel)
                && (taskImpl->mSimulation == taskImpl->mSedmlSimulation);
     }};

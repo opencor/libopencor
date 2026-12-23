@@ -2379,6 +2379,75 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with implicit task and added objects', () => {
+    // Check that the task that we create when there is no task to populate it from is also serialised once a model, a
+    // simulation, or a task has been added to the document and not anymore once it has been removed.
+
+    const MODELS_END = '  </listOfModels>\n';
+    const NEW_MODEL = '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n';
+    const SIMULATIONS_END = '  </listOfSimulations>\n';
+    const NEW_SIMULATION = '    <steadyState id="simulation1"/>\n';
+    const TASKS_START = '  <listOfTasks>\n';
+    const TASKS_END = '  </listOfTasks>\n';
+    const IMPLICIT_TASK = '    <task id="task1" modelReference="model" simulationReference="simulation"/>\n';
+    const NEW_TASK = '    <task id="task2" modelReference="model" simulationReference="simulation1"/>\n';
+
+    const sedml = roundTripSedml(4).replaceAll(
+      `  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+`,
+      ''
+    );
+    const sedmlWithTask = sedml.replaceAll(SIMULATIONS_END, SIMULATIONS_END + TASKS_START + IMPLICIT_TASK + TASKS_END);
+    const sedmlWithSimulation = sedmlWithTask.replaceAll(SIMULATIONS_END, NEW_SIMULATION + SIMULATIONS_END);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+    const model = new loc.SedModel(document, document.model(0).file);
+
+    assert.strictEqual(document.addModel(model), true);
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedmlWithTask.replaceAll(MODELS_END, NEW_MODEL + MODELS_END)
+    );
+
+    assert.strictEqual(document.removeModel(model), true);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    const simulation = new loc.SedSteadyState(document);
+
+    assert.strictEqual(document.addSimulation(simulation), true);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedmlWithSimulation);
+
+    const task = new loc.SedTask(document, document.model(0), simulation);
+
+    assert.strictEqual(document.addTask(task), true);
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedmlWithSimulation.replaceAll(TASKS_END, NEW_TASK + TASKS_END)
+    );
+
+    assert.strictEqual(document.removeSimulation(simulation), true);
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      sedmlWithTask.replaceAll(TASKS_END, NEW_TASK + TASKS_END)
+    );
+
+    assert.strictEqual(document.removeTask(task), true);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with task referencing removed objects', () => {
     // Check that a task references a model or a simulation that is not in the document anymore using the id of the
     // libSEDML object to which it was linked, if any, or using its own id, otherwise.
@@ -2702,6 +2771,7 @@ test.describe('Sed serialise tests', () => {
     // it, but that it is otherwise serialised as is.
 
     const TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n';
+    const IMPLICIT_TASK = '    <task id="task1" modelReference="model1" simulationReference="simulation1"/>\n';
     const NEW_TASK = '    <task id="myTask" modelReference="model1" simulationReference="simulation1"/>\n';
 
     for (const id of ['', ' id="my id"']) {
@@ -2726,7 +2796,7 @@ test.describe('Sed serialise tests', () => {
         `<uniformTimeCourse${id} initialTime`,
         '<uniformTimeCourse id="simulation1" initialTime'
       );
-      sedml = sedml.replaceAll(TASK, TASK + NEW_TASK);
+      sedml = sedml.replaceAll(TASK, TASK + IMPLICIT_TASK + NEW_TASK);
 
       assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 
@@ -2739,6 +2809,7 @@ test.describe('Sed serialise tests', () => {
     // generator, or an output), so that its id is unique once a new task references it.
 
     const TASK = '    <task id="model1" modelReference="model" simulationReference="simulation"/>\n';
+    const IMPLICIT_TASK = '    <task id="task1" modelReference="model3" simulationReference="simulation2"/>\n';
     const NEW_TASK = '    <task id="myTask" modelReference="model3" simulationReference="simulation2"/>\n';
 
     let sedml = roundTripSedml(4).replaceAll('<model id="model"', '<model');
@@ -2764,7 +2835,7 @@ test.describe('Sed serialise tests', () => {
 
     sedml = sedml.replaceAll('<model language', '<model id="model3" language');
     sedml = sedml.replaceAll('<uniformTimeCourse initialTime', '<uniformTimeCourse id="simulation2" initialTime');
-    sedml = sedml.replaceAll(TASK, TASK + NEW_TASK);
+    sedml = sedml.replaceAll(TASK, TASK + IMPLICIT_TASK + NEW_TASK);
 
     assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
 

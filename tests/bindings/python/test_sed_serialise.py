@@ -2418,6 +2418,76 @@ def test_round_trip_with_modified_implicit_task():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_implicit_task_and_added_objects():
+    # Check that the task that we create when there is no task to populate it from is also serialised once a model, a
+    # simulation, or a task has been added to the document and not anymore once it has been removed.
+
+    MODELS_END = "  </listOfModels>\n"
+    NEW_MODEL = '    <model id="model1" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>\n'
+    SIMULATIONS_END = "  </listOfSimulations>\n"
+    NEW_SIMULATION = '    <steadyState id="simulation1"/>\n'
+    TASKS_START = "  <listOfTasks>\n"
+    TASKS_END = "  </listOfTasks>\n"
+    IMPLICIT_TASK = '    <task id="task1" modelReference="model" simulationReference="simulation"/>\n'
+    NEW_TASK = '    <task id="task2" modelReference="model" simulationReference="simulation1"/>\n'
+
+    sedml = round_trip_sedml(4).replace(
+        """  <listOfTasks>
+    <task id="task" modelReference="model" simulationReference="simulation"/>
+  </listOfTasks>
+""",
+        "",
+    )
+    sedml_with_task = sedml.replace(
+        SIMULATIONS_END, SIMULATIONS_END + TASKS_START + IMPLICIT_TASK + TASKS_END
+    )
+    sedml_with_simulation = sedml_with_task.replace(
+        SIMULATIONS_END, NEW_SIMULATION + SIMULATIONS_END
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+    model = loc.SedModel(document, document.model(0).file)
+
+    assert document.add_model(model)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml_with_task.replace(
+        MODELS_END, NEW_MODEL + MODELS_END
+    )
+
+    assert document.remove_model(model)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    simulation = loc.SedSteadyState(document)
+
+    assert document.add_simulation(simulation)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml_with_simulation
+
+    task = loc.SedTask(document, document.model(0), simulation)
+
+    assert document.add_task(task)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml_with_simulation.replace(
+        TASKS_END, NEW_TASK + TASKS_END
+    )
+
+    assert document.remove_simulation(simulation)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml_with_task.replace(
+        TASKS_END, NEW_TASK + TASKS_END
+    )
+
+    assert document.remove_task(task)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_task_referencing_removed_objects():
     # Check that a task references a model or a simulation that is not in the document anymore using the id of the
     # libSEDML object to which it was linked, if any, or using its own id, otherwise.
@@ -2745,6 +2815,7 @@ def test_round_trip_with_task_referencing_unusable_ids():
     # it, but that it is otherwise serialised as is.
 
     TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n'
+    IMPLICIT_TASK = '    <task id="task1" modelReference="model1" simulationReference="simulation1"/>\n'
     NEW_TASK = '    <task id="myTask" modelReference="model1" simulationReference="simulation1"/>\n'
 
     for id in ["", ' id="my id"']:
@@ -2773,7 +2844,7 @@ def test_round_trip_with_task_referencing_unusable_ids():
             "<uniformTimeCourse" + id + " initialTime",
             '<uniformTimeCourse id="simulation1" initialTime',
         )
-        sedml = sedml.replace(TASK, TASK + NEW_TASK)
+        sedml = sedml.replace(TASK, TASK + IMPLICIT_TASK + NEW_TASK)
 
         assert document.serialise(utils.RESOURCE_LOCATION) == sedml
 
@@ -2785,6 +2856,7 @@ def test_round_trip_with_task_referencing_missing_ids_and_unmodelled_ids():
     # generator, or an output), so that its id is unique once a new task references it.
 
     TASK = '    <task id="model1" modelReference="model" simulationReference="simulation"/>\n'
+    IMPLICIT_TASK = '    <task id="task1" modelReference="model3" simulationReference="simulation2"/>\n'
     NEW_TASK = '    <task id="myTask" modelReference="model3" simulationReference="simulation2"/>\n'
 
     sedml = round_trip_sedml(4).replace('<model id="model"', "<model")
@@ -2813,7 +2885,7 @@ def test_round_trip_with_task_referencing_missing_ids_and_unmodelled_ids():
         "<uniformTimeCourse initialTime",
         '<uniformTimeCourse id="simulation2" initialTime',
     )
-    sedml = sedml.replace(TASK, TASK + NEW_TASK)
+    sedml = sedml.replace(TASK, TASK + IMPLICIT_TASK + NEW_TASK)
 
     assert document.serialise(utils.RESOURCE_LOCATION) == sedml
 
