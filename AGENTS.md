@@ -63,6 +63,15 @@ cd tests/bindings/javascript && node --test --test-name-pattern="Local file" fil
 
 5. Build and test from scratch again, so that `build` is back to its usual configuration.
 
+# Code reviews
+
+These rules apply to any code review, including `/code-review`. Only report a finding if it meets both of these criteria:
+
+1. It has a good chance of happening to real users, i.e. through normal use of the API. Being able to reproduce it is not enough, so leave out anything that needs contrived or unusual input, or the API to be misused (e.g. passing an argument of the wrong type).
+2. It is critical (i.e. a crash, a hang, data loss or corruption, a security issue, or wrong results without any error) and/or a regression (i.e. something that works in `main`, but not anymore). To call something a regression, check how `main` behaves.
+
+For each finding, say how likely it is and whether it is critical and/or a regression. If nothing meets both criteria, say so rather than report lesser findings.
+
 # API changes
 
 When adding to or changing the C++ API (`src/api/libopencor`):
