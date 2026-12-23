@@ -1445,13 +1445,16 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     // Note #1: we don't rely on libcurl's default file since it is the one that was found on the machine on which
     //          libcurl was built, i.e. it may not exist on the machine on which we are running (e.g. a file that only
     //          exists on Red Hat-like systems) and there is none on Windows.
-    // Note #2: Windows has a certificate store rather than a file. It may be missing some certificates since Windows
-    //          only adds some of them the first time it needs them, so we use it in addition to our own certificates,
-    //          unless we were asked to use a specific file.
+    // Note #2: Windows and macOS have a native certificate store (the Keychain on macOS), which is where the
+    //          certificate of a company's certificate authority gets installed. macOS also has a file
+    //          (/etc/ssl/cert.pem), but it doesn't include such a certificate. As for Windows' store, it may be missing
+    //          some certificates since Windows only adds some of them the first time it needs them. So, on both
+    //          systems, we use the native store in addition to our own certificates, unless we were asked to use a
+    //          specific file.
     // Note #3: libcurl ignores our certificates if there are none, in which case it would use its default file, so we
     //          make sure that it doesn't have one.
 
-#    ifdef BUILDING_ON_WINDOWS
+#    if defined(BUILDING_ON_WINDOWS) || defined(BUILDING_ON_MACOS)
     static const Strings SYSTEM_FILE_NAMES;
 #    else
     static const Strings SYSTEM_FILE_NAMES {
@@ -1459,7 +1462,7 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
         "/etc/pki/tls/certs/ca-bundle.crt", // Red Hat, Fedora, etc.
         "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", // Recent versions of Red Hat, Fedora, etc.
         "/etc/ssl/ca-bundle.pem", // openSUSE.
-        "/etc/ssl/cert.pem", // macOS, Alpine Linux, etc.
+        "/etc/ssl/cert.pem", // Alpine Linux, etc.
     };
 #    endif
 
@@ -1487,7 +1490,7 @@ std::tuple<bool, std::filesystem::path> downloadFile(const std::string &pUrl)
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, static_cast<void *>(&file));
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curlWriteFunction);
 
-#    ifdef BUILDING_ON_WINDOWS
+#    if defined(BUILDING_ON_WINDOWS) || defined(BUILDING_ON_MACOS)
     if (certificates == caCertificates()) {
         curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
     }
