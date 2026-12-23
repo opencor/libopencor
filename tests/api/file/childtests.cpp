@@ -906,6 +906,87 @@ TEST(ChildFileTest, omexContentsWithFormerMasterFile)
     EXPECT_EQ(libOpenCOR::toString(omexFile->masterFile()->contents()), document->serialise());
 }
 
+TEST(ChildFileTest, omexContentsAfterSettingContents)
+{
+    // A simulation experiment description can still be written to the OMEX file from which it was created after the
+    // contents of that OMEX file have been set (e.g. after having been saved), in which case it is always written to
+    // the same file, which becomes the master file (again).
+
+    static const auto OUTPUT_END_TIME {5.0};
+    static const auto OTHER_OUTPUT_END_TIME {7.0};
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_sedml_file.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto simulation {std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulations()[0])};
+
+    for (const auto &outputEndTime : {OUTPUT_END_TIME, OTHER_OUTPUT_END_TIME}) {
+        simulation->setOutputEndTime(outputEndTime);
+        file->setContents(file->omexContents(document));
+
+        EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.sedml", "cellml_2.cellml"}));
+        EXPECT_EQ(file->masterFile(), file->childFile("cellml_2.sedml"));
+        EXPECT_EQ(libOpenCOR::toString(file->masterFile()->contents()), document->serialise());
+    }
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_cellml_file.omex"));
+    document = libOpenCOR::SedDocument::create(file);
+    simulation = std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulations()[0]);
+
+    auto otherDocument {libOpenCOR::SedDocument::create(file)};
+
+    for (const auto &outputEndTime : {OUTPUT_END_TIME, OTHER_OUTPUT_END_TIME}) {
+        simulation->setOutputEndTime(outputEndTime);
+        file->setContents(file->omexContents(document));
+
+        EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml"}));
+        EXPECT_EQ(file->masterFile(), file->childFile("cellml_2.sedml"));
+        EXPECT_EQ(libOpenCOR::toString(file->masterFile()->contents()), document->serialise());
+    }
+
+    // Another simulation experiment description that was created from the same CellML file is written to its own SED-ML
+    // file.
+
+    file->setContents(file->omexContents(otherDocument));
+
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml", "cellml_2_1.sedml"}));
+    EXPECT_EQ(file->masterFile(), file->childFile("cellml_2_1.sedml"));
+    EXPECT_EQ(libOpenCOR::toString(file->masterFile()->contents()), otherDocument->serialise());
+
+    file->setContents(file->omexContents(document));
+
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml", "cellml_2_1.sedml"}));
+    EXPECT_EQ(file->masterFile(), file->childFile("cellml_2.sedml"));
+    EXPECT_EQ(libOpenCOR::toString(file->masterFile()->contents()), document->serialise());
+    EXPECT_EQ(libOpenCOR::toString(file->childFile("cellml_2_1.sedml")->contents()), otherDocument->serialise());
+
+    // A simulation experiment description cannot be written to an OMEX file that doesn't have its original master file
+    // anymore.
+
+    file->setContents(libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/unknown_direct_cellml_file.omex"))->contents());
+
+    EXPECT_TRUE(file->omexContents(document).empty());
+}
+
+TEST(ChildFileTest, omexContentsWithAddedSedmlFile)
+{
+    // A simulation experiment description that was created from a CellML file must not replace a SED-ML file that was
+    // added since then, even if it has the name of the SED-ML file to which that description would have been written.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_cellml_file.omex"))};
+    auto sedmlContents {libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.sedml")).c_str())};
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_FALSE(file->omexContents(document).empty());
+
+    file->setChildFileContents("cellml_2.sedml", sedmlContents);
+    file->setContents(file->omexContents(document));
+
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml", "cellml_2_1.sedml"}));
+    EXPECT_EQ(file->masterFile(), file->childFile("cellml_2_1.sedml"));
+    EXPECT_EQ(file->childFile("cellml_2.sedml")->contents(), sedmlContents);
+    EXPECT_EQ(libOpenCOR::toString(file->masterFile()->contents()), document->serialise());
+}
+
 TEST(ChildFileTest, updatedOmexFile)
 {
     // Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have

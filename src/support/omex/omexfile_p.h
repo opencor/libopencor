@@ -61,6 +61,8 @@ public:
     MasterFileInfo masterFileInfo() const;
     std::string newSedmlFileName(const std::string &pCellmlFileName) const;
 
+    size_t fileIndex(const std::string &pFileName) const;
+
     bool hasModifiedFiles() const;
     UnsignedChars contents(const SedDocumentPtr &pDocument) const;
 

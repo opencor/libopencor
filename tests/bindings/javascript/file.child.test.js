@@ -1024,6 +1024,97 @@ test.describe('File child tests', () => {
     assert.strictEqual(new TextDecoder().decode(omexFile.masterFile.contents()), document.serialise());
   });
 
+  test('OMEX contents after setting contents', () => {
+    // A simulation experiment description can still be written to the OMEX file from which it was created after the
+    // contents of that OMEX file have been set (e.g. after having been saved), in which case it is always written to
+    // the same file, which becomes the master file (again).
+
+    const OUTPUT_END_TIME = 5.0;
+    const OTHER_OUTPUT_END_TIME = 7.0;
+
+    let file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_sedml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    let document = new loc.SedDocument(file);
+    let simulation = document.simulations[0];
+
+    for (const outputEndTime of [OUTPUT_END_TIME, OTHER_OUTPUT_END_TIME]) {
+      simulation.outputEndTime = outputEndTime;
+      file.setContents(file.omexContents(document));
+
+      assert.deepStrictEqual([...file.childFileNames], ['cellml_2.sedml', 'cellml_2.cellml']);
+      assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2.sedml')), true);
+      assert.strictEqual(new TextDecoder().decode(file.masterFile.contents()), document.serialise());
+    }
+
+    file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_cellml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    document = new loc.SedDocument(file);
+    simulation = document.simulations[0];
+
+    const otherDocument = new loc.SedDocument(file);
+
+    for (const outputEndTime of [OUTPUT_END_TIME, OTHER_OUTPUT_END_TIME]) {
+      simulation.outputEndTime = outputEndTime;
+      file.setContents(file.omexContents(document));
+
+      assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml']);
+      assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2.sedml')), true);
+      assert.strictEqual(new TextDecoder().decode(file.masterFile.contents()), document.serialise());
+    }
+
+    // Another simulation experiment description that was created from the same CellML file is written to its own SED-ML
+    // file.
+
+    file.setContents(file.omexContents(otherDocument));
+
+    assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml', 'cellml_2_1.sedml']);
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2_1.sedml')), true);
+    assert.strictEqual(new TextDecoder().decode(file.masterFile.contents()), otherDocument.serialise());
+
+    file.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml', 'cellml_2_1.sedml']);
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2.sedml')), true);
+    assert.strictEqual(new TextDecoder().decode(file.masterFile.contents()), document.serialise());
+    assert.strictEqual(
+      new TextDecoder().decode(file.childFileFromFileName('cellml_2_1.sedml').contents()),
+      otherDocument.serialise()
+    );
+
+    // A simulation experiment description cannot be written to an OMEX file that doesn't have its original master file
+    // anymore.
+
+    file.setContents(utils.fileContents(utils.resourcePath('api/sed/unknown_direct_cellml_file.omex')));
+
+    assert.strictEqual(file.omexContents(document).length, 0);
+  });
+
+  test('OMEX contents with added SED-ML file', () => {
+    // A simulation experiment description that was created from a CellML file must not replace a SED-ML file that was
+    // added since then, even if it has the name of the SED-ML file to which that description would have been written.
+
+    const file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_cellml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const sedmlContents = utils.fileContents(utils.resourcePath('cellml_2.sedml'));
+    const document = new loc.SedDocument(file);
+
+    assert.notStrictEqual(file.omexContents(document).length, 0);
+
+    file.setChildFileContents('cellml_2.sedml', sedmlContents);
+    file.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml', 'cellml_2_1.sedml']);
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2_1.sedml')), true);
+    assert.deepStrictEqual(file.childFileFromFileName('cellml_2.sedml').contents(), sedmlContents);
+    assert.strictEqual(new TextDecoder().decode(file.masterFile.contents()), document.serialise());
+  });
+
   test('Updated OMEX file', () => {
     // Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have
     // been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.

@@ -18,11 +18,11 @@ limitations under the License.
 
 #include "sedbase_p.h"
 
-#include "omexfile.h"
 #include "sedmlfile.h"
 
 #include "libopencor/seddocument.h"
 
+#include <mutex>
 #include <unordered_set>
 
 namespace libOpenCOR {
@@ -37,15 +37,23 @@ public:
     SedmlFilePtr mSedmlFile;
 
     // Note: the OMEX file from which we were created, if any, so that we can be written to it (see
-    //       OmexFile::contents()). We keep a weak pointer to it since it is owned by its file.
+    //       OmexFile::contents()). We keep track of its file rather than of its OmexFile object since the latter gets
+    //       replaced when the contents of that file are set again (e.g. after we have been written to it).
 
-    std::weak_ptr<OmexFile> mOmexFile;
+    std::weak_ptr<File> mOmexFile;
 
-    // Note: the master file of the OMEX file from which we were created, if any and if it was a CellML file or a SED-ML
-    //       file, at the time we were created since that OMEX file may have another master file since then. We keep a
-    //       weak pointer to it since it is owned by its OMEX file.
+    // Note: the file name of the master file of the OMEX file from which we were created, if any and if it was a CellML
+    //       file or a SED-ML file, at the time we were created since that OMEX file may have another master file since
+    //       then. We keep track of its file name rather than of the file itself for the same reason as above.
 
-    std::weak_ptr<File> mMasterFile;
+    std::string mMasterFileName;
+
+    // Note: the file name of the new SED-ML file to which we were last written, if any, i.e. if our master file was a
+    //       CellML file, so that we get written to that same file once it is in the OMEX file from which we were
+    //       created. It is protected by a mutex since we may be written from several threads at the same time.
+
+    std::string mNewSedmlFileName;
+    std::mutex mNewSedmlFileNameMutex;
 
     // Note: the base path to use when we are serialised without one, i.e. the location of the master file of the OMEX
     //       file from which we were created, if any, so that the source of a model in that OMEX file is relative to

@@ -1045,6 +1045,108 @@ def test_omex_contents_with_former_master_file():
     assert utils.to_string(omex_file.master_file.contents) == document.serialise()
 
 
+def test_omex_contents_after_setting_contents():
+    # A simulation experiment description can still be written to the OMEX file from which it was created after the
+    # contents of that OMEX file have been set (e.g. after having been saved), in which case it is always written to the
+    # same file, which becomes the master file (again).
+
+    OUTPUT_END_TIME = 5.0
+    OTHER_OUTPUT_END_TIME = 7.0
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_sedml_file.omex")
+    )
+    document = loc.SedDocument(file)
+    simulation = document.simulations[0]
+
+    for output_end_time in [OUTPUT_END_TIME, OTHER_OUTPUT_END_TIME]:
+        simulation.output_end_time = output_end_time
+        file.contents = file.omex_contents(document)
+
+        assert file.child_file_names == ["cellml_2.sedml", "cellml_2.cellml"]
+        assert file.master_file == file.child_file("cellml_2.sedml")
+        assert utils.to_string(file.master_file.contents) == document.serialise()
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
+    document = loc.SedDocument(file)
+    simulation = document.simulations[0]
+
+    other_document = loc.SedDocument(file)
+
+    for output_end_time in [OUTPUT_END_TIME, OTHER_OUTPUT_END_TIME]:
+        simulation.output_end_time = output_end_time
+        file.contents = file.omex_contents(document)
+
+        assert file.child_file_names == ["cellml_2.cellml", "cellml_2.sedml"]
+        assert file.master_file == file.child_file("cellml_2.sedml")
+        assert utils.to_string(file.master_file.contents) == document.serialise()
+
+    # Another simulation experiment description that was created from the same CellML file is written to its own SED-ML
+    # file.
+
+    file.contents = file.omex_contents(other_document)
+
+    assert file.child_file_names == [
+        "cellml_2.cellml",
+        "cellml_2.sedml",
+        "cellml_2_1.sedml",
+    ]
+    assert file.master_file == file.child_file("cellml_2_1.sedml")
+    assert utils.to_string(file.master_file.contents) == other_document.serialise()
+
+    file.contents = file.omex_contents(document)
+
+    assert file.child_file_names == [
+        "cellml_2.cellml",
+        "cellml_2.sedml",
+        "cellml_2_1.sedml",
+    ]
+    assert file.master_file == file.child_file("cellml_2.sedml")
+    assert utils.to_string(file.master_file.contents) == document.serialise()
+    assert (
+        utils.to_string(file.child_file("cellml_2_1.sedml").contents)
+        == other_document.serialise()
+    )
+
+    # A simulation experiment description cannot be written to an OMEX file that doesn't have its original master file
+    # anymore.
+
+    file.contents = loc.File(
+        utils.resource_path("api/sed/unknown_direct_cellml_file.omex")
+    ).contents
+
+    assert file.omex_contents(document) == []
+
+
+def test_omex_contents_with_added_sedml_file():
+    # A simulation experiment description that was created from a CellML file must not replace a SED-ML file that was
+    # added since then, even if it has the name of the SED-ML file to which that description would have been written.
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
+    sedml_contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.sedml"))
+    )
+    document = loc.SedDocument(file)
+
+    assert file.omex_contents(document) != []
+
+    file.set_child_file_contents("cellml_2.sedml", sedml_contents)
+    file.contents = file.omex_contents(document)
+
+    assert file.child_file_names == [
+        "cellml_2.cellml",
+        "cellml_2.sedml",
+        "cellml_2_1.sedml",
+    ]
+    assert file.master_file == file.child_file("cellml_2_1.sedml")
+    assert file.child_file("cellml_2.sedml").contents == sedml_contents
+    assert utils.to_string(file.master_file.contents) == document.serialise()
+
+
 def test_updated_omex_file():
     # Saving an OMEX file (e.g. after some of its simulation settings and the contents of its simulation.json file have
     # been changed in OpenCOR's Interactive view) must only change those simulation settings and child files, i.e.

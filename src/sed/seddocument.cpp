@@ -244,7 +244,7 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
     const auto &omexFile {pFile->pimpl()->mOmexFile};
     auto masterFile {omexFile->masterFile()};
 
-    mOmexFile = omexFile;
+    mOmexFile = pFile;
 
     if (masterFile == nullptr) {
         if (omexFile->sedmlFileCount() > 1) {
@@ -260,11 +260,11 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
         auto masterFileType {masterFile->type()};
 
         if (masterFileType == File::Type::CELLML_FILE) {
-            mMasterFile = masterFile;
+            mMasterFileName = masterFile->fileName();
 
             initialiseFromCellmlFile(pOwner, masterFile);
         } else if (masterFileType == File::Type::SEDML_FILE) {
-            mMasterFile = masterFile;
+            mMasterFileName = masterFile->fileName();
 
             initialiseFromSedmlFile(pOwner, masterFile);
         } else {
