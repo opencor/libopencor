@@ -570,7 +570,6 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
         mFiles.push_back(file);
         mFileNames.push_back(location);
         mOriginalFileFormats.push_back(entry->getFormat());
-        mOriginalFileContentsVersions.push_back(file->pimpl()->mContentsVersion);
 
         if (entry->getMaster()) {
             mFlaggedMasterFile = file;
@@ -583,6 +582,14 @@ OmexFile::Impl::Impl(const FilePtr &pFile, libcombine::CombineArchive *pArchive,
 
     for (const auto &file : mFiles) {
         file->pimpl()->checkType(file, true);
+    }
+
+    // Keep track of the version of the contents of our original files.
+    // Note: we do this only once the type of all the files has been determined since determining the type of a SED-ML
+    //       file may result in the (same) contents of a CellML file being set again (see SedmlFile::Impl::Impl()).
+
+    for (const auto &file : mFiles) {
+        mOriginalFileContentsVersions.push_back(file->pimpl()->mContentsVersion);
     }
 
     // Keep track of our original master file.

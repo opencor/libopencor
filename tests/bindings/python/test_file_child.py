@@ -744,6 +744,27 @@ def test_omex_contents_with_nested_omex_files():
     assert rebuilt_inner_nested_file.child_file("file.txt").contents == some_contents
 
 
+def test_omex_contents_with_nested_omex_file_with_missing_import():
+    # A nested OMEX file that has not changed is kept as is, even if it has a SED-ML file which model, listed before it
+    # in the manifest, has a missing import, i.e. even if loading the nested OMEX file results in that model trying to
+    # resolve its imports again.
+
+    file = loc.File(utils.resource_path("cellml_2.omex"))
+    omex_contents = loc.File(
+        utils.resource_path("support/omex/model_with_missing_import.omex")
+    ).contents
+    nested_file = file.set_child_file_contents("nested.omex", omex_contents)
+
+    assert nested_file.child_file_names == ["./model.cellml", "./simulation.sedml"]
+    assert len(nested_file.unresolved_references) == 1
+
+    omex_file = loc.File(utils.resource_path("api/file/rebuilt.omex"), False)
+
+    omex_file.contents = file.omex_contents()
+
+    assert omex_file.child_file("nested.omex").contents == omex_contents
+
+
 def test_omex_contents_with_metadata_file():
     # An OMEX metadata file is not a child file, but its contents can be set, in which case it becomes one. Its entry in
     # the manifest is then used as is rather than a second one being added for it, even if its location is not the one

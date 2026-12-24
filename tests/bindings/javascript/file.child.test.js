@@ -787,6 +787,28 @@ test.describe('File child tests', () => {
     assert.deepStrictEqual(rebuiltInnerNestedFile.childFileFromFileName('file.txt').contents(), someContents);
   });
 
+  test('OMEX contents with nested OMEX file with missing import', () => {
+    // A nested OMEX file that has not changed is kept as is, even if it has a SED-ML file which model, listed before it
+    // in the manifest, has a missing import, i.e. even if loading the nested OMEX file results in that model trying to
+    // resolve its imports again.
+
+    const file = new loc.File(utils.resourcePath('cellml_2.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const omexContents = utils.fileContents(utils.resourcePath('support/omex/model_with_missing_import.omex'));
+    const nestedFile = file.setChildFileContents('nested.omex', omexContents);
+
+    assert.deepStrictEqual([...nestedFile.childFileNames], ['./model.cellml', './simulation.sedml']);
+    assert.strictEqual(nestedFile.unresolvedReferences.length, 1);
+
+    const omexFile = new loc.File(utils.resourcePath('api/file/rebuilt.omex'));
+
+    omexFile.setContents(file.omexContents());
+
+    assert.deepStrictEqual(omexFile.childFileFromFileName('nested.omex').contents(), omexContents);
+  });
+
   test('OMEX contents with metadata file', () => {
     // An OMEX metadata file is not a child file, but its contents can be set, in which case it becomes one. Its entry
     // in the manifest is then used as is rather than a second one being added for it, even if its location is not the

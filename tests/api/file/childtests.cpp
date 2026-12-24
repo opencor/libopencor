@@ -656,6 +656,26 @@ TEST(ChildFileTest, omexContentsWithNestedOmexFiles)
     EXPECT_EQ(rebuiltInnerNestedFile->childFile("file.txt")->contents(), someContents);
 }
 
+TEST(ChildFileTest, omexContentsWithNestedOmexFileWithMissingImport)
+{
+    // A nested OMEX file that has not changed is kept as is, even if it has a SED-ML file which model, listed before it
+    // in the manifest, has a missing import, i.e. even if loading the nested OMEX file results in that model trying to
+    // resolve its imports again.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+    auto omexContents {libOpenCOR::File::create(libOpenCOR::resourcePath("support/omex/model_with_missing_import.omex"))->contents()};
+    auto nestedFile {file->setChildFileContents("nested.omex", omexContents)};
+
+    EXPECT_EQ(nestedFile->childFileNames(), libOpenCOR::Strings({"./model.cellml", "./simulation.sedml"}));
+    EXPECT_EQ(nestedFile->unresolvedReferences().size(), 1);
+
+    auto omexFile {libOpenCOR::File::create(libOpenCOR::resourcePath("api/file/rebuilt.omex"), false)};
+
+    omexFile->setContents(file->omexContents());
+
+    EXPECT_EQ(omexFile->childFile("nested.omex")->contents(), omexContents);
+}
+
 TEST(ChildFileTest, omexContentsWithMetadataFile)
 {
     // An OMEX metadata file is not a child file, but its contents can be set, in which case it becomes one. Its entry
