@@ -3209,3 +3209,69 @@ def test_omex_file_with_cellml_master_file():
     document = loc.SedDocument(file)
 
     assert document.serialise() == cvode_expected_serialisation("cellml_2.cellml")
+
+
+def test_omex_file_with_external_model():
+    # Check that the source of a model that is not located within the OMEX file from which a document was created is, by
+    # default, absolute, so that it is still valid once the OMEX file has been saved somewhere else.
+
+    external_file = loc.File(utils.resource_path("cellml_2.cellml"))
+
+    if platform.system() == "Windows":
+        external_source = "file:///" + utils.forward_slash_path(external_file.path)
+    else:
+        external_source = "file://" + external_file.path
+
+    file = loc.File(utils.resource_path("api/sed/serialise/master_file_in_folder.omex"))
+    document = loc.SedDocument(file)
+    sedml = document.serialise()
+
+    assert document.add_model(loc.SedModel(document, external_file))
+
+    sedml = sedml.replace(
+        'source="../models/model.cellml"/>',
+        """source="../models/model.cellml"/>
+    <model id="model1" language="urn:sedml:language:cellml" source=\""""
+        + external_source
+        + '"/>',
+    )
+
+    assert document.serialise() == sedml
+
+    # Check that a given base path is still used.
+
+    sedml = sedml.replace(
+        "../models/model.cellml",
+        "api/sed/serialise/master_file_in_folder.omex.contents/models/model.cellml",
+    )
+    sedml = sedml.replace(external_source, "cellml_2.cellml")
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    # Check that the external model can still be found once the OMEX file has been saved somewhere else.
+
+    saved_file = loc.File(utils.resource_path("some/other/folder/saved.omex"), False)
+
+    saved_file.contents = file.omex_contents(document)
+
+    saved_document = loc.SedDocument(saved_file)
+
+    assert not saved_document.has_issues
+    assert saved_document.model_count == 2
+    assert saved_document.model(1).file == external_file
+
+    # Check that this is also the case when the master file of the OMEX file is a CellML file.
+
+    file = loc.File(utils.resource_path("api/sed/cellml_file_as_master_file.omex"))
+    document = loc.SedDocument(file)
+
+    assert document.remove_model(document.model(0))
+    assert document.add_model(loc.SedModel(document, external_file))
+
+    saved_file.contents = file.omex_contents(document)
+
+    saved_document = loc.SedDocument(saved_file)
+
+    assert not saved_document.has_issues
+    assert saved_document.model_count == 1
+    assert saved_document.model(0).file == external_file

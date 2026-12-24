@@ -52,8 +52,8 @@ public:
     bool removeChange(const SedChangePtr &pChange);
     bool removeAllChanges();
 
-    std::string source(const std::string &pBasePath) const;
-    void serialiseModel(xmlNodePtr pNode, const std::string &pBasePath) const;
+    std::string source(const std::string &pBasePath, const std::string &pOmexLocation) const;
+    void serialiseModel(xmlNodePtr pNode, const std::string &pBasePath, const std::string &pOmexLocation) const;
 
     void keepTrackOfSedmlChanges();
 

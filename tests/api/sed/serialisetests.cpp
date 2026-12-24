@@ -2935,3 +2935,62 @@ TEST(SerialiseSedTest, omexFileWithCellmlMasterFile)
 
     EXPECT_EQ(document->serialise(), cvodeExpectedSerialisation("cellml_2.cellml"));
 }
+
+TEST(SerialiseSedTest, omexFileWithExternalModel)
+{
+    // Check that the source of a model that is not located within the OMEX file from which a document was created is, by
+    // default, absolute, so that it is still valid once the OMEX file has been saved somewhere else.
+
+    auto externalFile {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
+#ifdef BUILDING_ON_WINDOWS
+    auto externalSource {std::string("file:///").append(libOpenCOR::forwardSlashPath(externalFile->path()))};
+#else
+    auto externalSource {std::string("file://").append(externalFile->path())};
+#endif
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/serialise/master_file_in_folder.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto sedml {document->serialise()};
+
+    EXPECT_TRUE(document->addModel(libOpenCOR::SedModel::create(document, externalFile)));
+
+    sedml = replaceAll(sedml, R"(source="../models/model.cellml"/>)", R"(source="../models/model.cellml"/>
+    <model id="model1" language="urn:sedml:language:cellml" source=")" + externalSource
+                                                                          + R"("/>)");
+
+    EXPECT_EQ(document->serialise(), sedml);
+
+    // Check that a given base path is still used.
+
+    sedml = replaceAll(sedml, "../models/model.cellml", "api/sed/serialise/master_file_in_folder.omex.contents/models/model.cellml");
+    sedml = replaceAll(sedml, externalSource, "cellml_2.cellml");
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    // Check that the external model can still be found once the OMEX file has been saved somewhere else.
+
+    auto savedFile {libOpenCOR::File::create(libOpenCOR::resourcePath("some/other/folder/saved.omex"), false)};
+
+    savedFile->setContents(file->omexContents(document));
+
+    auto savedDocument {libOpenCOR::SedDocument::create(savedFile)};
+
+    EXPECT_FALSE(savedDocument->hasIssues());
+    EXPECT_EQ(savedDocument->modelCount(), 2);
+    EXPECT_EQ(savedDocument->model(1)->file(), externalFile);
+
+    // Check that this is also the case when the master file of the OMEX file is a CellML file.
+
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/cellml_file_as_master_file.omex"));
+    document = libOpenCOR::SedDocument::create(file);
+
+    EXPECT_TRUE(document->removeModel(document->model(0)));
+    EXPECT_TRUE(document->addModel(libOpenCOR::SedModel::create(document, externalFile)));
+
+    savedFile->setContents(file->omexContents(document));
+
+    savedDocument = libOpenCOR::SedDocument::create(savedFile);
+
+    EXPECT_FALSE(savedDocument->hasIssues());
+    EXPECT_EQ(savedDocument->modelCount(), 1);
+    EXPECT_EQ(savedDocument->model(0)->file(), externalFile);
+}

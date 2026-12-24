@@ -165,19 +165,26 @@ bool SedModel::Impl::removeAllChanges()
     return true;
 }
 
-std::string SedModel::Impl::source(const std::string &pBasePath) const
+std::string SedModel::Impl::source(const std::string &pBasePath, const std::string &pOmexLocation) const
 {
-    return uriReference(mFile->path(), pBasePath);
+    // Return the source of our file, which is relative to the given base path, if possible. However, if we are given the
+    // location of an OMEX file and our file is not located within it, then our source must be absolute. Indeed, a
+    // relative source would depend on where the OMEX file is, so it would not be valid anymore if the OMEX file were to
+    // be saved or moved somewhere else.
+
+    const auto &path {mFile->path()};
+
+    return uriReference(path, path.starts_with(pOmexLocation) ? pBasePath : std::string {});
 }
 
-void SedModel::Impl::serialiseModel(xmlNodePtr pNode, const std::string &pBasePath) const
+void SedModel::Impl::serialiseModel(xmlNodePtr pNode, const std::string &pBasePath, const std::string &pOmexLocation) const
 {
     auto *node {xmlNewNode(nullptr, toConstXmlCharPtr("model"))};
 
     SedBase::Impl::serialise(node);
 
     xmlNewProp(node, toConstXmlCharPtr("language"), toConstXmlCharPtr("urn:sedml:language:cellml"));
-    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source(pBasePath)));
+    xmlNewProp(node, toConstXmlCharPtr("source"), toConstXmlCharPtr(source(pBasePath, pOmexLocation)));
 
     xmlAddChild(pNode, node);
 

@@ -45,6 +45,8 @@ public:
 
     UnsignedChars contents(const SedDocumentPtr &pDocument = {}) const;
 
+    const std::string &location() const;
+
     FilePtr masterFile() const;
 
     size_t cellmlFileCount() const;

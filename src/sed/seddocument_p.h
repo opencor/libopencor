@@ -64,6 +64,11 @@ public:
 
     std::string mDefaultBasePath;
 
+    // Note: the location of the OMEX file from which we were created, if any, so that the source of a model that is not
+    //       located within that OMEX file is absolute when we are serialised without a base path.
+
+    std::string mOmexLocation;
+
     std::unordered_set<std::string> mIds;
     std::unordered_set<std::string> mImportedIds;
 
@@ -102,8 +107,8 @@ public:
     void keepTrackOfUnmodelledIds();
     void keepTrackOfSedmlObjects();
 
-    std::string serialiseSedmlFile(const std::string &pBasePath) const;
-    std::string serialise(const std::string &pBasePath = {}) const;
+    std::string serialiseSedmlFile(const std::string &pBasePath, const std::string &pOmexLocation) const;
+    std::string serialise(const std::string &pBasePath, const std::string &pOmexLocation = {}) const;
 
     bool hasModels() const;
     size_t modelCount() const;

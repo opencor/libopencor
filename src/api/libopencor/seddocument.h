@@ -87,7 +87,9 @@ public:
      *
      * Return the @c std::string serialised version of this simulation experiment description. If this simulation
      * experiment description was created from an OMEX file, then the location of its master file is used as the base
-     * path, so that the source of a model or data description in that OMEX file is relative to that master file.
+     * path, so that the source of a model or data description in that OMEX file is relative to that master file. The
+     * source of a model that is added to this simulation experiment description, but that is not in that OMEX file, is
+     * absolute, so that it remains valid if that OMEX file is saved or moved somewhere else.
      *
      * @return The @c std::string serialised version of this simulation experiment description.
      */

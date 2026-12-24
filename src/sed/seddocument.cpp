@@ -256,6 +256,7 @@ void SedDocument::Impl::initialiseFromOmexFile(const SedDocumentPtr &pOwner, con
         }
     } else {
         mDefaultBasePath = pathToString(stringToPath(masterFile->path()).parent_path());
+        mOmexLocation = omexFile->location();
 
         auto masterFileType {masterFile->type()};
 
@@ -425,7 +426,7 @@ void removeSedmlObject(libsedml::SedListOf *pSedmlList, const libsedml::SedBase 
 
 } // namespace
 
-std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) const
+std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath, const std::string &pOmexLocation) const
 {
     // Serialise a copy of the libSEDML document of our SED-ML file, updated with our models, simulations, and tasks, so
     // that we don't lose anything that we don't model (e.g. data generators, outputs, notes, and annotations).
@@ -611,7 +612,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
 
             sedmlModel->setId(modelImpl->mId);
             sedmlModel->setLanguage("urn:sedml:language:cellml");
-            sedmlModel->setSource(modelImpl->source(pBasePath));
+            sedmlModel->setSource(modelImpl->source(pBasePath, pOmexLocation));
         }
 
         modelImpl->updateSedmlModel(sedmlModel, pBasePath);
@@ -782,12 +783,12 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
     return res;
 }
 
-std::string SedDocument::Impl::serialise(const std::string &pBasePath) const
+std::string SedDocument::Impl::serialise(const std::string &pBasePath, const std::string &pOmexLocation) const
 {
     // Serialise the libSEDML document of our SED-ML file, if we have one.
 
     if (mSedmlFile != nullptr) {
-        return serialiseSedmlFile(pBasePath);
+        return serialiseSedmlFile(pBasePath, pOmexLocation);
     }
 
     // Serialise our SED-ML document.
@@ -821,7 +822,7 @@ std::string SedDocument::Impl::serialise(const std::string &pBasePath) const
         xmlAddChild(node, sedListOfModels);
 
         for (const auto &model : mModels) {
-            model->pimpl()->serialiseModel(sedListOfModels, pBasePath);
+            model->pimpl()->serialiseModel(sedListOfModels, pBasePath, pOmexLocation);
         }
     }
 
@@ -1165,7 +1166,7 @@ SedDocumentPtr SedDocument::defaultCreate()
 
 std::string SedDocument::serialise() const
 {
-    return pimpl()->serialise(pimpl()->mDefaultBasePath);
+    return pimpl()->serialise(pimpl()->mDefaultBasePath, pimpl()->mOmexLocation);
 }
 
 std::string SedDocument::serialise(const std::string &pBasePath) const

@@ -1196,6 +1196,11 @@ UnsignedChars OmexFile::contents(const SedDocumentPtr &pDocument) const
     return pimpl()->contents(pDocument);
 }
 
+const std::string &OmexFile::location() const
+{
+    return pimpl()->mArchiveLocation;
+}
+
 FilePtr OmexFile::masterFile() const
 {
     return pimpl()->masterFile();

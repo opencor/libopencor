@@ -3152,4 +3152,72 @@ test.describe('Sed serialise tests', () => {
 
     assert.strictEqual(document.serialise(), cvodeExpectedSerialisation('cellml_2.cellml'));
   });
+
+  test('OMEX file with external model', () => {
+    // Check that the source of a model that is not located within the OMEX file from which a document was created is, by
+    // default, absolute, so that it is still valid once the OMEX file has been saved somewhere else.
+
+    const externalFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    externalFile.setContents(utils.fileContents(externalFile.path));
+
+    const externalSource = `file://${externalFile.path}`;
+    let file = new loc.File(utils.resourcePath('api/sed/serialise/master_file_in_folder.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    let document = new loc.SedDocument(file);
+    let sedml = document.serialise();
+
+    assert.strictEqual(document.addModel(new loc.SedModel(document, externalFile)), true);
+
+    sedml = sedml.replaceAll(
+      'source="../models/model.cellml"/>',
+      `source="../models/model.cellml"/>
+    <model id="model1" language="urn:sedml:language:cellml" source="${externalSource}"/>`
+    );
+
+    assert.strictEqual(document.serialise(), sedml);
+
+    // Check that a given base path is still used.
+
+    sedml = sedml.replaceAll(
+      '../models/model.cellml',
+      'api/sed/serialise/master_file_in_folder.omex.contents/models/model.cellml'
+    );
+    sedml = sedml.replaceAll(externalSource, 'cellml_2.cellml');
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    // Check that the external model can still be found once the OMEX file has been saved somewhere else.
+
+    const savedFile = new loc.File(utils.resourcePath('some/other/folder/saved.omex'));
+
+    savedFile.setContents(file.omexContents(document));
+
+    let savedDocument = new loc.SedDocument(savedFile);
+
+    assert.strictEqual(savedDocument.hasIssues, false);
+    assert.strictEqual(savedDocument.modelCount, 2);
+    assert.strictEqual(savedDocument.model(1).file.path, externalFile.path);
+
+    // Check that this is also the case when the master file of the OMEX file is a CellML file.
+
+    file = new loc.File(utils.resourcePath('api/sed/cellml_file_as_master_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.removeModel(document.model(0)), true);
+    assert.strictEqual(document.addModel(new loc.SedModel(document, externalFile)), true);
+
+    savedFile.setContents(file.omexContents(document));
+
+    savedDocument = new loc.SedDocument(savedFile);
+
+    assert.strictEqual(savedDocument.hasIssues, false);
+    assert.strictEqual(savedDocument.modelCount, 1);
+    assert.strictEqual(savedDocument.model(0).file.path, externalFile.path);
+  });
 });
