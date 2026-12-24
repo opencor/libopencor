@@ -461,6 +461,24 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
 
     mSedmlFile->updateDataDescriptionSources(document.get(), pBasePath);
 
+    // Use the "#model" form for the source of a model that is derived from another model using its bare id (e.g.
+    // "model"), which is what SED-ML L1V1 to L1V3 use, so that it gets renamed with that id and is otherwise kept as is,
+    // rather than being mistaken for a file name. The bare form is restored once our models have been updated.
+    // Note: a source that is the id of its own model is a file name since a model cannot be derived from itself.
+
+    std::vector<libsedml::SedModel *> bareDerivedModels;
+
+    for (unsigned int i {0}; i < document->getNumModels(); ++i) {
+        auto *sedmlModel {document->getModel(i)};
+        const auto source {sedmlModel->getSource()};
+
+        if (isSedmlId(source) && (sedmlModel->getId() != source) && (document->getModel(source) != nullptr)) {
+            sedmlModel->setSource("#" + source);
+
+            bareDerivedModels.push_back(sedmlModel);
+        }
+    }
+
     // Update the id of the libSEDML objects to which our models, simulations, and tasks are linked, but only if our id
     // has changed since we were linked, so that an id that we couldn't use (e.g. because it is not a valid SED-ML
     // identifier) is otherwise kept as is.
@@ -599,6 +617,10 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath) 
         modelImpl->updateSedmlModel(sedmlModel, pBasePath);
 
         sedmlObjects.emplace(modelImpl, sedmlModel);
+    }
+
+    for (auto *bareDerivedModel : bareDerivedModels) {
+        bareDerivedModel->setSource(bareDerivedModel->getSource().substr(1));
     }
 
     std::vector<std::tuple<const libsedml::SedBase *, std::string>> nlaAlgorithms;

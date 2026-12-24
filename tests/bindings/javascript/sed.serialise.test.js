@@ -2085,6 +2085,48 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with derived model using bare id', () => {
+    // Check that the source of a model that is derived from another model using the bare id of that other model (i.e.
+    // "model" rather than "#model"), as is the case in SED-ML L1V1 to L1V3, is serialised as is, whatever the base
+    // path, and that it still refers to that other model if the id of that other model gets modified. On the other
+    // hand, a source that is the id of its own model or that is not the id of a model is a file name.
+
+    const MODEL_END = '    </model>\n';
+
+    for (let version = 1; version <= 3; ++version) {
+      let sedml = roundTripSedml(version).replaceAll(
+        MODEL_END,
+        MODEL_END +
+          `    <model id="derivedModel" language="urn:sedml:language:cellml" source="model"/>
+    <model id="otherModel" language="urn:sedml:language:cellml" source="otherModel"/>
+    <model id="yetAnotherModel" language="urn:sedml:language:cellml" source="unknownModel"/>
+`
+      );
+      const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+      file.setContents(new TextEncoder().encode(sedml));
+
+      const document = new loc.SedDocument(file);
+      let apiSedml = sedml.replaceAll('"cellml_2.cellml"', '"../cellml_2.cellml"');
+
+      apiSedml = apiSedml.replaceAll('source="otherModel"', 'source="../otherModel"');
+      apiSedml = apiSedml.replaceAll('"unknownModel"', '"../unknownModel"');
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+      assert.strictEqual(document.serialise(utils.resourcePath('api')), apiSedml);
+
+      document.model(0).id = 'myModel';
+      document.model(2).id = 'myOtherModel';
+
+      sedml = sedml.replaceAll('"model"', '"myModel"');
+      sedml = sedml.replaceAll('id="otherModel"', 'id="myOtherModel"');
+
+      assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+      loc.FileManager.instance().unmanage(file);
+    }
+  });
+
   test('Round trip with invalid id', () => {
     // Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
 

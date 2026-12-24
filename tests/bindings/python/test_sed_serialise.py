@@ -2124,6 +2124,47 @@ def test_round_trip_with_derived_model():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_derived_model_using_bare_id():
+    # Check that the source of a model that is derived from another model using the bare id of that other model (i.e.
+    # "model" rather than "#model"), as is the case in SED-ML L1V1 to L1V3, is serialised as is, whatever the base path,
+    # and that it still refers to that other model if the id of that other model gets modified. On the other hand, a
+    # source that is the id of its own model or that is not the id of a model is a file name.
+
+    MODEL_END = "    </model>\n"
+
+    for version in range(1, 4):
+        sedml = round_trip_sedml(version).replace(
+            MODEL_END,
+            MODEL_END
+            + """    <model id="derivedModel" language="urn:sedml:language:cellml" source="model"/>
+    <model id="otherModel" language="urn:sedml:language:cellml" source="otherModel"/>
+    <model id="yetAnotherModel" language="urn:sedml:language:cellml" source="unknownModel"/>
+""",
+        )
+        file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+        file.contents = utils.text_to_list(sedml)
+
+        document = loc.SedDocument(file)
+        api_sedml = sedml.replace('"cellml_2.cellml"', '"../cellml_2.cellml"')
+
+        api_sedml = api_sedml.replace('source="otherModel"', 'source="../otherModel"')
+        api_sedml = api_sedml.replace('"unknownModel"', '"../unknownModel"')
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+        assert document.serialise(utils.resource_path("api")) == api_sedml
+
+        document.model(0).id = "myModel"
+        document.model(2).id = "myOtherModel"
+
+        sedml = sedml.replace('"model"', '"myModel"')
+        sedml = sedml.replace('id="otherModel"', 'id="myOtherModel"')
+
+        assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+        loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_invalid_id():
     # Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
 

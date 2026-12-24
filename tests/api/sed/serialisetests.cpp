@@ -1907,6 +1907,45 @@ TEST(SerialiseSedTest, roundTripWithDerivedModel)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithDerivedModelUsingBareId)
+{
+    // Check that the source of a model that is derived from another model using the bare id of that other model (i.e.
+    // "model" rather than "#model"), as is the case in SED-ML L1V1 to L1V3, is serialised as is, whatever the base
+    // path, and that it still refers to that other model if the id of that other model gets modified. On the other
+    // hand, a source that is the id of its own model or that is not the id of a model is a file name.
+
+    static const std::string MODEL_END {"    </model>\n"};
+
+    for (auto version {1}; version <= 3; ++version) {
+        auto sedml {replaceAll(roundTripSedml(version), MODEL_END, MODEL_END + R"(    <model id="derivedModel" language="urn:sedml:language:cellml" source="model"/>
+    <model id="otherModel" language="urn:sedml:language:cellml" source="otherModel"/>
+    <model id="yetAnotherModel" language="urn:sedml:language:cellml" source="unknownModel"/>
+)")};
+        auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+        file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+        auto document {libOpenCOR::SedDocument::create(file)};
+        auto apiSedml {replaceAll(sedml, R"("cellml_2.cellml")", R"("../cellml_2.cellml")")};
+
+        apiSedml = replaceAll(apiSedml, R"(source="otherModel")", R"(source="../otherModel")");
+        apiSedml = replaceAll(apiSedml, R"("unknownModel")", R"("../unknownModel")");
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+        EXPECT_EQ(document->serialise(libOpenCOR::resourcePath("api")), apiSedml);
+
+        EXPECT_TRUE(document->model(0)->setId("myModel"));
+        EXPECT_TRUE(document->model(2)->setId("myOtherModel"));
+
+        sedml = replaceAll(sedml, R"("model")", R"("myModel")");
+        sedml = replaceAll(sedml, R"(id="otherModel")", R"(id="myOtherModel")");
+
+        EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+        libOpenCOR::FileManager::instance().unmanage(file);
+    }
+}
+
 TEST(SerialiseSedTest, roundTripWithInvalidId)
 {
     // Check that an invalid id, which we couldn't use, is serialised as is unless it gets modified.
