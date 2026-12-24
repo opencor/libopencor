@@ -238,7 +238,10 @@ void SedSimulation::Impl::updateSedmlAlgorithm(libsedml::SedSimulation *pSedmlSi
     //          will be dealt with in the same way when the SED-ML file is loaded again.
     // Note #2: if our solver has changed, we replace the algorithm, but if only some of its properties have changed, we
     //          update (or add) the corresponding algorithm parameters.
-    // Note #3: libSEDML sets the name of an algorithm or of an algorithm parameter when setting its KiSAO id, but we
+    // Note #3: if some properties of our solver have changed, but the algorithm is not that of our solver (i.e. it was
+    //          not recognised and CVODE is used instead), we also replace the algorithm since those properties are not
+    //          meant for it.
+    // Note #4: libSEDML sets the name of an algorithm or of an algorithm parameter when setting its KiSAO id, but we
     //          unset it to be consistent with SedDocument::Impl::serialise().
 
     const auto [solver, properties] {algorithmSolver()};
@@ -255,7 +258,8 @@ void SedSimulation::Impl::updateSedmlAlgorithm(libsedml::SedSimulation *pSedmlSi
 
     std::ranges::sort(sortedProperties);
 
-    if (solver != mSedmlAlgorithmSolver) {
+    if ((solver != mSedmlAlgorithmSolver)
+        || ((properties != mSedmlAlgorithmProperties) && (pSedmlSimulation->getAlgorithm()->getKisaoID() != solver->id()))) {
         auto *sedmlAlgorithm {pSedmlSimulation->createAlgorithm()};
 
         sedmlAlgorithm->setKisaoID(solver->id());

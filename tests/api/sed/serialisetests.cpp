@@ -1218,6 +1218,52 @@ TEST(SerialiseSedTest, roundTripWithModifiedAlgorithmParameters)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithModifiedUnrecognisedAlgorithm)
+{
+    // Check that an algorithm that is not recognised, in which case CVODE is used instead, is serialised as is unless a
+    // property of CVODE gets modified, in which case it is replaced with CVODE.
+
+    static const auto NEW_MAXIMUM_NUMBER_OF_STEPS {123};
+
+    auto sedml {roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000088">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="1e-03"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+)")};
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    auto cvode {std::dynamic_pointer_cast<libOpenCOR::SolverCvode>(document->simulation(0)->odeSolver())};
+
+    cvode->setMaximumNumberOfSteps(NEW_MAXIMUM_NUMBER_OF_STEPS);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), roundTripSedmlWithAlgorithm(R"(      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="0.001"/>
+          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="123"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
+          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+)"));
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithReplacedAlgorithm)
 {
     static const auto STEP {0.01};

@@ -1425,6 +1425,54 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with modified unrecognised algorithm', () => {
+    // Check that an algorithm that is not recognised, in which case CVODE is used instead, is serialised as is unless a
+    // property of CVODE gets modified, in which case it is replaced with CVODE.
+
+    const NEW_MAXIMUM_NUMBER_OF_STEPS = 123;
+
+    const sedml = roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000088">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="1e-03"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+`);
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    const cvode = document.simulation(0).odeSolver;
+
+    cvode.maximumNumberOfSteps = NEW_MAXIMUM_NUMBER_OF_STEPS;
+
+    assert.strictEqual(
+      document.serialise(utils.RESOURCE_LOCATION),
+      roundTripSedmlWithAlgorithm(`      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="0.001"/>
+          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="123"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
+          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+`)
+    );
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with replaced algorithm', () => {
     const STEP = 0.01;
 

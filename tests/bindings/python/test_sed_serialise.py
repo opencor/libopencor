@@ -1442,6 +1442,57 @@ def test_round_trip_with_modified_algorithm_parameters():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_modified_unrecognised_algorithm():
+    # Check that an algorithm that is not recognised, in which case CVODE is used instead, is serialised as is unless a
+    # property of CVODE gets modified, in which case it is replaced with CVODE.
+
+    NEW_MAXIMUM_NUMBER_OF_STEPS = 123
+
+    sedml = round_trip_sedml_with_algorithm(
+        """      <algorithm kisaoID="KISAO:0000088">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="1e-03"/>
+          <algorithmParameter kisaoID="KISAO:1234567" value="Unknown"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+"""
+    )
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    cvode = document.simulation(0).ode_solver
+
+    cvode.maximum_number_of_steps = NEW_MAXIMUM_NUMBER_OF_STEPS
+
+    assert document.serialise(
+        utils.RESOURCE_LOCATION
+    ) == round_trip_sedml_with_algorithm(
+        """      <algorithm kisaoID="KISAO:0000019">
+        <listOfAlgorithmParameters>
+          <algorithmParameter kisaoID="KISAO:0000209" value="0.001"/>
+          <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="123"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
+          <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
+          <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
+          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
+        </listOfAlgorithmParameters>
+      </algorithm>
+"""
+    )
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_replaced_algorithm():
     STEP = 0.01
 
