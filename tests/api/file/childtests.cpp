@@ -1054,6 +1054,24 @@ TEST(ChildFileTest, omexContentsAfterSettingContents)
     EXPECT_TRUE(file->omexContents(document).empty());
 }
 
+TEST(ChildFileTest, omexContentsAfterReleasingFile)
+{
+    // A simulation experiment description can still be written to the OMEX file from which it was created after that
+    // OMEX file has been released and then retrieved again.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_cellml_file.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    file = nullptr;
+    file = libOpenCOR::File::create(libOpenCOR::resourcePath("api/sed/no_master_file_with_one_cellml_file.omex"));
+
+    file->setContents(file->omexContents(document));
+
+    EXPECT_EQ(file->childFileNames(), libOpenCOR::Strings({"cellml_2.cellml", "cellml_2.sedml"}));
+    EXPECT_EQ(file->masterFile(), file->childFile("cellml_2.sedml"));
+    EXPECT_EQ(libOpenCOR::toString(file->masterFile()->contents()), document->serialise());
+}
+
 TEST(ChildFileTest, omexContentsWithAddedSedmlFile)
 {
     // A simulation experiment description that was created from a CellML file must not replace a SED-ML file that was

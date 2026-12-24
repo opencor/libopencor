@@ -1194,6 +1194,28 @@ test.describe('File child tests', () => {
     assert.strictEqual(file.omexContents(document).length, 0);
   });
 
+  test('OMEX contents after releasing file', () => {
+    // A simulation experiment description can still be written to the OMEX file from which it was created after that
+    // OMEX file has been released and then retrieved again.
+
+    let file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_cellml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+
+    file.delete();
+
+    file = new loc.File(utils.resourcePath('api/sed/no_master_file_with_one_cellml_file.omex'));
+
+    file.setContents(utils.fileContents(file.path));
+    file.setContents(file.omexContents(document));
+
+    assert.deepStrictEqual([...file.childFileNames], ['cellml_2.cellml', 'cellml_2.sedml']);
+    assert.strictEqual(file.masterFile.isAliasOf(file.childFileFromFileName('cellml_2.sedml')), true);
+    assert.strictEqual(new TextDecoder().decode(file.masterFile.contents()), document.serialise());
+  });
+
   test('OMEX contents with added SED-ML file', () => {
     // A simulation experiment description that was created from a CellML file must not replace a SED-ML file that was
     // added since then, even if it has the name of the SED-ML file to which that description would have been written.

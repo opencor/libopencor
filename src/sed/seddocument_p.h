@@ -36,11 +36,14 @@ public:
 
     SedmlFilePtr mSedmlFile;
 
-    // Note: the OMEX file from which we were created, if any, so that we can be written to it (see
-    //       OmexFile::contents()). We keep track of its file rather than of its OmexFile object since the latter gets
-    //       replaced when the contents of that file are set again (e.g. after we have been written to it).
+    // Note #1: the OMEX file from which we were created, if any, so that we can be written to it (see
+    //          OmexFile::contents()). We keep track of its file rather than of its OmexFile object since the latter gets
+    //          replaced when the contents of that file are set again (e.g. after we have been written to it).
+    // Note #2: we keep that file alive, so that we can still be written to it if it gets released and then retrieved
+    //          again, in which case File::create() returns that same file. There is no circular reference since a file
+    //          doesn't keep track of the documents that were created from it.
 
-    std::weak_ptr<File> mOmexFile;
+    FilePtr mOmexFile;
 
     // Note: the file name of the master file of the OMEX file from which we were created, if any and if it was a CellML
     //       file or a SED-ML file, at the time we were created since that OMEX file may have another master file since

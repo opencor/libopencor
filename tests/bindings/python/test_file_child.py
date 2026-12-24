@@ -1219,6 +1219,27 @@ def test_omex_contents_after_setting_contents():
     assert file.omex_contents(document) == []
 
 
+def test_omex_contents_after_releasing_file():
+    # A simulation experiment description can still be written to the OMEX file from which it was created after that OMEX
+    # file has been released and then retrieved again.
+
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
+    document = loc.SedDocument(file)
+
+    file = None
+    file = loc.File(
+        utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")
+    )
+
+    file.contents = file.omex_contents(document)
+
+    assert file.child_file_names == ["cellml_2.cellml", "cellml_2.sedml"]
+    assert file.master_file == file.child_file("cellml_2.sedml")
+    assert utils.to_string(file.master_file.contents) == document.serialise()
+
+
 def test_omex_contents_with_added_sedml_file():
     # A simulation experiment description that was created from a CellML file must not replace a SED-ML file that was
     # added since then, even if it has the name of the SED-ML file to which that description would have been written.

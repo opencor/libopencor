@@ -775,7 +775,7 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     // object that we have replaced since then (see File::setContents()).
 
     if (pDocument != nullptr) {
-        auto file {pDocument->pimpl()->mOmexFile.lock()};
+        const auto &file {pDocument->pimpl()->mOmexFile};
         auto omexFile {(file != nullptr) ? file->pimpl()->mOmexFile : nullptr};
 
         if ((omexFile == nullptr) || (omexFile->pimpl() != this)) {
