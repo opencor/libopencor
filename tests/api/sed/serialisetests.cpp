@@ -1948,6 +1948,53 @@ TEST(SerialiseSedTest, roundTripWithDataDescriptionSource)
     libOpenCOR::FileManager::instance().unmanage(file);
 }
 
+TEST(SerialiseSedTest, roundTripWithElementNamespaces)
+{
+    // Check that the namespaces that are declared on an element other than the root element are serialised, including
+    // when a prefix is bound to different namespaces, and that this is still the case when a simulation is modified and
+    // a model is removed.
+
+    static const std::string ROOT_NAMESPACE {R"( xmlns:cellml="http://www.cellml.org/cellml/2.0#")"};
+    static const std::string MODEL_END {"    </model>\n"};
+    static const std::string CHANGES_AND_MODEL_END {R"(      <listOfChanges>
+        <changeAttribute xmlns:cellml="http://www.cellml.org/cellml/2.0#" id="change" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;sigma&apos;]/@initial_value" newValue="123"/>
+      </listOfChanges>
+    </model>
+)"};
+    static const std::string VARIABLE {R"(        <variable id="variable" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;t&apos;]" taskReference="task"/>
+)"};
+    static const std::string VARIABLES {R"(        <variable xmlns:cellml="http://www.cellml.org/cellml/2.0#" xmlns:other="https://example.com/?a=1&amp;b=2" id="variable" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;t&apos;]" taskReference="task"/>
+        <variable xmlns:cellml="http://www.cellml.org/cellml/1.1#" id="variable2" metaid="metaVariable2" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" taskReference="task"/>
+)"};
+
+    auto sedml {replaceAll(roundTripSedml(4), ROOT_NAMESPACE, {})};
+
+    sedml = replaceAll(sedml, MODEL_END, CHANGES_AND_MODEL_END);
+    sedml = replaceAll(sedml, VARIABLE, VARIABLES);
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("my_round_trip.sedml"), false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(sedml.c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    std::dynamic_pointer_cast<libOpenCOR::SedUniformTimeCourse>(document->simulation(0))->setOutputEndTime(100.0);
+
+    EXPECT_TRUE(document->removeModel(document->model(0)));
+
+    sedml = replaceAll(sedml, R"(outputEndTime="50")", R"(outputEndTime="100")");
+
+    auto listOfModelsPos {sedml.find("  <listOfModels>")};
+
+    sedml.erase(listOfModelsPos, sedml.find("  <listOfSimulations>") - listOfModelsPos);
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), sedml);
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+}
+
 TEST(SerialiseSedTest, roundTripWithModifiedIds)
 {
     // Check that modified ids, including swapped ones, are serialised along with the references to them.

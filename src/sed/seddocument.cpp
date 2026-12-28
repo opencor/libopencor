@@ -23,6 +23,8 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sbml/xml/XMLOutputStream.h"
+
 #include "sedml/SedTypes.h"
 #include "sedml/SedWriter.h"
 
@@ -424,6 +426,83 @@ void removeSedmlObject(libsedml::SedListOf *pSedmlList, const libsedml::SedBase 
     }
 }
 
+const std::string METAID_ATTRIBUTE {"metaid=\""}; // NOLINT
+const std::string NAMESPACES_MARKER {"__libopencor_namespaces_"}; // NOLINT
+
+Strings markNamespaces(const std::vector<const libsedml::SedBase *> &pSedmlElements,
+                       libsedml::SedDocument *pSedmlDocument)
+{
+    // Return the (serialised) namespaces that are declared on the given libSEDML elements, and mark the corresponding
+    // elements in the given libSEDML document, which must be an unmodified copy of the one that contains the given
+    // libSEDML elements, so that those namespaces can be restored once that document has been serialised (see
+    // restoredNamespaces()). Indeed, libSEDML only serialises the namespaces that are declared on the root element
+    // while others may be needed (e.g. by the target of a variable).
+    // Note #1: we mark an element by prefixing its metaid, which any element may have, with a marker that contains the
+    //          index of its namespaces.
+    // Note #2: those namespaces always have a prefix since libSEDML doesn't support a default namespace being declared
+    //          on an element other than the root element, in which case we don't have a SED-ML file.
+
+    Strings res;
+    std::unique_ptr<List> sedmlElements {pSedmlDocument->getAllElements()};
+
+    for (size_t i {0}; i < pSedmlElements.size(); ++i) {
+        const auto *elementNamespaces {pSedmlElements[i]->getElementNamespaces()};
+
+        if (elementNamespaces == nullptr) {
+            continue;
+        }
+
+        std::ostringstream serialisedNamespaces;
+        libsbml::XMLOutputStream stream {serialisedNamespaces, "UTF-8", false};
+
+        elementNamespaces->write(stream);
+
+        auto *sedmlElement {static_cast<libsedml::SedBase *>(sedmlElements->get(static_cast<unsigned int>(i)))};
+
+        sedmlElement->setMetaId(NAMESPACES_MARKER + std::to_string(res.size()) + "_" + sedmlElement->getMetaId());
+
+        res.push_back(serialisedNamespaces.str());
+    }
+
+    return res;
+}
+
+std::string restoredNamespaces(const std::string &pSerialisation, const Strings &pNamespaces)
+{
+    // Return the given serialisation with its markers (see markNamespaces()) replaced with the given namespaces, which
+    // we declare straight after the name of an element.
+    // Note: the metaid attribute may have a prefix (e.g. sed:metaid="...") and must be removed altogether if the
+    //       element didn't originally have one.
+
+    static const auto MARKER {METAID_ATTRIBUTE + NAMESPACES_MARKER};
+
+    std::string res;
+    size_t pos {0};
+
+    for (auto markerPos {pSerialisation.find(MARKER)}; markerPos != std::string::npos; markerPos = pSerialisation.find(MARKER, pos)) {
+        auto indexPos {markerPos + MARKER.size()};
+        auto metaIdPos {pSerialisation.find('_', indexPos) + 1};
+        auto elementNameEndPos {pSerialisation.find(' ', pSerialisation.rfind('<', markerPos))};
+
+        res.append(pSerialisation, pos, elementNameEndPos - pos);
+        res += pNamespaces[std::stoul(pSerialisation.substr(indexPos, metaIdPos - indexPos - 1))];
+
+        if (pSerialisation[metaIdPos] == '"') {
+            res.append(pSerialisation, elementNameEndPos, pSerialisation.rfind(' ', markerPos) - elementNameEndPos);
+
+            pos = metaIdPos + 1;
+        } else {
+            res.append(pSerialisation, elementNameEndPos, markerPos + METAID_ATTRIBUTE.size() - elementNameEndPos);
+
+            pos = metaIdPos;
+        }
+    }
+
+    res.append(pSerialisation, pos);
+
+    return res;
+}
+
 } // namespace
 
 std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath, const std::string &pOmexLocation) const
@@ -457,6 +536,12 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath, 
 
         return (sedmlObjectCopy != sedmlObjectCopies.end()) ? sedmlObjectCopy->second : nullptr;
     }};
+
+    // Mark the libSEDML objects that have some namespaces declared on them, so that we can restore those namespaces
+    // once our copy has been serialised.
+    // Note: this must be done before modifying our copy, so that its elements are those of our SED-ML file.
+
+    const auto namespaces {markNamespaces(mSedmlFile->elements(), document.get())};
 
     // Update the source of the data descriptions, which we don't model, so that they still refer to the same file.
 
@@ -780,7 +865,7 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath, 
         res.insert(endTagLinePos, std::get<1>(nlaAlgorithms[i]));
     }
 
-    return res;
+    return restoredNamespaces(res, namespaces);
 }
 
 std::string SedDocument::Impl::serialise(const std::string &pBasePath, const std::string &pOmexLocation) const

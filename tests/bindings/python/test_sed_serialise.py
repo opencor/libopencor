@@ -2173,6 +2173,52 @@ def test_round_trip_with_data_description_source():
     loc.FileManager.instance().unmanage(file)
 
 
+def test_round_trip_with_element_namespaces():
+    # Check that the namespaces that are declared on an element other than the root element are serialised, including
+    # when a prefix is bound to different namespaces, and that this is still the case when a simulation is modified and
+    # a model is removed.
+
+    ROOT_NAMESPACE = ' xmlns:cellml="http://www.cellml.org/cellml/2.0#"'
+    MODEL_END = "    </model>\n"
+    CHANGES_AND_MODEL_END = """      <listOfChanges>
+        <changeAttribute xmlns:cellml="http://www.cellml.org/cellml/2.0#" id="change" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;sigma&apos;]/@initial_value" newValue="123"/>
+      </listOfChanges>
+    </model>
+"""
+    VARIABLE = """        <variable id="variable" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;t&apos;]" taskReference="task"/>
+"""
+    VARIABLES = """        <variable xmlns:cellml="http://www.cellml.org/cellml/2.0#" xmlns:other="https://example.com/?a=1&amp;b=2" id="variable" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;t&apos;]" taskReference="task"/>
+        <variable xmlns:cellml="http://www.cellml.org/cellml/1.1#" id="variable2" metaid="metaVariable2" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" taskReference="task"/>
+"""
+
+    sedml = round_trip_sedml(4).replace(ROOT_NAMESPACE, "")
+
+    sedml = sedml.replace(MODEL_END, CHANGES_AND_MODEL_END)
+    sedml = sedml.replace(VARIABLE, VARIABLES)
+
+    file = loc.File(utils.resource_path("my_round_trip.sedml"), False)
+
+    file.contents = utils.text_to_list(sedml)
+
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    document.simulation(0).output_end_time = 100.0
+
+    assert document.remove_model(document.model(0))
+
+    sedml = sedml.replace('outputEndTime="50"', 'outputEndTime="100"')
+
+    list_of_models_pos = sedml.find("  <listOfModels>")
+
+    sedml = sedml[:list_of_models_pos] + sedml[sedml.find("  <listOfSimulations>") :]
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == sedml
+
+    loc.FileManager.instance().unmanage(file)
+
+
 def test_round_trip_with_modified_ids():
     # Check that modified ids, including swapped ones, are serialised along with the references to them.
 

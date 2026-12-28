@@ -2124,6 +2124,52 @@ test.describe('Sed serialise tests', () => {
     loc.FileManager.instance().unmanage(file);
   });
 
+  test('Round trip with element namespaces', () => {
+    // Check that the namespaces that are declared on an element other than the root element are serialised, including
+    // when a prefix is bound to different namespaces, and that this is still the case when a simulation is modified and
+    // a model is removed.
+
+    const ROOT_NAMESPACE = ' xmlns:cellml="http://www.cellml.org/cellml/2.0#"';
+    const MODEL_END = '    </model>\n';
+    const CHANGES_AND_MODEL_END = `      <listOfChanges>
+        <changeAttribute xmlns:cellml="http://www.cellml.org/cellml/2.0#" id="change" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;sigma&apos;]/@initial_value" newValue="123"/>
+      </listOfChanges>
+    </model>
+`;
+    const VARIABLE = `        <variable id="variable" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;t&apos;]" taskReference="task"/>
+`;
+    const VARIABLES = `        <variable xmlns:cellml="http://www.cellml.org/cellml/2.0#" xmlns:other="https://example.com/?a=1&amp;b=2" id="variable" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;t&apos;]" taskReference="task"/>
+        <variable xmlns:cellml="http://www.cellml.org/cellml/1.1#" id="variable2" metaid="metaVariable2" target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;x&apos;]" taskReference="task"/>
+`;
+
+    let sedml = roundTripSedml(4).replaceAll(ROOT_NAMESPACE, '');
+
+    sedml = sedml.replaceAll(MODEL_END, CHANGES_AND_MODEL_END);
+    sedml = sedml.replaceAll(VARIABLE, VARIABLES);
+
+    const file = new loc.File(utils.resourcePath('my_round_trip.sedml'));
+
+    file.setContents(new TextEncoder().encode(sedml));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    document.simulation(0).outputEndTime = 100.0;
+
+    assert.strictEqual(document.removeModel(document.model(0)), true);
+
+    sedml = sedml.replaceAll('outputEndTime="50"', 'outputEndTime="100"');
+
+    const listOfModelsPos = sedml.indexOf('  <listOfModels>');
+
+    sedml = sedml.slice(0, listOfModelsPos) + sedml.slice(sedml.indexOf('  <listOfSimulations>'));
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), sedml);
+
+    loc.FileManager.instance().unmanage(file);
+  });
+
   test('Round trip with modified ids', () => {
     // Check that modified ids, including swapped ones, are serialised along with the references to them.
 
