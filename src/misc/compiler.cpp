@@ -428,7 +428,7 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
 
     (void)nativeTargetInitialised;
 
-    // Create a target machine for our target, i.e. a generic WebAssembly CPU with the atomics, bulk memory and SIMD
+    // Create a target machine for our target, i.e. a generic WebAssembly CPU with the atomics, bulk memory, and SIMD
     // features (which libOpenCOR itself is built with) for our WASM version and the host CPU for our native versions
     // (since we JIT our code on the machine that runs it).
     // Note #1: our target machine is used to optimise our code (e.g. to decide whether and how to vectorise it) and,

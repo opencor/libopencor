@@ -2904,8 +2904,8 @@ def test_round_trip_with_duplicate_ids():
 
 
 def test_round_trip_with_renamed_duplicate_ids():
-    # Check that renaming an object that has a duplicate id only renames the references to that id if that object is
-    # the first one, of its type, to have that id.
+    # Check that renaming an object that has a duplicate id only renames the references to that id if that object is the
+    # first one, of its type, to have that id.
 
     MODEL_END = "    </model>\n"
     DUPLICATE_MODEL = """    <model id="model" language="urn:sedml:language:cellml" source="cellml_2.cellml"/>
@@ -3013,8 +3013,8 @@ def test_round_trip_with_renamed_missing_id():
 
 
 def test_round_trip_with_task_referencing_unusable_ids():
-    # Check that a model or a simulation that has a missing or an invalid id is given one when a new task references
-    # it, but that it is otherwise serialised as is.
+    # Check that a model or a simulation that has a missing or an invalid id is given one when a new task references it,
+    # but that it is otherwise serialised as is.
 
     TASK = '    <task id="task" modelReference="model" simulationReference="simulation"/>\n'
     IMPLICIT_TASK = '    <task id="task1" modelReference="model1" simulationReference="simulation1"/>\n'

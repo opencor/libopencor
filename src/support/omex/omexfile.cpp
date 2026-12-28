@@ -869,8 +869,8 @@ UnsignedChars OmexFile::Impl::contents(const SedDocumentPtr &pDocument) const
     //          is, so that it doesn't get needlessly modified.
     // Note #6: a file that was added since our OMEX file was loaded may already be listed in our manifest, i.e. if it
     //          contains some OMEX metadata (see note #1). So, we use the location of its existing entry, which may be
-    //          different from the one that we were given (e.g. "./metadata.rdf" and "metadata.rdf"), rather than add
-    //          a second entry for it.
+    //          different from the one that we were given (e.g. "./metadata.rdf" and "metadata.rdf"), rather than add a
+    //          second entry for it.
 
     Strings locations {mFileNames};
     std::string masterFileName;

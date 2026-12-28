@@ -122,8 +122,8 @@ def test_sedml_file_with_xml_entities():
 
 def test_unknown_file_with_xml_entities():
     # A file with XML entities that is neither a CellML file nor a SED-ML file is an unknown file, as is a CellML file
-    # which XML entities cannot be expanded because one of them references itself or because they would require too
-    # much memory.
+    # which XML entities cannot be expanded because one of them references itself or because they would require too much
+    # memory.
 
     ENTITY_COUNT = 10
 

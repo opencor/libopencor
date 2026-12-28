@@ -657,8 +657,8 @@ def test_omex_contents_with_no_manifest_file():
 
 
 def test_omex_contents_with_invalid_zip_file():
-    # A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It
-    # has no child files, so its contents are returned as is, unless some child files are added to it, in which case an
+    # A file that starts like a ZIP file is considered to be an OMEX file, even if it is not actually a ZIP file. It has
+    # no child files, so its contents are returned as is, unless some child files are added to it, in which case an
     # actual OMEX file is created for them. It also has no master file, so a simulation experiment description that is
     # created from it cannot be written to it, unless a CellML file is added to it beforehand.
 
@@ -1220,8 +1220,8 @@ def test_omex_contents_after_setting_contents():
 
 
 def test_omex_contents_after_releasing_file():
-    # A simulation experiment description can still be written to the OMEX file from which it was created after that OMEX
-    # file has been released and then retrieved again.
+    # A simulation experiment description can still be written to the OMEX file from which it was created after that
+    # OMEX file has been released and then retrieved again.
 
     file = loc.File(
         utils.resource_path("api/sed/no_master_file_with_one_cellml_file.omex")

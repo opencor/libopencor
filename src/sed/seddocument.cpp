@@ -225,8 +225,8 @@ void SedDocument::Impl::keepTrackOfSedmlObjects()
 {
     // Keep track of our models, simulations, and tasks, as well as of the id, model, and simulation of our tasks, so
     // that we can later tell what has changed since we were populated from our SED-ML file.
-    // Note: our task may not be linked to a libSEDML task (see SedmlFile::Impl::populateTasks()), in which case its
-    //       id wouldn't otherwise be kept track of.
+    // Note: our task may not be linked to a libSEDML task (see SedmlFile::Impl::populateTasks()), in which case its id
+    //       wouldn't otherwise be kept track of.
 
     mSedmlModels = mModels;
     mSedmlSimulations = mSimulations;
@@ -548,8 +548,8 @@ std::string SedDocument::Impl::serialiseSedmlFile(const std::string &pBasePath, 
     mSedmlFile->updateDataDescriptionSources(document.get(), pBasePath);
 
     // Use the "#model" form for the source of a model that is derived from another model using its bare id (e.g.
-    // "model"), which is what SED-ML L1V1 to L1V3 use, so that it gets renamed with that id and is otherwise kept as is,
-    // rather than being mistaken for a file name. The bare form is restored once our models have been updated.
+    // "model"), which is what SED-ML L1V1 to L1V3 use, so that it gets renamed with that id and is otherwise kept as
+    // is, rather than being mistaken for a file name. The bare form is restored once our models have been updated.
     // Note: a source that is the id of its own model is a file name since a model cannot be derived from itself.
 
     std::vector<libsedml::SedModel *> bareDerivedModels;

@@ -1528,8 +1528,8 @@ TEST(SerialiseSedTest, roundTripWithNlaAlgorithmAndSedmlNamespacePrefix)
 
 TEST(SerialiseSedTest, nlaAlgorithmAndIgnoredElement)
 {
-    // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that
-    // is not a simulation and which is therefore ignored.
+    // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element
+    // that is not a simulation and which is therefore ignored.
 
     static const std::string ALGORITHM {R"(      <algorithm kisaoID="KISAO:0000019"/>
 )"};
@@ -1858,8 +1858,8 @@ TEST(SerialiseSedTest, roundTripWithModelSource)
 
 TEST(SerialiseSedTest, roundTripWithModelSourceAndEmptyBasePath)
 {
-    // Check that, without a base path, a relative model source is serialised as an absolute one, even if the model is in
-    // the current working directory.
+    // Check that, without a base path, a relative model source is serialised as an absolute one, even if the model is
+    // in the current working directory.
 
     auto directory {libOpenCOR::pathToString(std::filesystem::current_path())};
     auto modelFile {libOpenCOR::File::create(directory + "/cellml_2.cellml", false)};
@@ -3038,8 +3038,8 @@ TEST(SerialiseSedTest, omexFileWithCellmlMasterFile)
 
 TEST(SerialiseSedTest, omexFileWithExternalModel)
 {
-    // Check that the source of a model that is not located within the OMEX file from which a document was created is, by
-    // default, absolute, so that it is still valid once the OMEX file has been saved somewhere else.
+    // Check that the source of a model that is not located within the OMEX file from which a document was created is,
+    // by default, absolute, so that it is still valid once the OMEX file has been saved somewhere else.
 
     auto externalFile {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
 #ifdef BUILDING_ON_WINDOWS
