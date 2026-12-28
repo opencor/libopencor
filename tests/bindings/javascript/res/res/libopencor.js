@@ -1,24 +1,7 @@
-let loc = null;
-let fileManager = null;
-let file = null;
-let document = null;
-let simulation = null;
-let instance = null;
-let instanceTask = null;
-let simulationId = 0;
-let isPaused = false;
-const { lightningChart } = lcjs;
-const chart = lightningChart()
-  .ChartXY({
-    container: $('#plottingArea')[0]
-  })
-  .setTitle('')
-  .setAnimationsEnabled(false);
-const lineSeries = chart.addLineSeries().setName('');
-let plottedPointCount = 0;
 // Our delays (in microseconds), i.e. no delay, and then 1 to 9 times a power of ten, from 1 µs to 1 s (i.e. 1 to 9 µs,
 // 10 to 90 µs, ..., 100 to 900 ms, and 1 s), with a major step for each power of ten (i.e. 1 µs, 10 µs, 100 µs, 1 ms,
 // 10 ms, 100 ms, and 1 s; see setupDelayWheel()).
+
 const DELAY_DECADES = [1, 10, 100, 1000, 10000, 100000];
 const DELAYS = [
   0,
@@ -49,9 +32,28 @@ const DELAY_WHEEL_MAJOR_TICK_HALF_LENGTH = DELAY_WHEEL_END_TICK_HALF_LENGTH - 1.
 const DELAY_WHEEL_MINOR_TICK_HALF_LENGTH = DELAY_WHEEL_END_TICK_HALF_LENGTH - 3.5;
 const DELAY_WHEEL_TURN_DURATION = 120; // How long our wheel takes to turn to its new step (in milliseconds).
 const DELAY_WHEEL_DRAG_RANGE = (DELAY_STEPS * DELAY_WHEEL_RADIUS * DELAY_WHEEL_TICK_SPACING * Math.PI) / 180;
-const DELAY_WHEEL_SCROLL_RANGE = 1500; // How much our wheel must be scrolled (in pixels) to go from one end to the other.
+const DELAY_WHEEL_SCROLL_RANGE = 1500; // How much to scroll our wheel (in pixels) to go from one end to the other.
 const DELAY_WHEEL_LINE_HEIGHT = 16; // Height of a line (in pixels), for scrolls that are expressed in lines.
 const DELAY_WHEEL_PAGE_KEY_STEPS = Math.max(1, Math.round(0.1 * DELAY_STEPS));
+
+let loc = null;
+let fileManager = null;
+let file = null;
+let document = null;
+let simulation = null;
+let instance = null;
+let instanceTask = null;
+let simulationId = 0;
+let isPaused = false;
+const { lightningChart } = lcjs;
+const chart = lightningChart()
+  .ChartXY({
+    container: $('#plottingArea')[0]
+  })
+  .setTitle('')
+  .setAnimationsEnabled(false);
+const lineSeries = chart.addLineSeries().setName('');
+let plottedPointCount = 0;
 let delayStep = 0;
 let delayRawStep = 0; // Unsnapped step, so that small drags and scrolls eventually move our wheel by a step.
 let delayDisplayedStep = 0; // Step shown by our wheel, which follows our step smoothly.
