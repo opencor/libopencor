@@ -29,27 +29,14 @@ test.describe('Solver CVODE tests', () => {
   });
 
   test('Maximum step value with invalid number', () => {
-    const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    const document = new loc.SedDocument(file);
-    const simulation = document.simulations[0];
-    const solver = simulation.odeSolver;
-
-    solver.maximumStep = -1.234;
-
-    const instance = document.instantiate();
-
-    assertIssues(loc, instance, [
+    const MAXIMUM_STEP = -1.234;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the maximum step cannot be equal to -1.234. It must be greater or equal to 0.'
       ]
-    ]);
-  });
+    ];
 
-  test('Maximum number of steps value with invalid number', () => {
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -58,19 +45,22 @@ test.describe('Solver CVODE tests', () => {
     const simulation = document.simulations[0];
     const solver = simulation.odeSolver;
 
-    solver.maximumNumberOfSteps = 0;
+    solver.maximumStep = MAXIMUM_STEP;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('Maximum number of steps value with invalid number', () => {
+    const MAXIMUM_NUMBER_OF_STEPS = 0;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the maximum number of steps cannot be equal to 0. It must be greater than 0.'
       ]
-    ]);
-  });
+    ];
 
-  test('Banded linear solver and upper half-bandwidth value with number too small', () => {
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -79,20 +69,22 @@ test.describe('Solver CVODE tests', () => {
     const simulation = document.simulations[0];
     const solver = simulation.odeSolver;
 
-    solver.linearSolver = loc.SolverCvode.LinearSolver.BANDED;
-    solver.upperHalfBandwidth = -1;
+    solver.maximumNumberOfSteps = MAXIMUM_NUMBER_OF_STEPS;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('Banded linear solver and upper half-bandwidth value with number too small', () => {
+    const UPPER_HALF_BANDWIDTH = -1;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.'
       ]
-    ]);
-  });
+    ];
 
-  test('Banded linear solver and upper half-bandwidth value with number too big', () => {
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -102,19 +94,22 @@ test.describe('Solver CVODE tests', () => {
     const solver = simulation.odeSolver;
 
     solver.linearSolver = loc.SolverCvode.LinearSolver.BANDED;
-    solver.upperHalfBandwidth = 4;
+    solver.upperHalfBandwidth = UPPER_HALF_BANDWIDTH;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('Banded linear solver and upper half-bandwidth value with number too big', () => {
+    const UPPER_HALF_BANDWIDTH = 4;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the upper half-bandwidth cannot be equal to 4. It must be between 0 and 3.'
       ]
-    ]);
-  });
+    ];
 
-  test('Banded linear solver and lower half-bandwidth value with number too small', () => {
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -124,19 +119,22 @@ test.describe('Solver CVODE tests', () => {
     const solver = simulation.odeSolver;
 
     solver.linearSolver = loc.SolverCvode.LinearSolver.BANDED;
-    solver.lowerHalfBandwidth = -1;
+    solver.upperHalfBandwidth = UPPER_HALF_BANDWIDTH;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('Banded linear solver and lower half-bandwidth value with number too small', () => {
+    const LOWER_HALF_BANDWIDTH = -1;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the lower half-bandwidth cannot be equal to -1. It must be between 0 and 3.'
       ]
-    ]);
-  });
+    ];
 
-  test('Banded linear solver and lower half-bandwidth value with number too big', () => {
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -146,19 +144,22 @@ test.describe('Solver CVODE tests', () => {
     const solver = simulation.odeSolver;
 
     solver.linearSolver = loc.SolverCvode.LinearSolver.BANDED;
-    solver.lowerHalfBandwidth = 4;
+    solver.lowerHalfBandwidth = LOWER_HALF_BANDWIDTH;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('Banded linear solver and lower half-bandwidth value with number too big', () => {
+    const LOWER_HALF_BANDWIDTH = 4;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the lower half-bandwidth cannot be equal to 4. It must be between 0 and 3.'
       ]
-    ]);
-  });
+    ];
 
-  test('Relative tolerance value with invalid number', () => {
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -167,19 +168,23 @@ test.describe('Solver CVODE tests', () => {
     const simulation = document.simulations[0];
     const solver = simulation.odeSolver;
 
-    solver.relativeTolerance = -1.234;
+    solver.linearSolver = loc.SolverCvode.LinearSolver.BANDED;
+    solver.lowerHalfBandwidth = LOWER_HALF_BANDWIDTH;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('Relative tolerance value with invalid number', () => {
+    const RELATIVE_TOLERANCE = -1.234;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the relative tolerance cannot be equal to -1.234. It must be greater or equal to 0.'
       ]
-    ]);
-  });
+    ];
 
-  test('Absolute tolerance value with invalid number', () => {
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -188,19 +193,49 @@ test.describe('Solver CVODE tests', () => {
     const simulation = document.simulations[0];
     const solver = simulation.odeSolver;
 
-    solver.absoluteTolerance = -1.234;
+    solver.relativeTolerance = RELATIVE_TOLERANCE;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
+    assertIssues(loc, instance, EXPECTED_ISSUES);
+  });
+
+  test('Absolute tolerance value with invalid number', () => {
+    const ABSOLUTE_TOLERANCE = -1.234;
+    const EXPECTED_ISSUES = [
       [
         loc.Issue.Type.ERROR,
         'Task instance | CVODE: the absolute tolerance cannot be equal to -1.234. It must be greater or equal to 0.'
       ]
-    ]);
+    ];
+
+    const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const simulation = document.simulations[0];
+    const solver = simulation.odeSolver;
+
+    solver.absoluteTolerance = ABSOLUTE_TOLERANCE;
+
+    const instance = document.instantiate();
+
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Solve', () => {
+    const STATE_VALUES = [-63.886, 0.135007, 0.984333, 0.74097];
+    const STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001];
+    const RATE_VALUES = [49.719, -0.128117, -0.05099, 0.09854];
+    const RATE_ABS_TOLS = [0.001, 0.000001, 0.00001, 0.00001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -15.9819, -823.517, 789.779, 3.9699, 0.11499, 0.00287, 0.96735, 0.54133, 0.056246];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.0001, 0.001, 0.001, 0.0001, 0.00001, 0.00001, 0.00001, 0.00001, 0.000001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -209,23 +244,35 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.886106129036406, 0.13500772470692476, 0.9843337155912821, 0.7409722760053465],
-      [7, 7, 7, 7],
-      [49.71939679514492, -0.12811705040136642, -0.05099244390042894, 0.09854369581006227],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.98193183871092, -823.5170686925285, 789.7796037360945, 3.969889220790335, 0.11498728095120034,
-        0.002869649611111302, 0.9673466865046488, 0.5413340463230938, 0.056246139672740336
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve without interpolate solution', () => {
+    const STATE_VALUES = [-63.886395, 0.135008, 0.984334, 0.740972];
+    const STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [49.719508, -0.128118, -0.050992, 0.098545];
+    const RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, -15.982019, -823.51695, 789.77946, 3.969916, 0.114985, 0.00287, 0.967348, 0.541337, 0.056246
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.000001, 0.00001, 0.00001, 0.000001, 0.000001, 0.00001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -238,23 +285,31 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.88639507923284, 0.13500831264924482, 0.9843340818657464, 0.7409715439128075],
-      [7, 7, 7, 7],
-      [49.71950823281145, -0.12811777991595014, -0.050991698583986084, 0.09854501712922448],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.982018523769852, -823.5169497839769, 789.7794600749353, 3.9699163221479288, 0.11498543509949267,
-        0.002869608152119851, 0.967347599201465, 0.5413368773015703, 0.05624593651894338
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with Adams-Moulton integration method', () => {
+    const STATE_VALUES = [-63.89, 0.13501, 0.98434, 0.74097];
+    const STATE_ABS_TOLS = [0.01, 0.0001, 0.0001, 0.0001];
+    const RATE_VALUES = [49.72, -0.12812, -0.05099, 0.09855];
+    const RATE_ABS_TOLS = [0.01, 0.0001, 0.0001, 0.0001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -15.98, -823.52, 789.78, 3.97, 0.11499, 0.002869, 0.96735, 0.5413, 0.05625];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.01, 0.1, 0.01, 0.01, 0.0001, 0.00001, 0.0001, 0.0001, 0.00001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -267,23 +322,31 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.886661458181024, 0.13500897393822361, 0.9843343344667064, 0.7409710787418513],
-      [7, 7, 7, 7],
-      [49.72005040377805, -0.1281185681636184, -0.05099066405712034, 0.09854610990301954],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.982098437454306, -823.517772548299, 789.7798205819753, 3.969941306524383, 0.11498373346212507,
-        0.0028695699322143133, 0.9673484405814371, 0.5413394871402794, 0.056245749235087565
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with functional iteration type', () => {
+    const STATE_VALUES = [-63.886, 0.13501, 0.984334, 0.74097];
+    const STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001];
+    const RATE_VALUES = [49.719, -0.12812, -0.05099, 0.09854];
+    const RATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.00001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -15.982, -823.52, 789.78, 3.9699, 0.11499, 0.00287, 0.96735, 0.54134, 0.056246];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.001, 0.01, 0.01, 0.0001, 0.00001, 0.00001, 0.00001, 0.00001, 0.000001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -296,23 +359,31 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.886064143241185, 0.13500747020177464, 0.9843339160096614, 0.7409722657222922],
-      [7, 7, 7, 7],
-      [49.719240527305814, -0.1281167803605563, -0.05099358828837315, 0.09854357352994766],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.981919242972355, -823.5165673477538, 789.7792460634204, 3.9698852828412163, 0.11498754916442601,
-        0.0028696556353436722, 0.9673465538835438, 0.5413336349689842, 0.056246169191984365
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with banded linear solver', () => {
+    const STATE_VALUES = [-54.958, 0.11472, 0.97137, 0.756967];
+    const STATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.000001];
+    const RATE_VALUES = [47.19, -0.10201, -0.09312, 0.06289];
+    const RATE_ABS_TOLS = [0.01, 0.00001, 0.00001, 0.00001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -13.304, -791.43, 757.5, 3.1534, 0.18883, 0.004484, 0.92385, 0.4547, 0.062887];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.001, 0.01, 0.1, 0.0001, 0.00001, 0.000001, 0.00001, 0.0001, 0.000001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -325,23 +396,31 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-54.95769663027577, 0.11471551896322969, 0.9713647444625766, 0.7569678854308425],
-      [7, 7, 7, 7],
-      [47.19013939050033, -0.10200933470261102, -0.09312284605145253, 0.0628907402346714],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -13.303408989082731, -791.4305773063138, 757.5438469048962, 3.1534355451295104, 0.1888294585042939,
-        0.004484425575674626, 0.923844725011358, 0.45464907267569826, 0.06288719270767433
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with diagonal linear solver', () => {
+    const STATE_VALUES = [-63.88, 0.13501, 0.98433, 0.74097];
+    const STATE_ABS_TOLS = [0.01, 0.00001, 0.00001, 0.00001];
+    const RATE_VALUES = [49.72, -0.12812, -0.05099, 0.09854];
+    const RATE_ABS_TOLS = [0.01, 0.0001, 0.00001, 0.00001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -15.98, -823.52, 789.78, 3.9699, 0.11498, 0.00287, 0.96735, 0.54134, 0.056246];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.01, 0.1, 0.1, 0.001, 0.0001, 0.00001, 0.00001, 0.0001, 0.00001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -354,23 +433,35 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.886372487723776, 0.13500839339062765, 0.9843340211966347, 0.7409717426931475],
-      [7, 7, 7, 7],
-      [49.719464628266046, -0.1281178458148654, -0.0509916260070978, 0.09854482923909492],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.982011746317133, -823.5175883208121, 789.7801354388632, 3.9699142032327877, 0.11498557941594431,
-        0.00286961139356061, 0.9673475278433488, 0.5413366559620783, 0.056245952402452934
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with GMRES linear solver', () => {
+    const STATE_VALUES = [9.518468, 0.367366, 0.01612, 0.491145];
+    const STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [-0.864155, 0.064348, 0.001718, -0.052711];
+    const RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, 6.03944, -5.198281, 0.022996, 0.112958, 6.787605, 0.112665, 0.018857, 0.032306, 0.140794
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.00001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -383,23 +474,35 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [9.51846792741973, 0.3673655685671932, 0.016120441606803777, 0.4911445527956562],
-      [7, 7, 7, 7],
-      [-0.8641553348613034, 0.06434841999759466, 0.0017180759811323137, -0.05271071576962544],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, 6.039440378225918, -5.198280618095664, 0.022995574731048997, 0.11295819992340264, 6.787604865006558,
-        0.11266498024016741, 0.018856763702842786, 0.03230635782351839, 0.1407935434361332
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
-  test('Solve with Bi-CGstab linear solver', () => {
+  test('Solve with BiCGStab linear solver', () => {
+    const STATE_VALUES = [9.518406, 0.36737, 0.016121, 0.491141];
+    const STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [-0.86416, 0.064348, 0.001718, -0.05271];
+    const RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, 6.039422, -5.198258, 0.022996, 0.112959, 6.787581, 0.112665, 0.018857, 0.032306, 0.140793
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.00001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -412,23 +515,35 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [9.51840556729375, 0.3673701685232119, 0.01612056593462721, 0.4911409429315981],
-      [7, 7, 7, 7],
-      [-0.8641596336992672, 0.06434755038213825, 0.0017181120851849502, -0.052709970038604455],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, 6.039421670188124, -5.19825841970766, 0.02299638321880334, 0.11295872331711411, 6.7875813497198205,
-        0.11266462895059702, 0.01885687907681896, 0.032306489415568115, 0.14079343368738714
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with TFQMR linear solver', () => {
+    const STATE_VALUES = [9.5181, 0.367396, 0.016121, 0.491122];
+    const STATE_ABS_TOLS = [0.0001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [-0.864229, 0.064343, 0.001718, -0.052706];
+    const RATE_ABS_TOLS = [0.00001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, 6.03933, -5.1981, 0.023001, 0.112961, 6.78747, 0.112663, 0.018857, 0.032307, 0.140793
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.00001, 0.0001, 0.000001, 0.000001, 0.00001, 0.000001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -441,23 +556,31 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [9.518096198981056, 0.36739580534962885, 0.016121188857719522, 0.4911219101036065],
-      [7, 7, 7, 7],
-      [-0.8642288263172544, 0.06434286583984489, 0.0017182489720197758, -0.05270607584740139],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, 6.039328859694316, -5.198100630380928, 0.02300059700386618, 0.11296131990363434, 6.787464691689585,
-        0.11266288622076774, 0.01885745145684819, 0.03230714224978534, 0.14079288922560218
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with GMRES linear solver and no preconditioner', () => {
+    const STATE_VALUES = [-63.887, 0.13501, 0.984334, 0.74097];
+    const STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001];
+    const RATE_VALUES = [49.72, -0.12812, -0.05099, 0.09854];
+    const RATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.00001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -15.982, -823.517, 789.779, 3.9699, 0.11498, 0.00287, 0.96734, 0.54134, 0.056246];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.001, 0.001, 0.001, 0.0001, 0.00001, 0.00001, 0.00001, 0.00001, 0.000001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -471,23 +594,31 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.88634823717041, 0.13500834736004785, 0.9843336773958121, 0.7409716717404242],
-      [7, 7, 7, 7],
-      [49.71960087005453, -0.12811778780403402, -0.05099040973639263, 0.09854479746212824],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.982004471151122, -823.5170097263399, 789.7794133274365, 3.969911928711907, 0.11498573433071144,
-        0.0028696148730459324, 0.9673474512447651, 0.5413364183681688, 0.056245969452398896
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
-  test('Solve with Bi-CGstab linear solver and no preconditioner', () => {
+  test('Solve with BiCGStab linear solver and no preconditioner', () => {
+    const STATE_VALUES = [-63.886, 0.13501, 0.984333, 0.74097];
+    const STATE_ABS_TOLS = [0.001, 0.00001, 0.000001, 0.00001];
+    const RATE_VALUES = [49.719, -0.12812, -0.050992, 0.09854];
+    const RATE_ABS_TOLS = [0.001, 0.00001, 0.0001, 0.00001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -15.9819, -823.52, 789.779, 3.9699, 0.11499, 0.00287, 0.96735, 0.54133, 0.056246];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.0001, 0.01, 0.001, 0.0001, 0.00001, 0.00001, 0.00001, 0.00001, 0.000001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -501,23 +632,31 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.886089564154645, 0.13500769053195763, 0.9843334956356238, 0.7409722063620179],
-      [7, 7, 7, 7],
-      [49.71937587030649, -0.12811700812427013, -0.05099167391086596, 0.0985436867592954],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.981926869246394, -823.5165793237518, 789.7791303226917, 3.9698876671299828, 0.11498738677073309,
-        0.0028696519878826116, 0.9673466341809926, 0.5413338840293397, 0.05624615131912471
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with TFQMR linear solver and no preconditioner', () => {
+    const STATE_VALUES = [-63.886, 0.13501, 0.98433, 0.74097];
+    const STATE_ABS_TOLS = [0.001, 0.00001, 0.00001, 0.00001];
+    const RATE_VALUES = [49.719, -0.12812, -0.05099, 0.09854];
+    const RATE_ABS_TOLS = [0.01, 0.00001, 0.00001, 0.00001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [0.0, -15.982, -823.52, 789.78, 3.9699, 0.11499, 0.00287, 0.96735, 0.54133, 0.056246];
+    const ALGEBRAIC_ABS_TOLS = [0.0, 0.001, 0.01, 0.01, 0.0001, 0.00001, 0.00001, 0.00001, 0.00001, 0.000001];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -531,19 +670,16 @@ test.describe('Solver CVODE tests', () => {
 
     odeModel.run(
       document,
-      [-63.88604118093512, 0.13500758313849645, 0.9843333599191683, 0.7409722984967344],
-      [7, 7, 7, 7],
-      [49.71945322353518, -0.12811687729139418, -0.050991494860235596, 0.09854348370810032],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.981912354280537, -823.5164638625301, 789.7789229932755, 3.969883129151409, 0.11498769585225826,
-        0.0028696589300411125, 0.967346481351974, 0.5413334099967426, 0.056246185336258574
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 });

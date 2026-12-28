@@ -131,7 +131,7 @@ SolverCvode::Impl::~Impl()
 
 void SolverCvode::Impl::populate(libsedml::SedAlgorithm *pAlgorithm)
 {
-    auto addUnknownParameterWarning = [this](const std::string &pKisaoId) {
+    auto addUnknownParameterWarning {[this](const std::string &pKisaoId) {
         std::string warning;
 
         warning.reserve(pKisaoId.size() + 49); // NOLINT
@@ -141,7 +141,7 @@ void SolverCvode::Impl::populate(libsedml::SedAlgorithm *pAlgorithm)
         warning += "' is not recognised. It will be ignored.";
 
         addWarning(warning);
-    };
+    }};
 
     for (unsigned int i {0}; i < pAlgorithm->getNumAlgorithmParameters(); ++i) {
         auto *algorithmParameter {pAlgorithm->getAlgorithmParameter(i)};

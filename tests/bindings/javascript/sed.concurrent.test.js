@@ -28,8 +28,8 @@ test.describe('Sed concurrent tests', () => {
   });
 
   test('Parallel independent instances', () => {
-    // Note: this has no C++ or Python equivalent since JavaScript code cannot call libOpenCOR from several threads at
-    //       once, so we run our instances using startRun() and waitForRun() instead.
+    // Note: unlike in C++ and Python, we run our instances using startRun() and waitForRun() rather than from several
+    //       threads since JavaScript code cannot call libOpenCOR from several threads at once.
 
     const INSTANCE_COUNT = 3;
     const SIMULATION_PROPERTY = 10000;
@@ -42,7 +42,7 @@ test.describe('Sed concurrent tests', () => {
       file.setContents(utils.fileContents(file.path));
 
       const document = new loc.SedDocument(file);
-      const simulation = document.simulations.get(0);
+      const simulation = document.simulations[0];
 
       simulation.numberOfSteps = SIMULATION_PROPERTY;
       simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -65,8 +65,8 @@ test.describe('Sed concurrent tests', () => {
   });
 
   test('Parallel shared document', () => {
-    // Note: this has no C++ or Python equivalent since JavaScript code cannot call libOpenCOR from several threads at
-    //       once, so we run our instances using startRun() and waitForRun() instead.
+    // Note: unlike in C++ and Python, we run our instances using startRun() and waitForRun() rather than from several
+    //       threads since JavaScript code cannot call libOpenCOR from several threads at once.
 
     const SIMULATION_PROPERTY = 10000;
 
@@ -75,7 +75,7 @@ test.describe('Sed concurrent tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     const document = new loc.SedDocument(file);
-    const simulation = document.simulations.get(0);
+    const simulation = document.simulations[0];
 
     simulation.numberOfSteps = SIMULATION_PROPERTY;
     simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -113,7 +113,7 @@ test.describe('Sed concurrent tests', () => {
       file.setContents(utils.fileContents(file.path));
 
       const document = new loc.SedDocument(file);
-      const simulation = document.simulations.get(0);
+      const simulation = document.simulations[0];
 
       simulation.numberOfSteps = SIMULATION_PROPERTY;
       simulation.outputEndTime = SIMULATION_PROPERTY;
@@ -155,7 +155,6 @@ test.describe('Sed concurrent tests', () => {
 
       return [Array.from(instanceTask.state(0)), Array.from(instanceTask.algebraicVariable(0))];
     };
-
     const sequentialInstance = document.instantiate();
 
     sequentialInstance.run();

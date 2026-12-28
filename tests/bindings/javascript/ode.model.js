@@ -19,20 +19,23 @@ import { assertValues } from './utils.js';
 export function run(
   document,
   stateValues,
-  statePrecisions,
+  stateAbsTols,
   rateValues,
-  ratePrecisions,
+  rateAbsTols,
   constantValues,
-  constantPrecisions,
+  constantAbsTols,
   computedConstantValues,
-  computedConstantPrecisions,
+  computedConstantAbsTols,
   algebraicValues,
-  algebraicPrecisions
+  algebraicAbsTols
 ) {
+  const OUTPUT_END_TIME = 50.0;
+  const NUMBER_OF_STEPS = 50000;
+
   const simulation = document.simulations[0];
 
-  simulation.outputEndTime = 50.0;
-  simulation.numberOfSteps = 50000;
+  simulation.outputEndTime = OUTPUT_END_TIME;
+  simulation.numberOfSteps = NUMBER_OF_STEPS;
 
   const instance = document.instantiate();
 
@@ -44,14 +47,14 @@ export function run(
     instanceTask,
     13000,
     stateValues,
-    statePrecisions,
+    stateAbsTols,
     rateValues,
-    ratePrecisions,
+    rateAbsTols,
     constantValues,
-    constantPrecisions,
+    constantAbsTols,
     computedConstantValues,
-    computedConstantPrecisions,
+    computedConstantAbsTols,
     algebraicValues,
-    algebraicPrecisions
+    algebraicAbsTols
   );
 }

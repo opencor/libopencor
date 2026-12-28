@@ -22,16 +22,16 @@ limitations under the License.
 
 TEST(BasicCellmlTest, sedmlFile)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.sedml"));
-    auto sedmlFile = libOpenCOR::SedmlFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.sedml"))};
+    auto sedmlFile {libOpenCOR::SedmlFile::create(file)};
 
     EXPECT_FALSE(sedmlFile->hasIssues());
 }
 
 TEST(BasicSedmlTest, createSedmlFileWithNonSedmlFile)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"));
-    auto sedmlFile = libOpenCOR::SedmlFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("unknown_file.txt"))};
+    auto sedmlFile {libOpenCOR::SedmlFile::create(file)};
 
     EXPECT_EQ(sedmlFile, nullptr);
 }

@@ -31,14 +31,14 @@ size_t Logger::Impl::issueCount() const
 
 IssuePtrs Logger::Impl::issues() const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     return mIssues;
 }
 
 IssuePtr Logger::Impl::issue(size_t pIndex) const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     if (pIndex >= mIssues.size()) {
         return nullptr;
@@ -59,14 +59,14 @@ size_t Logger::Impl::errorCount() const
 
 IssuePtrs Logger::Impl::errors() const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     return mErrors;
 }
 
 IssuePtr Logger::Impl::error(size_t pIndex) const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     if (pIndex >= mErrors.size()) {
         return nullptr;
@@ -87,14 +87,14 @@ size_t Logger::Impl::warningCount() const
 
 IssuePtrs Logger::Impl::warnings() const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     return mWarnings;
 }
 
 IssuePtr Logger::Impl::warning(size_t pIndex) const
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     if (pIndex >= mWarnings.size()) {
         return nullptr;
@@ -105,7 +105,12 @@ IssuePtr Logger::Impl::warning(size_t pIndex) const
 
 void Logger::Impl::addIssues(const LoggerPtr &pLogger, const std::string &pContext)
 {
-    for (const auto &issue : pLogger->issues()) {
+    addIssues(*pLogger->mPimpl, pContext);
+}
+
+void Logger::Impl::addIssues(const Impl &pLogger, const std::string &pContext)
+{
+    for (const auto &issue : pLogger.issues()) {
         addIssue(issue->type(), issue->mPimpl->mDescription,
                  issue->mPimpl->mContext.empty() ? pContext : pContext + " | " + issue->mPimpl->mContext);
     }
@@ -113,7 +118,7 @@ void Logger::Impl::addIssues(const LoggerPtr &pLogger, const std::string &pConte
 
 void Logger::Impl::addIssues(const libcellml::LoggerPtr &pLogger, const std::string &pContext)
 {
-    const auto issueCount = pLogger->issueCount();
+    const auto issueCount {pLogger->issueCount()};
 
     for (size_t i {0}; i < issueCount; ++i) {
         auto issue {pLogger->issue(i)};
@@ -127,9 +132,10 @@ void Logger::Impl::addIssues(const libcellml::LoggerPtr &pLogger, const std::str
 
 void Logger::Impl::addIssue(Issue::Type pType, const std::string &pDescription, const std::string &pContext)
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     auto issue {IssuePtr {new Issue {pType, pDescription, pContext}}};
+
     mIssues.push_back(issue);
 
     mIssueCount.fetch_add(1, std::memory_order_release);
@@ -157,7 +163,7 @@ void Logger::Impl::addWarning(const std::string &pDescription)
 
 void Logger::Impl::removeAllIssues()
 {
-    const std::scoped_lock<std::mutex> lock(mMutex);
+    const std::scoped_lock<std::mutex> lock {mMutex};
 
     mIssues.clear();
     mErrors.clear();

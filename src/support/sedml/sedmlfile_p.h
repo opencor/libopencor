@@ -22,8 +22,9 @@ limitations under the License.
 #include "utils.h"
 
 namespace libsedml {
+class SedBase;
 class SedSimulation;
-}
+} // namespace libsedml
 
 namespace libOpenCOR {
 
@@ -43,18 +44,25 @@ public:
     explicit Impl(const FilePtr &pFile, libsedml::SedDocument *pDocument);
     ~Impl() override;
 
-    NlaSolverInfo nlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const;
-    NlaSolverInfo legacyNlaSolver(const libsedml::SedSimulation *sedSimulation, bool hasNlaSolver) const;
+    NlaSolverInfo nlaSolver(const libsedml::SedSimulation *pSedSimulation, unsigned int pIndex, bool pHasNlaSolver) const;
+    NlaSolverInfo legacyNlaSolver(const libsedml::SedSimulation *pSedSimulation, bool pHasNlaSolver) const;
 
-    void populateDocument(const SedDocumentPtr &pDocument);
+    const libsedml::SedDocument *document() const;
+
+    void populateDocument(const SedDocumentPtr &pDocument, Logger::Impl &pLogger) const;
+    void populateTasks(const SedDocumentPtr &pDocument) const;
 
     Strings ids() const;
+    std::vector<const libsedml::SedBase *> elements() const;
 
     Strings modelSources() const;
 
     Strings unresolvedReferences() const;
 
-    void setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType);
+    void updateDataDescriptionSources(libsedml::SedDocument *pDocument, const std::string &pBasePath) const;
+
+    static void setId(const SedBasePtr &pSedBase, const std::string &pId, const char *pType, Logger::Impl &pLogger);
+    static void setSedmlObject(const SedBasePtr &pSedBase, const libsedml::SedBase *pSedmlObject);
 };
 
 } // namespace libOpenCOR

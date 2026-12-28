@@ -28,6 +28,8 @@ public:
     explicit Impl(const SedDocumentPtr &pDocument);
 
     void serialise(xmlNodePtr pNode) const override;
+
+    libsedml::SedSimulation *createSedmlSimulation(libsedml::SedDocument *pSedmlDocument) const override;
 };
 
 } // namespace libOpenCOR

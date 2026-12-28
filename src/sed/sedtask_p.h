@@ -28,6 +28,12 @@ public:
     SedModelPtr mModel;
     SedSimulationPtr mSimulation;
 
+    // Note: our model and simulation when our document was populated from a SED-ML file, so that we can tell whether
+    //       they have changed since then.
+
+    SedModelPtr mSedmlModel;
+    SedSimulationPtr mSedmlSimulation;
+
     explicit Impl(const SedDocumentPtr &pDocument, const SedModelPtr &pModel, const SedSimulationPtr &pSimulation);
 
     bool isValid() override;

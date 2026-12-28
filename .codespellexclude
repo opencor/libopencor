@@ -13,3 +13,9 @@
         mErrorCount.store(mErrors.size(), std::memory_order_release);
     if ((document->getNumErrors() == 0)
   // straightaway.
+Copyright (C) 2012-2023, Yann Collet
+Drew DeVault
+Jo-Philipp Wich
+The TRE regular expression implementation (src/regex/reg* and
+src/regex/tre*) is Copyright © 2001-2008 Ville Laurikari and licensed
+contibutors listed above. Details on authorship of individual files

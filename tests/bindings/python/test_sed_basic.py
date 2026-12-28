@@ -55,7 +55,7 @@ def test_no_file():
 
 
 def test_unknown_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an unknown file.",
@@ -65,7 +65,7 @@ def test_unknown_file():
     file = loc.File(utils.resource_path("unknown_file.txt"))
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_cellml_file():
@@ -150,7 +150,7 @@ def test_sedml_file_with_relative_cellml_file_in_working_directory():
 )
 def test_sedml_file_with_relative_cellml_file_through_symbolic_link():
     # A relative model source that starts with a ".." component is relative to the actual location of the SED-ML file,
-    # i.e. to the parent directory of the target of a symbolic link if the SED-ML file is accessed through it (e.g.,
+    # i.e. to the parent directory of the target of a symbolic link if the SED-ML file is accessed through it (e.g.
     # "link/../model.cellml" refers to "real/model.cellml" if "link" is a symbolic link to "real/sub").
     # Note: a symbolic link usually requires some special privileges on Windows.
 
@@ -192,7 +192,7 @@ def test_sedml_file_with_unsupported_scheme_cellml_file():
     # its model is ignored rather than considered to be relative to the SED-ML file. No task is then created for the
     # simulation since it would have no model.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the model 'urn:miriam:biomodels.db:BIOMD0000000012' has an unsupported scheme. It has been ignored.",
@@ -209,7 +209,7 @@ def test_sedml_file_with_unsupported_scheme_cellml_file():
 
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
     assert len(document.models) == 0
     assert len(document.simulations) == 1
     assert len(document.tasks) == 0
@@ -220,7 +220,7 @@ def test_sedml_file_with_empty_source_cellml_file():
     # but libSEDML considers it to be an error, so the file is not considered to be a SED-ML file (and its model source
     # never gets resolved).
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an unknown file.",
@@ -235,14 +235,14 @@ def test_sedml_file_with_empty_source_cellml_file():
 
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
     assert len(document.models) == 0
 
 
 def test_sedml_file_with_file_url_cellml_file():
-    # A "file" URL model source refers to a local file if it has no host (e.g., "file:///some/path/model.cellml" or
-    # "file:/some/path/model.cellml") or the "localhost" host (e.g., "file://localhost/some/path/model.cellml"), and to
-    # a remote file otherwise (e.g., "file://example.com/some/path/model.cellml").
+    # A "file" URL model source refers to a local file if it has no host (e.g. "file:///some/path/model.cellml" or
+    # "file:/some/path/model.cellml") or the "localhost" host (e.g. "file://localhost/some/path/model.cellml"), and to a
+    # remote file otherwise (e.g. "file://example.com/some/path/model.cellml").
 
     if platform.system() == "Windows":
         url_path = "/" + utils.forward_slash_path(
@@ -467,7 +467,7 @@ def test_remote_sedml_file_with_unsupported_scheme_cellml_file():
     # A model source with a scheme other than "http", "https", or "file" is an absolute URI that we cannot retrieve, so
     # its model is ignored rather than considered to be relative to the remote SED-ML file.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the model 'urn:miriam:biomodels.db:BIOMD0000000012' has an unsupported scheme. It has been ignored.",
@@ -482,7 +482,7 @@ def test_remote_sedml_file_with_unsupported_scheme_cellml_file():
 
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
     assert len(document.models) == 0
 
 
@@ -491,7 +491,7 @@ def test_remote_sedml_file_with_empty_source_cellml_file():
     # https://www.rfc-editor.org/rfc/rfc3986#section-5.2.2), but libSEDML considers it to be an error, so the file is
     # not considered to be a SED-ML file (and its model source never gets resolved).
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an unknown file.",
@@ -504,7 +504,7 @@ def test_remote_sedml_file_with_empty_source_cellml_file():
 
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
     assert len(document.models) == 0
 
 
@@ -514,7 +514,7 @@ def test_sedml_file_with_remote_cellml_file():
 
     assert document.has_issues
 
-    needed_file = loc.File(utils.RemoteFile)
+    needed_file = loc.File(utils.REMOTE_FILE)
 
     document = loc.SedDocument(file)
 
@@ -529,7 +529,7 @@ def test_omex_file():
 
 
 def test_omex_file_with_no_manifest_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with no master file.",
@@ -539,7 +539,7 @@ def test_omex_file_with_no_manifest_file():
     file = loc.File(utils.resource_path("api/sed/no_manifest_file.omex"))
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_no_master_file_and_one_cellml_file():
@@ -559,7 +559,7 @@ def test_omex_file_with_no_master_file_and_one_cellml_file():
 
 
 def test_omex_file_with_no_master_file_and_one_unknown_cellml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).",
@@ -571,14 +571,14 @@ def test_omex_file_with_no_master_file_and_one_unknown_cellml_file():
     )
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_no_master_file_and_one_unknown_https_cellml_file():
-    # The format of an unknown file is used to determine its type, and a format may use the "https" scheme (e.g.,
+    # The format of an unknown file is used to determine its type, and a format may use the "https" scheme (e.g.
     # "https://identifiers.org/combine.specifications/cellml.1.1").
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).",
@@ -592,11 +592,11 @@ def test_omex_file_with_no_master_file_and_one_unknown_https_cellml_file():
     )
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_no_master_file_and_several_cellml_files():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with no master file, no SED-ML file, and several CellML files.",
@@ -608,14 +608,14 @@ def test_omex_file_with_no_master_file_and_several_cellml_files():
     )
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_master_file_with_duplicate_location():
     # The master attribute of an entry that is ignored because its location refers to the same file as another entry
     # still applies to that file.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "OMEX file: the file 'cellml_2_b.cellml' is the same as the file './cellml_2_b.cellml'. It has been ignored.",
@@ -627,7 +627,7 @@ def test_omex_file_with_master_file_with_duplicate_location():
     )
     document = loc.SedDocument(file)
 
-    assert_issues(file, expected_issues)
+    assert_issues(file, EXPECTED_ISSUES)
     assert not document.has_issues
     assert len(document.models) == 1
     assert document.models[0].file == file.child_file("./cellml_2_b.cellml")
@@ -650,7 +650,7 @@ def test_omex_file_with_no_master_file_and_one_sedml_file():
 
 
 def test_omex_file_with_no_master_file_and_one_unknown_sedml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).",
@@ -662,15 +662,15 @@ def test_omex_file_with_no_master_file_and_one_unknown_sedml_file():
     )
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_no_master_file_and_one_unknown_versioned_sedml_file():
     # The format of an unknown file is used to determine its type, and a format may be versioned and use the "https"
-    # scheme (e.g., "https://identifiers.org/combine.specifications/sed-ml.level-1.version-3"). So, the unknown SED-ML
+    # scheme (e.g. "https://identifiers.org/combine.specifications/sed-ml.level-1.version-3"). So, the unknown SED-ML
     # file is the master file, rather than the CellML file.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).",
@@ -684,11 +684,11 @@ def test_omex_file_with_no_master_file_and_one_unknown_versioned_sedml_file():
     )
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_no_master_file_and_several_sedml_files():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with no master file and several SED-ML files.",
@@ -700,11 +700,11 @@ def test_omex_file_with_no_master_file_and_several_sedml_files():
     )
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_unknown_direct_cellml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).",
@@ -714,11 +714,11 @@ def test_omex_file_with_unknown_direct_cellml_file():
     file = loc.File(utils.resource_path("api/sed/unknown_direct_cellml_file.omex"))
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_unknown_indirect_cellml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task: task 'task1' requires a model of CellML type.",
@@ -734,11 +734,11 @@ def test_omex_file_with_unknown_indirect_cellml_file():
 
     instance.run()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_omex_file_with_unknown_sedml_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an OMEX file with an unknown master file (only CellML and SED-ML master files are supported).",
@@ -748,11 +748,11 @@ def test_omex_file_with_unknown_sedml_file():
     file = loc.File(utils.resource_path("api/sed/unknown_sedml_file.omex"))
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_irretrievable_file():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "A simulation experiment description cannot be created using an irretrievable file.",
@@ -762,4 +762,4 @@ def test_irretrievable_file():
     file = loc.File(utils.resource_path("irretrievable_file.txt"))
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)

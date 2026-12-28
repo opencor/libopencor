@@ -15,7 +15,7 @@
 set(PACKAGE_NAME libCOMBINE)
 set(PACKAGE_VERSION 0.2.20)
 set(PACKAGE_REPOSITORY libCombine)
-set(RELEASE_TAG v0.2.20-buffer)
+set(RELEASE_TAG v0.2.20-libOpenCOR)
 set(INSTALL_DIR ${PREBUILT_DIR}/${PACKAGE_NAME})
 
 # Either retrieve or build our package.
@@ -28,49 +28,49 @@ if(LIBOPENCOR_PREBUILT_LIBCOMBINE)
     if(EMSCRIPTEN)
         retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                          ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                         81e0e199fbfdc61e37fce2794d730dbd8d854a14)
+                         d5579d3c854a3a4554e49655bcaf50187dba0237)
     else()
         if(WIN32)
             if(RELEASE_MODE)
                 if(INTEL_MODE)
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     1456e26ac4e3e3ac067591aea6cd95bf43087555)
+                                     cb722a0884079eed2eef5d43609e97c9df3c99d1)
                 else()
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     b6ffa9bba1d94e64074fb9b021a4947e8f171774)
+                                     ab9349afaefc20e377f7aa931f4226d5dc13ea9b)
                 endif()
             else()
                 if(INTEL_MODE)
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     efffbb09abe60a570b359678f83cf8cf52fbc480)
+                                     986a613e2a6bf5845f5ce32009e15f4c90824cad)
                 else()
                     retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                      ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                     67c05c6e96c795a400cbcbdff43f174059849321)
+                                     5df590210dc8bb5a9553e9fd27490acc34036862)
                 endif()
             endif()
         elseif(APPLE)
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 4488c264e31aaf28e0a1a72861f38580539facc4)
+                                 1e74c86fdfcd604c4e7bf44c52211109343dc7a1)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 cb430afc448c2a48d8cd448751f0e6b54ee44a00)
+                                 cc8821b2e6ae0049ad79ea9cc207f525bd0900cf)
             endif()
         else()
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 9d09cc20fac351f318a218cb32c0676bf538a8b1)
+                                 b42accdcbd94a8485850319cafa9bad39ebdd3eb)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 2353aa44a509950c86a951595e7a249ac760cf02)
+                                 5b5c5a695693ab8c6bb27e29bad9604fc2d3e035)
             endif()
         endif()
     endif()

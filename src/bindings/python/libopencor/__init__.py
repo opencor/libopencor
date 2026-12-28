@@ -49,6 +49,9 @@ from .module import (
     SolverFourthOrderRungeKutta,
     SolverHeun,
     SolverKinsol,
+    SolverNla,
+    SolverOde,
+    SolverOdeFixedStep,
     SolverSecondOrderRungeKutta,
     # Version API.
     version,
@@ -103,6 +106,9 @@ __all__ = (
     "SolverFourthOrderRungeKutta",
     "SolverHeun",
     "SolverKinsol",
+    "SolverNla",
+    "SolverOde",
+    "SolverOdeFixedStep",
     "SolverSecondOrderRungeKutta",
     # Version API.
     "version",

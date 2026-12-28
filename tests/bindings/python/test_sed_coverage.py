@@ -16,20 +16,19 @@
 import libopencor as loc
 import math
 import numpy
-import platform
 import pytest
 import utils
 from utils import assert_issues, assert_values
 
 
 def test_initialise():
-    expected_serialisation = """<?xml version="1.0" encoding="UTF-8"?>
+    EXPECTED_SERIALISATION = """<?xml version="1.0" encoding="UTF-8"?>
 <sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4"/>
 """
 
     document = loc.SedDocument()
 
-    assert document.serialise() == expected_serialisation
+    assert document.serialise() == EXPECTED_SERIALISATION
 
 
 def test_models():
@@ -97,38 +96,29 @@ def test_models():
     assert not model.remove_change(None)
 
 
-def sed_changes_expected_serialisation(source, changes):
-    if platform.system() == "Windows":
-        source = "/" + utils.forward_slash_path(source)
-
-    model_end = (
-        f""">
-      <listOfChanges>{changes}      </listOfChanges>
-    </model>"""
-        if changes
-        else "/>"
-    )
-
+def sed_changes_expected_serialisation(changes):
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<sedML xmlns="http://sed-ml.org/sed-ml/level1/version4" level="1" version="4">
+<sedML xmlns="http://sed-ml.org/sed-ml/level1/version3" xmlns:cellml="http://www.cellml.org/cellml/2.0#" level="1" version="3">
   <listOfModels>
-    <model id="model" language="urn:sedml:language:cellml" source="file://{source}"{model_end}
+    <model id="model" language="urn:sedml:language:cellml" source="file.cellml">
+      <listOfChanges>{changes}      </listOfChanges>
+    </model>
   </listOfModels>
   <listOfSimulations>
-    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfSteps="50000">
+    <uniformTimeCourse id="simulation1" initialTime="0" outputStartTime="0" outputEndTime="50" numberOfPoints="50000">
       <algorithm kisaoID="KISAO:0000019">
         <listOfAlgorithmParameters>
-          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
           <algorithmParameter kisaoID="KISAO:0000211" value="1e-07"/>
-          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
-          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
           <algorithmParameter kisaoID="KISAO:0000475" value="BDF"/>
+          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
           <algorithmParameter kisaoID="KISAO:0000476" value="Newton"/>
           <algorithmParameter kisaoID="KISAO:0000477" value="Dense"/>
-          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
-          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
           <algorithmParameter kisaoID="KISAO:0000480" value="0"/>
-          <algorithmParameter kisaoID="KISAO:0000481" value="true"/>
+          <algorithmParameter kisaoID="KISAO:0000415" value="500"/>
+          <algorithmParameter kisaoID="KISAO:0000467" value="0"/>
+          <algorithmParameter kisaoID="KISAO:0000478" value="Banded"/>
+          <algorithmParameter kisaoID="KISAO:0000209" value="1e-07"/>
+          <algorithmParameter kisaoID="KISAO:0000479" value="0"/>
         </listOfAlgorithmParameters>
       </algorithm>
     </uniformTimeCourse>
@@ -146,15 +136,14 @@ def test_changes():
 
     assert not document.has_issues
     assert document.serialise() == sed_changes_expected_serialisation(
-        file.child_file(1).path,
         """
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='beta']" newValue="3.0"/>
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='rho']" newValue="13.0"/>
-        <changeAttribute target="/cellml:model/cellml:component[@name='main']/cellml:variable[@name='sigma']" newValue="9.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;beta&apos;]" newValue="3.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;rho&apos;]" newValue="13.0"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;main&apos;]/cellml:variable[@name=&apos;sigma&apos;]" newValue="9.0"/>
 """,
     )
 
-    expected_issues_1 = [
+    EXPECTED_ISSUES_1 = [
         [
             loc.Issue.Type.Error,
             "SED-ML file: the component and variable names could not be retrieved for the change of type 'changeAttribute' and of target 'invalidTarget'.",
@@ -188,15 +177,20 @@ def test_changes():
     file = loc.File(utils.resource_path("api/sed/invalid_sed_changes.omex"))
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues_1)
+    assert_issues(document, EXPECTED_ISSUES_1)
     assert document.serialise() == sed_changes_expected_serialisation(
-        file.child_file(1).path,
         """
-        <changeAttribute target="/cellml:model/cellml:component[@name='componentName']/cellml:variable[@name='variableName']" newValue="1.23"/>
+        <changeAttribute target="invalidTarget" newValue="invalidNewValue"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName&apos;]" newValue="1.23"/>
+        <changeAttribute target="/cellml:model/cellml:component[@name=&apos;componentName&apos;]/cellml:variable[@name=&apos;variableName&apos;]Invalid" newValue="1.23"/>
 """,
     )
 
-    expected_issues_2 = [
+    EXPECTED_ISSUES_2 = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: only changes of type 'changeAttribute' are currently supported. The change of type 'addXML' has been ignored.",
@@ -218,9 +212,14 @@ def test_changes():
     file = loc.File(utils.resource_path("api/sed/unsupported_sed_changes.omex"))
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues_2)
+    assert_issues(document, EXPECTED_ISSUES_2)
     assert document.serialise() == sed_changes_expected_serialisation(
-        file.child_file(1).path, ""
+        """
+        <addXML/>
+        <changeXML/>
+        <removeXML/>
+        <computeChange/>
+""",
     )
 
 
@@ -232,37 +231,37 @@ def test_simulations():
     assert len(document.simulations) == 0
     assert not document.add_simulation(None)
 
-    uniformTimeCourse = loc.SedUniformTimeCourse(document)
-    oneStep = loc.SedOneStep(document)
-    steadyState = loc.SedSteadyState(document)
+    uniform_time_course = loc.SedUniformTimeCourse(document)
+    one_step = loc.SedOneStep(document)
+    steady_state = loc.SedSteadyState(document)
     analysis = loc.SedAnalysis(document)
 
-    assert document.add_simulation(uniformTimeCourse)
-    assert document.add_simulation(oneStep)
-    assert document.add_simulation(steadyState)
+    assert document.add_simulation(uniform_time_course)
+    assert document.add_simulation(one_step)
+    assert document.add_simulation(steady_state)
     assert document.add_simulation(analysis)
 
     assert document.has_simulations
     assert document.simulation_count == 4
     assert len(document.simulations) == 4
-    assert document.simulations[0] == uniformTimeCourse
-    assert document.simulations[1] == oneStep
-    assert document.simulations[2] == steadyState
+    assert document.simulations[0] == uniform_time_course
+    assert document.simulations[1] == one_step
+    assert document.simulations[2] == steady_state
     assert document.simulations[3] == analysis
-    assert document.simulation(0) == uniformTimeCourse
-    assert document.simulation(1) == oneStep
-    assert document.simulation(2) == steadyState
+    assert document.simulation(0) == uniform_time_course
+    assert document.simulation(1) == one_step
+    assert document.simulation(2) == steady_state
     assert document.simulation(3) == analysis
     assert document.simulation(4) is None
 
-    assert not document.add_simulation(uniformTimeCourse)
-    assert document.remove_simulation(uniformTimeCourse)
+    assert not document.add_simulation(uniform_time_course)
+    assert document.remove_simulation(uniform_time_course)
 
-    assert not document.add_simulation(oneStep)
-    assert document.remove_simulation(oneStep)
+    assert not document.add_simulation(one_step)
+    assert document.remove_simulation(one_step)
 
-    assert not document.add_simulation(steadyState)
-    assert document.remove_simulation(steadyState)
+    assert not document.add_simulation(steady_state)
+    assert document.remove_simulation(steady_state)
 
     assert not document.add_simulation(analysis)
     assert document.remove_simulation(analysis)
@@ -274,7 +273,7 @@ def test_simulations():
     assert not document.remove_simulation(None)
     assert not document.remove_all_simulations()
 
-    assert document.add_simulation(uniformTimeCourse)
+    assert document.add_simulation(uniform_time_course)
     assert document.remove_all_simulations()
 
 
@@ -329,7 +328,7 @@ def test_tasks():
 
     assert document.serialise() == sed_task_expected_serialisation(False)
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task: task 'task1' requires a model.",
@@ -342,7 +341,7 @@ def test_tasks():
 
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
     assert not document.add_task(task)
     assert document.remove_task(task)
@@ -612,18 +611,25 @@ def test_sed_change_attribute():
 
 
 def test_sed_one_step():
+    STEP = 1.23
+
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
     simulation = loc.SedOneStep(document)
 
     assert simulation.step == 1.0
 
-    simulation.step = 1.23
+    simulation.step = STEP
 
-    assert simulation.step == 1.23
+    assert simulation.step == STEP
 
 
 def test_sed_uniform_time_course():
+    INITIAL_TIME = 1.23
+    OUTPUT_START_TIME = 4.56
+    OUTPUT_END_TIME = 7.89
+    NUMBER_OF_STEPS = 10
+
     file = loc.File(utils.resource_path("cellml_2.cellml"))
     document = loc.SedDocument(file)
     simulation = loc.SedUniformTimeCourse(document)
@@ -633,42 +639,43 @@ def test_sed_uniform_time_course():
     assert simulation.output_end_time == 1000.0
     assert simulation.number_of_steps == 1000
 
-    simulation.initial_time = 1.23
-    simulation.output_start_time = 4.56
-    simulation.output_end_time = 7.89
-    simulation.number_of_steps = 10
+    simulation.initial_time = INITIAL_TIME
+    simulation.output_start_time = OUTPUT_START_TIME
+    simulation.output_end_time = OUTPUT_END_TIME
+    simulation.number_of_steps = NUMBER_OF_STEPS
 
-    assert simulation.initial_time == 1.23
-    assert simulation.output_start_time == 4.56
-    assert simulation.output_end_time == 7.89
-    assert simulation.number_of_steps == 10
+    assert simulation.initial_time == INITIAL_TIME
+    assert simulation.output_start_time == OUTPUT_START_TIME
+    assert simulation.output_end_time == OUTPUT_END_TIME
+    assert simulation.number_of_steps == NUMBER_OF_STEPS
 
 
 def test_sed_instance_and_sed_instance_task_differential_model():
-    expected_instantiation_issues = [
+    EXPECTED_INSTANTIATION_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.",
         ],
     ]
-    expected_run_issues = [
+    EXPECTED_RUN_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | CVODE: the upper half-bandwidth cannot be equal to -1. It must be between 0 and 3.",
         ],
     ]
+    UPPER_HALF_BANDWIDTH = -1
 
     file = loc.File(utils.resource_path("api/solver/ode.cellml"))
     document = loc.SedDocument(file)
     solver = document.simulations[0].ode_solver
 
     solver.linear_solver = loc.SolverCvode.LinearSolver.Banded
-    solver.upper_half_bandwidth = -1
+    solver.upper_half_bandwidth = UPPER_HALF_BANDWIDTH
 
     instance = document.instantiate()
     instance_task = instance.tasks[0]
 
-    assert_issues(instance, expected_instantiation_issues)
+    assert_issues(instance, EXPECTED_INSTANTIATION_ISSUES)
 
     assert instance.has_tasks
     assert instance.task_count == 1
@@ -728,7 +735,7 @@ def test_sed_instance_and_sed_instance_task_differential_model():
 
     instance.run()
 
-    assert_issues(instance, expected_run_issues)
+    assert_issues(instance, EXPECTED_RUN_ISSUES)
 
 
 def test_sed_instance_and_sed_instance_task_non_differential_model():
@@ -759,16 +766,19 @@ def test_sed_document():
     file = loc.File(
         "http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.cellml"
     )
+
     loc.SedDocument(file)
 
     file = loc.File(
         "http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.sedml"
     )
+
     loc.SedDocument(file)
 
     file = loc.File(
         "http://raw.githubusercontent.com/opencor/libopencor/master/tests/res/cellml_2.omex"
     )
+
     loc.SedDocument(file)
 
 
@@ -812,7 +822,18 @@ def test_solver():
 
 
 def test_math():
-    computed_constant_values = [
+    file = loc.File(utils.resource_path("api/sed/math.cellml"))
+    document = loc.SedDocument(file)
+    instance = document.instantiate()
+    instance_task = instance.tasks[0]
+
+    assert instance_task.constant_count == 0
+    assert instance_task.computed_constant_count == 37
+    assert instance_task.algebraic_variable_count == 0
+
+    instance.run()
+
+    COMPUTED_CONSTANT_VALUES = [
         243.0,
         3.0,
         7.0,
@@ -851,7 +872,7 @@ def test_math():
         math.inf,
         math.nan,
     ]
-    computed_constant_abs_tols = [
+    COMPUTED_CONSTANT_ABS_TOLS = [
         0.0000001,
         0.0000001,
         0.0000001,
@@ -891,17 +912,6 @@ def test_math():
         0.0000001,
     ]
 
-    file = loc.File(utils.resource_path("api/sed/math.cellml"))
-    document = loc.SedDocument(file)
-    instance = document.instantiate()
-    instance_task = instance.tasks[0]
-
-    assert instance_task.constant_count == 0
-    assert instance_task.computed_constant_count == 37
-    assert instance_task.algebraic_variable_count == 0
-
-    instance.run()
-
     assert_values(
         instance_task,
         0,
@@ -911,8 +921,8 @@ def test_math():
         [],
         [],
         [],
-        computed_constant_values,
-        computed_constant_abs_tols,
+        COMPUTED_CONSTANT_VALUES,
+        COMPUTED_CONSTANT_ABS_TOLS,
         [],
         [],
     )
@@ -922,15 +932,15 @@ def test_math_with_voi():
     # Note: unlike in the math test, our mathematical functions are evaluated at run time rather than possibly at
     #       compile time. Also, LLVM may optimise 2^t to exp2(t), in which case exp2() must be available to our model.
 
-    output_end_time = 10.0
-    number_of_steps = 10
+    OUTPUT_END_TIME = 10.0
+    NUMBER_OF_STEPS = 10
 
     file = loc.File(utils.resource_path("api/sed/math_with_voi.cellml"))
     document = loc.SedDocument(file)
     simulation = document.simulations[0]
 
-    simulation.output_end_time = output_end_time
-    simulation.number_of_steps = number_of_steps
+    simulation.output_end_time = OUTPUT_END_TIME
+    simulation.number_of_steps = NUMBER_OF_STEPS
 
     instance = document.instantiate()
     instance_task = instance.tasks[0]
@@ -946,7 +956,11 @@ def test_math_with_voi():
 
     # At t = 0, our algebraic variables have the same values as the computed constants of the math test.
 
-    algebraic_values = [
+    STATE_VALUES = [0.0]
+    STATE_ABS_TOLS = [0.0000001]
+    RATE_VALUES = [1.0]
+    RATE_ABS_TOLS = [0.0000001]
+    ALGEBRAIC_VALUES = [
         243.0,
         3.0,
         7.0,
@@ -983,7 +997,7 @@ def test_math_with_voi():
         0.32745015023725843,
         0.34657359027997264,
     ]
-    algebraic_abs_tols = [
+    ALGEBRAIC_ABS_TOLS = [
         0.0000001,
         0.0000001,
         0.0000001,
@@ -1024,27 +1038,30 @@ def test_math_with_voi():
     assert_values(
         instance_task,
         0,
-        [0.0],
-        [0.0000001],
-        [1.0],
-        [0.0000001],
+        STATE_VALUES,
+        STATE_ABS_TOLS,
+        RATE_VALUES,
+        RATE_ABS_TOLS,
         [],
         [],
         [],
         [],
-        algebraic_values,
-        algebraic_abs_tols,
+        ALGEBRAIC_VALUES,
+        ALGEBRAIC_ABS_TOLS,
     )
 
     # At t = 10, x = (2^10-1)/ln(2).
 
+    X_VALUE = 1475.8770268294097
+    X_ABS_TOL = 0.01
+
     assert math.isclose(
-        instance_task.state(0)[number_of_steps], 1475.8770268294097, abs_tol=0.01
+        instance_task.state(0)[NUMBER_OF_STEPS], X_VALUE, abs_tol=X_ABS_TOL
     )
 
 
 def test_kinsol_with_inf_and_or_nan_values():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the NLA system could not be solved (it contains some Inf and/or NaN values).",
@@ -1057,11 +1074,11 @@ def test_kinsol_with_inf_and_or_nan_values():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_kinsol_with_no_solution():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task instance | KINSOL: the linear solver's setup function failed in an unrecoverable manner.",
@@ -1072,7 +1089,7 @@ def test_kinsol_with_no_solution():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_issues)
+    assert_issues(instance, EXPECTED_ISSUES)
 
 
 def test_kinsol_with_no_solution_over_time():
@@ -1084,15 +1101,18 @@ def test_kinsol_with_no_solution_over_time():
     #          our NLA systems many times per step), results in KINSOL failing because of its line search rather than
     #          because of its maximum number of iterations.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | KINSOL: the maximum number of iterations was reached before convergence.",
         ],
     ]
-    cvode_kinsol_error = "Task | KINSOL: the line search algorithm was unable to find an iterate sufficiently distinct from the current iterate."
-    cvode_error_start = "Task | CVODE: at t = 0.6931"
-    last_valid_index = 6
+    CVODE_KINSOL_ERROR = "Task | KINSOL: the line search algorithm was unable to find an iterate sufficiently distinct from the current iterate."
+    CVODE_ERROR_START = "Task | CVODE: at t = 0.6931"
+    OUTPUT_END_TIME = 2.0
+    NUMBER_OF_STEPS = 20
+    STEP = 0.01
+    LAST_VALID_INDEX = 6
 
     file = loc.File(
         utils.resource_path("api/sed/kinsol_with_no_solution_over_time.cellml")
@@ -1101,10 +1121,10 @@ def test_kinsol_with_no_solution_over_time():
     simulation = document.simulations[0]
     forward_euler = loc.SolverForwardEuler()
 
-    simulation.output_end_time = 2.0
-    simulation.number_of_steps = 20
+    simulation.output_end_time = OUTPUT_END_TIME
+    simulation.number_of_steps = NUMBER_OF_STEPS
 
-    forward_euler.step = 0.01
+    forward_euler.step = STEP
 
     simulation.ode_solver = forward_euler
 
@@ -1114,9 +1134,9 @@ def test_kinsol_with_no_solution_over_time():
 
     instance.run()
 
-    assert_issues(instance, expected_issues)
-    assert not math.isnan(instance.tasks[0].voi[last_valid_index])
-    assert math.isnan(instance.tasks[0].voi[last_valid_index + 1])
+    assert_issues(instance, EXPECTED_ISSUES)
+    assert not math.isnan(instance.tasks[0].voi[LAST_VALID_INDEX])
+    assert math.isnan(instance.tasks[0].voi[LAST_VALID_INDEX + 1])
 
     simulation.ode_solver = loc.SolverCvode()
 
@@ -1126,11 +1146,11 @@ def test_kinsol_with_no_solution_over_time():
 
     instance.run()
 
-    assert len(instance.issues) == 2
-    assert instance.issues[0].description == cvode_kinsol_error
-    assert instance.issues[1].description.startswith(cvode_error_start)
-    assert not math.isnan(instance.tasks[0].voi[last_valid_index])
-    assert math.isnan(instance.tasks[0].voi[last_valid_index + 1])
+    assert instance.issue_count == 2
+    assert instance.issue(0).description == CVODE_KINSOL_ERROR
+    assert instance.issue(1).description.startswith(CVODE_ERROR_START)
+    assert not math.isnan(instance.tasks[0].voi[LAST_VALID_INDEX])
+    assert math.isnan(instance.tasks[0].voi[LAST_VALID_INDEX + 1])
 
 
 def test_kinsol_with_no_solution_when_initialising():
@@ -1139,48 +1159,52 @@ def test_kinsol_with_no_solution_when_initialising():
     # we use a fixed-step ODE solver or CVODE. Our simulation should therefore stop there and we should have no results
     # to report.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Error,
             "Task | KINSOL: the linear solver's setup function failed in an unrecoverable manner.",
         ],
     ]
-    number_of_steps = 20
+    OUTPUT_END_TIME = 2.0
+    NUMBER_OF_STEPS = 20
+    STEP = 0.01
 
     file = loc.File(
         utils.resource_path("api/sed/kinsol_with_no_solution_over_time.cellml")
     )
     forward_euler = loc.SolverForwardEuler()
 
-    forward_euler.step = 0.01
+    forward_euler.step = STEP
 
     for ode_solver in [forward_euler, loc.SolverCvode()]:
         document = loc.SedDocument(file)
         simulation = document.simulations[0]
 
-        simulation.output_end_time = 2.0
-        simulation.number_of_steps = number_of_steps
+        simulation.output_end_time = OUTPUT_END_TIME
+        simulation.number_of_steps = NUMBER_OF_STEPS
         simulation.ode_solver = ode_solver
 
         instance = document.instantiate()
 
         assert not instance.has_issues
 
-        document.model(0).add_change(loc.SedChangeAttribute("my_component", "x", "2.0"))
+        document.models[0].add_change(
+            loc.SedChangeAttribute("my_component", "x", "2.0")
+        )
 
         assert instance.run() == 0.0
-        assert_issues(instance, expected_issues)
+        assert_issues(instance, EXPECTED_ISSUES)
         assert instance.progress == 0.0
 
         instance_task = instance.tasks[0]
 
-        assert len(instance_task.voi) == number_of_steps + 1
+        assert len(instance_task.voi) == NUMBER_OF_STEPS + 1
         assert all(math.isnan(value) for value in instance_task.voi)
         assert all(math.isnan(value) for value in instance_task.state(0))
 
 
 def test_sedml_file_nla_algorithm_and_nla_algorithm():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the NLA solver is already set for the simulation 'simulation1'. The one specified in the nlaAlgorithm element will be ignored.",
@@ -1193,11 +1217,11 @@ def test_sedml_file_nla_algorithm_and_nla_algorithm():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_sedml_file_several_nla_algorithms():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: multiple nlaAlgorithm elements have been found for the simulation 'simulation1'. The first one will be used.",
@@ -1210,11 +1234,11 @@ def test_sedml_file_several_nla_algorithms():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_sedml_file_unknown_nla_algorithm():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the NLA solver 'KISAO:0000000' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead.",
@@ -1227,7 +1251,7 @@ def test_sedml_file_unknown_nla_algorithm():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_sedml_file_branch_coverage():
@@ -1239,7 +1263,7 @@ def test_sedml_file_branch_coverage():
 
 
 def test_sedml_file_no_nla_algorithm():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the NLA solver '' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead.",
@@ -1252,11 +1276,11 @@ def test_sedml_file_no_nla_algorithm():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_legacy_sedml_file_nla_algorithm_and_nla_solver():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the NLA solver 'KINSOL' is specified in both the algorithm element and in the annotation of the simulation 'simulation1'. The one specified in the algorithm element will be used.",
@@ -1271,11 +1295,11 @@ def test_legacy_sedml_file_nla_algorithm_and_nla_solver():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_legacy_sedml_file_several_nla_solvers():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: multiple NLA solvers have been found in the annotation of the simulation 'simulation1'. The first one will be used.",
@@ -1288,7 +1312,7 @@ def test_legacy_sedml_file_several_nla_solvers():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_legacy_sedml_file_unknown_namespace():
@@ -1308,7 +1332,7 @@ def test_legacy_sedml_file_unknown_element():
 
 
 def test_legacy_sedml_file_unknown_nla_solver():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the NLA solver 'UNKNOWN' in simulation 'simulation1' is not recognised. The KINSOL solver will be used instead.",
@@ -1321,7 +1345,7 @@ def test_legacy_sedml_file_unknown_nla_solver():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_legacy_sedml_file_unknown_property_namespace():
@@ -1341,7 +1365,7 @@ def test_legacy_sedml_file_unknown_property_element():
 
 
 def test_legacy_sedml_file_unknown_property():
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the NLA solver property 'Unknown' is not recognised. It will be ignored.",
@@ -1354,7 +1378,7 @@ def test_legacy_sedml_file_unknown_property():
     )
     document = loc.SedDocument(sedml_file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
 
 
 def test_sedml_file_with_bare_filename():
@@ -1370,7 +1394,7 @@ def test_sedml_file_with_invalid_ids_and_change_names():
     # names that are not valid CellML identifiers, so such an id is replaced with the one generated by libOpenCOR and
     # such a change is ignored.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the id 'my model' of the model is not a valid SED-ML identifier. The id 'model1' has been used instead.",
@@ -1413,7 +1437,7 @@ def test_sedml_file_with_invalid_ids_and_change_names():
 
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
     assert len(document.models) == 1
     assert document.models[0].file == cellml_file
     assert document.models[0].id == "model1"
@@ -1424,9 +1448,9 @@ def test_sedml_file_with_invalid_ids_and_change_names():
 
 def test_sedml_file_with_invalid_ids_and_clashing_valid_ids():
     # An id that is not a valid SED-ML identifier is replaced with the one generated by libOpenCOR, which must not be
-    # the id of another model or simulation (e.g., "model1" and "simulation1" below).
+    # the id of another model or simulation (e.g. "model1" and "simulation1" below).
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the id 'my model' of the model is not a valid SED-ML identifier. The id 'model2' has been used instead.",
@@ -1457,7 +1481,7 @@ def test_sedml_file_with_invalid_ids_and_clashing_valid_ids():
 
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
     assert len(document.models) == 2
     assert document.models[0].file == cellml_file
     assert document.models[0].id == "model2"
@@ -1472,7 +1496,7 @@ def test_sedml_file_with_duplicate_ids():
     # An id that is already used is replaced with the one generated by libOpenCOR. This includes a model and a
     # simulation with the same id since all the ids of a SED-ML file share the same namespace.
 
-    expected_issues = [
+    EXPECTED_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "SED-ML file: the id 'my_id' of the model is already used. The id 'model1' has been used instead.",
@@ -1503,7 +1527,7 @@ def test_sedml_file_with_duplicate_ids():
 
     document = loc.SedDocument(file)
 
-    assert_issues(document, expected_issues)
+    assert_issues(document, EXPECTED_ISSUES)
     assert len(document.models) == 2
     assert document.models[0].id == "my_id"
     assert document.models[1].id == "model1"

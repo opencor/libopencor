@@ -20,11 +20,11 @@ limitations under the License.
 
 namespace nb = nanobind;
 
-void versionApi(nb::module_ &m)
+void versionApi(nb::module_ &pModule)
 {
     // Version API.
 
-    m.def("version", &libOpenCOR::version, "Get the version number of libOpenCOR.")
+    pModule.def("version", &libOpenCOR::version, "Get the version number of libOpenCOR.")
         .def("version_string", &libOpenCOR::versionString, "Get the version string of libOpenCOR.")
         .def("libcellml_version", &libOpenCOR::libcellmlVersion, "Get the version number of libCellML.")
         .def("libcellml_version_string", &libOpenCOR::libcellmlVersionString, "Get the version string of libCellML.")

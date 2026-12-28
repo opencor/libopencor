@@ -29,7 +29,7 @@ test.describe('Solver coverage tests', () => {
   });
 
   test('ODE changes', () => {
-    const expectedInstantiationIssues = [
+    const EXPECTED_INSTANTIATION_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "Task instance | Change attribute: the variable of integration 'time' in component 'environment' cannot be changed. Only state variables and constants can be changed."
@@ -47,7 +47,7 @@ test.describe('Solver coverage tests', () => {
         "Task instance | Change attribute: the algebraic variable 'i_Stim' in component 'membrane' cannot be changed. Only state variables and constants can be changed."
       ]
     ];
-    const expectedRunIssues = [
+    const EXPECTED_RUN_ISSUES = [
       [
         loc.Issue.Type.WARNING,
         "Task | Change attribute: the variable of integration 'time' in component 'environment' cannot be changed. Only state variables and constants can be changed."
@@ -65,6 +65,7 @@ test.describe('Solver coverage tests', () => {
         "Task | Change attribute: the algebraic variable 'i_Stim' in component 'membrane' cannot be changed. Only state variables and constants can be changed."
       ]
     ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode_sed_changes.omex'));
 
     file.setContents(utils.fileContents(file.path));
@@ -72,14 +73,14 @@ test.describe('Solver coverage tests', () => {
     const document = new loc.SedDocument(file);
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, expectedInstantiationIssues);
+    assertIssues(loc, instance, EXPECTED_INSTANTIATION_ISSUES);
 
     // Running our instance should report the same issues, but our changes that could not be applied should have been
     // ignored rather than prevent our instance from being run, i.e. our change that could be applied should have been
     // applied.
 
     assert.ok(instance.run() > 0.0);
-    assertIssues(loc, instance, expectedRunIssues);
+    assertIssues(loc, instance, EXPECTED_RUN_ISSUES);
 
     const instanceTask = instance.tasks[0];
 
@@ -89,16 +90,16 @@ test.describe('Solver coverage tests', () => {
     // Running our instance again should report the same issues (rather than accumulate them).
 
     assert.ok(instance.run() > 0.0);
-    assertIssues(loc, instance, expectedRunIssues);
+    assertIssues(loc, instance, EXPECTED_RUN_ISSUES);
 
     // Instantiating our document again should report the same issues (rather than accumulate them).
 
     const otherInstance = document.instantiate();
 
-    assertIssues(loc, otherInstance, expectedInstantiationIssues);
+    assertIssues(loc, otherInstance, EXPECTED_INSTANTIATION_ISSUES);
 
     assert.ok(otherInstance.run() > 0.0);
-    assertIssues(loc, otherInstance, expectedRunIssues);
+    assertIssues(loc, otherInstance, EXPECTED_RUN_ISSUES);
   });
 
   test('Algebraic changes', () => {
@@ -132,6 +133,8 @@ test.describe('Solver coverage tests', () => {
 
     instance.run();
 
+    const ABS_TOL = 1e-5;
+
     const instanceTask = instance.tasks[0];
 
     assert.strictEqual(instanceTask.stateCount, 0);
@@ -140,12 +143,12 @@ test.describe('Solver coverage tests', () => {
     assert.strictEqual(instanceTask.computedConstantCount, 1);
     assert.strictEqual(instanceTask.algebraicVariableCount, 3);
 
-    assertValue(instanceTask.algebraicVariable(0)[0], -28.14815, 5);
-    assertValue(instanceTask.algebraicVariable(1)[0], -13.18519, 5);
-    assertValue(instanceTask.algebraicVariable(2)[0], 33.33333, 5);
+    assertValue(instanceTask.algebraicVariable(0)[0], -28.14815, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(1)[0], -13.18519, ABS_TOL);
+    assertValue(instanceTask.algebraicVariable(2)[0], 33.33333, ABS_TOL);
   });
 
-  test('toString()', () => {
+  test('Solver to string', () => {
     // Note: this has no C++ or Python equivalent since a solver can only be converted to its name in JavaScript.
 
     const file = new loc.File(utils.resourcePath('cellml_2.omex'));

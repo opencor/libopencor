@@ -63,7 +63,7 @@ SedInstance::Impl::Impl(const SedDocumentPtr &pDocument)
         }
 
         // Create an instance of all the tasks, if they are all valid.
-        // Note: a task instance that has some issues (e.g., its model could not be compiled) cannot be run (see
+        // Note: a task instance that has some issues (e.g. its model could not be compiled) cannot be run (see
         //       prepareRun()), hence its issues are reported and kept track of (see below).
 
         if (tasksValid) {
@@ -86,14 +86,14 @@ SedInstance::Impl::Impl(const SedDocumentPtr &pDocument)
     }
 
     // Keep track of the issues so that they can be restored should the instance be run.
-    // Note: this includes the issues generated above (e.g., when there are no tasks to run).
+    // Note: this includes the issues generated above (e.g. when there are no tasks to run).
 
     mTasksIssues = mIssues;
     mTasksErrors = mErrors;
     mTasksWarnings = mWarnings;
 
-    // Initialise the task instances that have no issues, so that we can report the issues with their changes (e.g., a
-    // change that cannot be applied) and their initialisation (e.g., an NLA system that cannot be solved), and reset
+    // Initialise the task instances that have no issues, so that we can report the issues with their changes (e.g. a
+    // change that cannot be applied) and their initialisation (e.g. an NLA system that cannot be solved), and reset
     // those issues so that they don't prevent those task instances from being run.
     // Note: those issues are not kept track of since they depend on the changes to the model and on the simulation
     //       settings, both of which may be changed before the instance is run. Instead, the changes of a task instance
@@ -135,7 +135,7 @@ double SedInstance::Impl::delay() const
 {
     // Note: we divide by NANOSECONDS_PER_MILLISECOND rather than multiply by 1.0e-6. Indeed, 1.0e6 is exactly
     //       representable as a double while 1.0e-6 is not, meaning that a division gives back the exact delay that was
-    //       set (e.g., 0.0125) while a multiplication may not (e.g., 0.012499999999999999).
+    //       set (e.g. 0.0125) while a multiplication may not (e.g. 0.012499999999999999).
 
     return static_cast<double>(mDelay.load(std::memory_order_relaxed)) / NANOSECONDS_PER_MILLISECOND;
 }
@@ -156,7 +156,7 @@ void SedInstance::Impl::setDelay(double pDelay)
                           std::llround(std::min(pDelay, MAX_DELAY) * NANOSECONDS_PER_MILLISECOND)};
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mDelay.store(delay, std::memory_order_relaxed);
     }
@@ -178,7 +178,7 @@ void SedInstance::Impl::prepareRun()
     //          std::memory_order_acquire never see an updated count before the corresponding issue vectors are visible.
 
     {
-        const std::scoped_lock<std::mutex> lock(mMutex);
+        const std::scoped_lock<std::mutex> lock {mMutex};
 
         mIssues.clear();
         mErrors.clear();
@@ -208,10 +208,10 @@ void SedInstance::Impl::prepareRun()
     }
 
     // Prepare all the tasks associated with this instance to be run unless they have some issues.
-    // Note #1: a task may throw an exception (e.g., std::bad_alloc if its results cannot be allocated), in which case
-    //          we report it as an error rather than let it escape and we don't run any of our tasks. We have no way to
+    // Note #1: a task may throw an exception (e.g. std::bad_alloc if its results cannot be allocated), in which case we
+    //          report it as an error rather than let it escape and we don't run any of our tasks. We have no way to
     //          trigger such an exception in our tests, hence we ignore our try...catch statement during code coverage.
-    // Note #2: a task only has issues at this stage if its instance could not be created (e.g., its model could not be
+    // Note #2: a task only has issues at this stage if its instance could not be created (e.g. its model could not be
     //          compiled, see Impl()), which we have no way to trigger in our tests, hence we ignore our check during
     //          code coverage.
 
@@ -312,8 +312,8 @@ double SedInstance::Impl::joinRun()
     // Note: we join the thread of our asynchronous run rather than only wait for its future to become ready, so that
     //       the thread's resources get released straight away. Indeed, our WASM version would otherwise only release
     //       them (i.e. free the thread's stack and make its Web worker available for another thread) once the main
-    //       thread returns to its event loop, meaning that asynchronous runs started and waited for from a loop (e.g.,
-    //       a parameter sweep in Node.js) would eventually exhaust our WASM memory.
+    //       thread returns to its event loop, meaning that asynchronous runs started and waited for from a loop (e.g. a
+    //       parameter sweep in Node.js) would eventually exhaust our WASM memory.
 
     mRunThread.join();
 
@@ -322,7 +322,7 @@ double SedInstance::Impl::joinRun()
 
 double SedInstance::Impl::run()
 {
-    const std::scoped_lock<std::mutex> runLock(mRunMutex);
+    const std::scoped_lock<std::mutex> runLock {mRunMutex};
 
     // Wait for any asynchronous run to complete since our tasks cannot be run while they are already being run.
 
@@ -341,9 +341,9 @@ double SedInstance::Impl::run()
 
     mRunning.store(true, std::memory_order_release);
 
-    auto resetRunning = [](std::atomic<bool> *pRunning) {
+    auto resetRunning {[](std::atomic<bool> *pRunning) {
         pRunning->store(false, std::memory_order_release);
-    };
+    }};
     const std::unique_ptr<std::atomic<bool>, decltype(resetRunning)> runningGuard {&mRunning, resetRunning};
 
     return executeRun();
@@ -351,7 +351,7 @@ double SedInstance::Impl::run()
 
 bool SedInstance::Impl::startRun()
 {
-    const std::scoped_lock<std::mutex> runLock(mRunMutex);
+    const std::scoped_lock<std::mutex> runLock {mRunMutex};
 
     // Make sure that no run is in progress and, if a previous run is done, retrieve its elapsed time.
     // Note: our previous run is flagged as not running anymore just before its future becomes ready (see below), so we
@@ -382,20 +382,20 @@ bool SedInstance::Impl::startRun()
 
     // Execute our run in a separate thread.
     // Note #1: we must be flagged as not running anymore once our run is done, even if executeRun() throws an exception
-    //          (it reports a failure as an issue, but it might still throw, e.g., std::bad_alloc when adding an issue),
+    //          (it reports a failure as an issue, but it might still throw, e.g. std::bad_alloc when adding an issue),
     //          hence we use a guard to do so. Otherwise, we would be stuck in RUNNING.
-    // Note #2: we use a joinable thread rather than std::async() since the latter may use a detached thread (e.g., with
+    // Note #2: we use a joinable thread rather than std::async() since the latter may use a detached thread (e.g. with
     //          libc++), which we couldn't join (see joinRun()). We still use a future (through a packaged task) so that
     //          we can retrieve the elapsed time of our run or the exception that it threw.
-    // Note #3: creating our thread may throw an exception (e.g., std::system_error if no thread could be created), in
+    // Note #3: creating our thread may throw an exception (e.g. std::system_error if no thread could be created), in
     //          which case we must also be flagged as not running anymore and must not have a future (since it would
     //          never become ready). We have no way to trigger such an exception in our tests, hence we ignore our
     //          try...catch statement during code coverage.
 
     std::packaged_task<double()> runTask([this]() {
-        auto resetRunning = [](std::atomic<bool> *pRunning) {
+        auto resetRunning {[](std::atomic<bool> *pRunning) {
             pRunning->store(false, std::memory_order_release);
-        };
+        }};
         const std::unique_ptr<std::atomic<bool>, decltype(resetRunning)> runningGuard {&mRunning, resetRunning};
 
         return executeRun();
@@ -420,7 +420,7 @@ bool SedInstance::Impl::startRun()
 
 double SedInstance::Impl::waitForRun()
 {
-    const std::scoped_lock<std::mutex> runLock(mRunMutex);
+    const std::scoped_lock<std::mutex> runLock {mRunMutex};
 
     if (!mRunFuture.valid()) {
         return mLastRunElapsedTime.load(std::memory_order_relaxed);
@@ -438,7 +438,7 @@ void SedInstance::Impl::pauseRun()
     //       paused straight away, hence we notify our pause condition variable (see the note in resumeRun()).
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mRunControl.fetch_or(INSTANCE_RUN_CONTROL_PAUSE, std::memory_order_relaxed);
     }
@@ -453,7 +453,7 @@ void SedInstance::Impl::resumeRun()
     //       only then would the task start waiting on our pause condition variable, i.e. it would never be woken up.
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mRunControl.fetch_and(~INSTANCE_RUN_CONTROL_PAUSE, std::memory_order_relaxed);
     }
@@ -466,7 +466,7 @@ void SedInstance::Impl::stopRun()
     // Note: see the note in resumeRun().
 
     {
-        const std::scoped_lock<std::mutex> pauseLock(mPauseMutex);
+        const std::scoped_lock<std::mutex> pauseLock {mPauseMutex};
 
         mRunControl.fetch_or(INSTANCE_RUN_CONTROL_STOP, std::memory_order_relaxed);
     }

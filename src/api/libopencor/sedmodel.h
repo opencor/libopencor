@@ -30,6 +30,7 @@ class LIBOPENCOR_EXPORT SedModel: public SedBase
 {
     friend class SedDocument;
     friend class SedInstanceTask;
+    friend class SedmlFile;
     friend class SedSimulation;
     friend class SedTask;
 

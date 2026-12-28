@@ -425,7 +425,7 @@
             </apply>
         </math>
         <!--
-    ADVECTIVE COMPARTMENT    
+    ADVECTIVE COMPARTMENT
         -->
         <variable initial_value="0" name="q_adv_o2" units="litre"/>
         <variable initial_value="0.2" name="q_adv_co2" units="litre"/>
@@ -562,7 +562,7 @@
             </apply>
         </math>
         <!--
-    ALVEOLAR COMPARTMENT    
+    ALVEOLAR COMPARTMENT
         -->
         <variable initial_value="0" name="q_alv_o2" units="litre"/>
         <variable initial_value="0.2" name="q_alv_co2" units="litre"/>
@@ -720,7 +720,7 @@
             </apply>
         </math>
         <!--
-    GAS EXCHANGE 
+    GAS EXCHANGE
         -->
         <!-- Solubility of o2 in water-->
         <variable initial_value="0.011" name="alpha_cap_o2" units="mM_per_kPa"/>
@@ -939,7 +939,7 @@
             </apply>
         </math>
         <!--
-    BICARBONATE & H+ in RBC 
+    BICARBONATE & H+ in RBC
 -->
         <variable initial_value="0.0" name="v_blood" units="L_per_s"/>
         <!--Volumetric cardiac output (0.1 L/s).-->
@@ -2290,18 +2290,18 @@
             </apply>
         </math>
         <!--
- Variables for Mass Conservation Check 
+ Variables for Mass Conservation Check
 -->
-        <!-- 1. Integrate boundary flux (Gas In/Out at the mouth) 
+        <!-- 1. Integrate boundary flux (Gas In/Out at the mouth)
         var q_env_exchanged: litre {init: 0};
         ode(q_env_exchanged, t) = v_ins_o2;-->
-        <!-- 2. Integrate the chemical reaction rate (Oxygen leaving into the blood stream) 
+        <!-- 2. Integrate the chemical reaction rate (Oxygen leaving into the blood stream)
         var q_blood_sink: mole {init: 0};
         ode(q_blood_sink, t) = v_oxyHb_Rx;-->
-        <!-- 3. Sum the instantaneous dissolved mass (excluding the washed-out Hb) 
+        <!-- 3. Sum the instantaneous dissolved mass (excluding the washed-out Hb)
         var q_dissolved_total: mole;
         q_dissolved_total = q_ins_o2+q_alv_o2+q_cap_o2+q_RBC_o2;-->
-        <!-- 4. Calculate True Conserved Mass: Current Mass - (Mass In from Air) + (Mass Out to Blood) 
+        <!-- 4. Calculate True Conserved Mass: Current Mass - (Mass In from Air) + (Mass Out to Blood)
         var q_conserved_true: mole;
         q_conserved_true = q_dissolved_total-q_env_exchanged+q_blood_sink;-->
     </component>

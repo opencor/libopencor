@@ -16,7 +16,19 @@
 import libopencor as loc
 
 
-def test_cvode_solver():
+def test_solver_cvode():
+    MAXIMUM_STEP = 1.23
+    MAXIMUM_NUMBER_OF_STEPS = 123
+    INTEGRATION_METHOD = loc.SolverCvode.IntegrationMethod.AdamsMoulton
+    ITERATION_TYPE = loc.SolverCvode.IterationType.Functional
+    LINEAR_SOLVER = loc.SolverCvode.LinearSolver.Gmres
+    PRECONDITIONER = loc.SolverCvode.Preconditioner.No
+    UPPER_HALF_BANDWIDTH = 3
+    LOWER_HALF_BANDWIDTH = 5
+    RELATIVE_TOLERANCE = 1.23e-5
+    ABSOLUTE_TOLERANCE = 3.45e-7
+    INTERPOLATE_SOLUTION = False
+
     solver = loc.SolverCvode()
 
     assert solver.type == loc.Solver.Type.Ode
@@ -35,32 +47,34 @@ def test_cvode_solver():
     assert solver.absolute_tolerance == 1e-07
     assert solver.interpolate_solution
 
-    solver.maximum_step = 1.23
-    solver.maximum_number_of_steps = 123
-    solver.integration_method = loc.SolverCvode.IntegrationMethod.AdamsMoulton
-    solver.iteration_type = loc.SolverCvode.IterationType.Functional
-    solver.linear_solver = loc.SolverCvode.LinearSolver.Gmres
-    solver.preconditioner = loc.SolverCvode.Preconditioner.No
-    solver.upper_half_bandwidth = 3
-    solver.lower_half_bandwidth = 5
-    solver.relative_tolerance = 1.23e-5
-    solver.absolute_tolerance = 3.45e-7
-    solver.interpolate_solution = False
+    solver.maximum_step = MAXIMUM_STEP
+    solver.maximum_number_of_steps = MAXIMUM_NUMBER_OF_STEPS
+    solver.integration_method = INTEGRATION_METHOD
+    solver.iteration_type = ITERATION_TYPE
+    solver.linear_solver = LINEAR_SOLVER
+    solver.preconditioner = PRECONDITIONER
+    solver.upper_half_bandwidth = UPPER_HALF_BANDWIDTH
+    solver.lower_half_bandwidth = LOWER_HALF_BANDWIDTH
+    solver.relative_tolerance = RELATIVE_TOLERANCE
+    solver.absolute_tolerance = ABSOLUTE_TOLERANCE
+    solver.interpolate_solution = INTERPOLATE_SOLUTION
 
-    assert solver.maximum_step == 1.23
-    assert solver.maximum_number_of_steps == 123
-    assert solver.integration_method == loc.SolverCvode.IntegrationMethod.AdamsMoulton
-    assert solver.iteration_type == loc.SolverCvode.IterationType.Functional
-    assert solver.linear_solver == loc.SolverCvode.LinearSolver.Gmres
-    assert solver.preconditioner == loc.SolverCvode.Preconditioner.No
-    assert solver.upper_half_bandwidth == 3
-    assert solver.lower_half_bandwidth == 5
-    assert solver.relative_tolerance == 1.23e-5
-    assert solver.absolute_tolerance == 3.45e-7
-    assert not solver.interpolate_solution
+    assert solver.maximum_step == MAXIMUM_STEP
+    assert solver.maximum_number_of_steps == MAXIMUM_NUMBER_OF_STEPS
+    assert solver.integration_method == INTEGRATION_METHOD
+    assert solver.iteration_type == ITERATION_TYPE
+    assert solver.linear_solver == LINEAR_SOLVER
+    assert solver.preconditioner == PRECONDITIONER
+    assert solver.upper_half_bandwidth == UPPER_HALF_BANDWIDTH
+    assert solver.lower_half_bandwidth == LOWER_HALF_BANDWIDTH
+    assert solver.relative_tolerance == RELATIVE_TOLERANCE
+    assert solver.absolute_tolerance == ABSOLUTE_TOLERANCE
+    assert solver.interpolate_solution == INTERPOLATE_SOLUTION
 
 
-def test_forward_euler_solver():
+def test_solver_forward_euler():
+    STEP = 0.123
+
     solver = loc.SolverForwardEuler()
 
     assert solver.type == loc.Solver.Type.Ode
@@ -69,12 +83,14 @@ def test_forward_euler_solver():
 
     assert solver.step == 1.0
 
-    solver.step = 0.123
+    solver.step = STEP
 
-    assert solver.step == 0.123
+    assert solver.step == STEP
 
 
-def test_fourth_order_runge_kutta_solver():
+def test_solver_fourth_order_runge_kutta():
+    STEP = 0.123
+
     solver = loc.SolverFourthOrderRungeKutta()
 
     assert solver.type == loc.Solver.Type.Ode
@@ -83,12 +99,14 @@ def test_fourth_order_runge_kutta_solver():
 
     assert solver.step == 1.0
 
-    solver.step = 0.123
+    solver.step = STEP
 
-    assert solver.step == 0.123
+    assert solver.step == STEP
 
 
-def test_heun_solver():
+def test_solver_heun():
+    STEP = 0.123
+
     solver = loc.SolverHeun()
 
     assert solver.type == loc.Solver.Type.Ode
@@ -97,12 +115,17 @@ def test_heun_solver():
 
     assert solver.step == 1.0
 
-    solver.step = 0.123
+    solver.step = STEP
 
-    assert solver.step == 0.123
+    assert solver.step == STEP
 
 
-def test_kinsol_solver():
+def test_solver_kinsol():
+    MAXIMUM_NUMBER_OF_ITERATIONS = 123
+    LINEAR_SOLVER = loc.SolverKinsol.LinearSolver.Gmres
+    UPPER_HALF_BANDWIDTH = 3
+    LOWER_HALF_BANDWIDTH = 5
+
     solver = loc.SolverKinsol()
 
     assert solver.type == loc.Solver.Type.Nla
@@ -114,18 +137,20 @@ def test_kinsol_solver():
     assert solver.upper_half_bandwidth == 0
     assert solver.lower_half_bandwidth == 0
 
-    solver.maximum_number_of_iterations = 123
-    solver.linear_solver = loc.SolverKinsol.LinearSolver.Gmres
-    solver.upper_half_bandwidth = 3
-    solver.lower_half_bandwidth = 5
+    solver.maximum_number_of_iterations = MAXIMUM_NUMBER_OF_ITERATIONS
+    solver.linear_solver = LINEAR_SOLVER
+    solver.upper_half_bandwidth = UPPER_HALF_BANDWIDTH
+    solver.lower_half_bandwidth = LOWER_HALF_BANDWIDTH
 
-    assert solver.maximum_number_of_iterations == 123
-    assert solver.linear_solver == loc.SolverKinsol.LinearSolver.Gmres
-    assert solver.upper_half_bandwidth == 3
-    assert solver.lower_half_bandwidth == 5
+    assert solver.maximum_number_of_iterations == MAXIMUM_NUMBER_OF_ITERATIONS
+    assert solver.linear_solver == LINEAR_SOLVER
+    assert solver.upper_half_bandwidth == UPPER_HALF_BANDWIDTH
+    assert solver.lower_half_bandwidth == LOWER_HALF_BANDWIDTH
 
 
-def test_second_order_runge_kutta_solver():
+def test_solver_second_order_runge_kutta():
+    STEP = 0.123
+
     solver = loc.SolverSecondOrderRungeKutta()
 
     assert solver.type == loc.Solver.Type.Ode
@@ -134,6 +159,6 @@ def test_second_order_runge_kutta_solver():
 
     assert solver.step == 1.0
 
-    solver.step = 0.123
+    solver.step = STEP
 
-    assert solver.step == 0.123
+    assert solver.step == STEP

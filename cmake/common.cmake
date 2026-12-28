@@ -273,8 +273,8 @@ function(configure_target TARGET)
         string(TOUPPER "${AVAILABLE_PACKAGE}" AVAILABLE_PACKAGE_UC)
 
         # Retrieve the include directory, libraries, and definitions of the package before we (may) call find_package()
-        # since the package's CMake configuration files may set variables with the same name (e.g., LLVMConfig.cmake
-        # sets LLVM_INCLUDE_DIR and LLVM_DEFINITIONS, the latter to a single string of -D flags).
+        # since the package's CMake configuration files may set variables with the same name (e.g. LLVMConfig.cmake sets
+        # LLVM_INCLUDE_DIR and LLVM_DEFINITIONS, the latter to a single string of -D flags).
 
         set(PACKAGE_INCLUDE_DIR ${${AVAILABLE_PACKAGE_UC}_INCLUDE_DIR})
         set(PACKAGE_LIBRARIES ${${AVAILABLE_PACKAGE_UC}_LIBRARY} ${${AVAILABLE_PACKAGE_UC}_LIBRARIES})
@@ -284,8 +284,8 @@ function(configure_target TARGET)
            AND "${${AVAILABLE_PACKAGE_UC}_CMAKE_PACKAGE_NAME}" STREQUAL "")
             # There are no CMake configuration files, so manually configure the package using targets of the form
             # <PACKAGE_NAME>::<LIBRARY_NAME>.
-            # Note: a package may also list some system libraries (e.g., bcrypt for libxml2 on Windows), which are not
-            #       of that form and which we therefore link as is.
+            # Note: a package may also list some system libraries (e.g. bcrypt for libxml2 on Windows), which are not of
+            #       that form and which we therefore link as is.
 
             foreach(AVAILABLE_PACKAGE_LIBRARY ${PACKAGE_LIBRARIES})
                 if(    "${AVAILABLE_PACKAGE_LIBRARY}" MATCHES "::"
@@ -311,7 +311,7 @@ function(configure_target TARGET)
         else()
             # There are some CMake configuration files, so use them to configure the package.
             # Note: we always tell find_package() where the package's CMake configuration files are, so that a value of
-            #       <PackageName>_DIR cached by an existing build directory (e.g., for a package that has since been
+            #       <PackageName>_DIR cached by an existing build directory (e.g. for a package that has since been
             #       renamed) cannot take precedence.
 
             set(${${AVAILABLE_PACKAGE_UC}_CMAKE_PACKAGE_NAME}_DIR ${${AVAILABLE_PACKAGE_UC}_CMAKE_DIR})

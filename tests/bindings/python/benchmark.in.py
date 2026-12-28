@@ -26,11 +26,11 @@ THIRTY_THOUSAND_STEPS = 30000
 NANOSECONDS_PER_MILLISECOND = 1.0e6
 BYTES_PER_KILOBYTE = 1024
 
-ResourceLocation = "@RESOURCE_LOCATION@"
+RESOURCE_LOCATION = "@RESOURCE_LOCATION@"
 
 
 def resource_path(relative_path=""):
-    return os.path.realpath(ResourceLocation + "/" + relative_path)
+    return os.path.realpath(RESOURCE_LOCATION + "/" + relative_path)
 
 
 def peak_memory_usage():
@@ -85,10 +85,11 @@ def run_benchmark(name, resource_file, ode_solver=None, number_of_steps=0):
 
         return False
 
-    repetition_count = 5
+    REPETITION_COUNT = 5
+
     times = []
 
-    for _ in range(repetition_count):
+    for _ in range(REPETITION_COUNT):
         start = time.perf_counter()
 
         instance.run()

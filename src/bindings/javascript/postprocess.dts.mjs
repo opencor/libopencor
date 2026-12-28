@@ -121,7 +121,7 @@ for (const [namespace, members] of namespaceData) {
       content = content.replace(data.interfaceDeclaration, '');
     }
 
-    // Add the type declaration (e.g., export type Type = TypeValue<1> | TypeValue<2>;).
+    // Add the type declaration (e.g. export type Type = TypeValue<1> | TypeValue<2>;).
 
     if (data.typeDeclaration) {
       const stripped = data.typeDeclaration.replace(namespaceReferenceRegEx, '').replace(/\|/g, ' | ');

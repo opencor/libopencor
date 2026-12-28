@@ -53,13 +53,13 @@ export function assertIssues(loc, logger, expectedIssues) {
   }
 }
 
-export function assertValue(value, expectedValue, precision) {
-  if (expectedValue === Infinity) {
-    assert.strictEqual(value, Infinity);
+export function assertValue(value, expectedValue, absTol) {
+  if (Math.abs(expectedValue) === Infinity) {
+    assert.strictEqual(Math.abs(value), Infinity);
   } else if (Number.isNaN(expectedValue)) {
     assert.ok(Number.isNaN(value));
   } else {
-    assert.ok(Math.abs(value - expectedValue) < 0.5 * 10 ** -precision);
+    assert.ok(Math.abs(value - expectedValue) <= absTol, `${value} is not within ${absTol} of ${expectedValue}`);
   }
 }
 
@@ -67,34 +67,34 @@ export function assertValues(
   instanceTask,
   index,
   stateValues,
-  statePrecisions,
+  stateAbsTols,
   rateValues,
-  ratePrecisions,
+  rateAbsTols,
   constantValues,
-  constantPrecisions,
+  constantAbsTols,
   computedConstantValues,
-  computedConstantPrecisions,
+  computedConstantAbsTols,
   algebraicValues,
-  algebraicPrecisions
+  algebraicAbsTols
 ) {
   for (let i = 0; i < instanceTask.stateCount; ++i) {
-    assertValue(instanceTask.state(i)[index], stateValues[i], statePrecisions[i]);
+    assertValue(instanceTask.state(i)[index], stateValues[i], stateAbsTols[i]);
   }
 
   for (let i = 0; i < instanceTask.rateCount; ++i) {
-    assertValue(instanceTask.rate(i)[index], rateValues[i], ratePrecisions[i]);
+    assertValue(instanceTask.rate(i)[index], rateValues[i], rateAbsTols[i]);
   }
 
   for (let i = 0; i < instanceTask.constantCount; ++i) {
-    assertValue(instanceTask.constant(i)[index], constantValues[i], constantPrecisions[i]);
+    assertValue(instanceTask.constant(i)[index], constantValues[i], constantAbsTols[i]);
   }
 
   for (let i = 0; i < instanceTask.computedConstantCount; ++i) {
-    assertValue(instanceTask.computedConstant(i)[index], computedConstantValues[i], computedConstantPrecisions[i]);
+    assertValue(instanceTask.computedConstant(i)[index], computedConstantValues[i], computedConstantAbsTols[i]);
   }
 
   for (let i = 0; i < instanceTask.algebraicVariableCount; ++i) {
-    assertValue(instanceTask.algebraicVariable(i)[index], algebraicValues[i], algebraicPrecisions[i]);
+    assertValue(instanceTask.algebraicVariable(i)[index], algebraicValues[i], algebraicAbsTols[i]);
   }
 }
 
@@ -104,4 +104,8 @@ export function resourcePath(resourceRelativePath = '') {
 
 export function fileContents(filePath) {
   return Uint8Array.from(readFileSync(filePath));
+}
+
+export function textFileContents(filePath) {
+  return readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
 }

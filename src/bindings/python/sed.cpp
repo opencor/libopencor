@@ -24,13 +24,13 @@ limitations under the License.
 
 namespace nb = nanobind;
 
-void sedApi(nb::module_ &m)
+void sedApi(nb::module_ &pModule)
 {
     // SedBase API.
 
-    nb::class_<libOpenCOR::SedBase, libOpenCOR::Logger> sedBase(m, "SedBase");
+    nb::class_<libOpenCOR::SedBase, libOpenCOR::Logger> sedBase {pModule, "SedBase"};
 
-    auto setId = [](libOpenCOR::SedBase &pThis, const std::string &pId) {
+    auto setId {[](libOpenCOR::SedBase &pThis, const std::string &pId) {
         // Note: a property setter cannot return whether the value was set, so we raise a ValueError if it wasn't.
 
         if (!libOpenCOR::SedBase::isValidId(pId)) {
@@ -40,7 +40,7 @@ void sedApi(nb::module_ &m)
         if (!pThis.setId(pId)) {
             throw nb::value_error("The id is already used.");
         }
-    };
+    }};
 
     sedBase.def_static("is_valid_id", &libOpenCOR::SedBase::isValidId, "Return whether the given id is a valid SED-ML identifier.", nb::arg("id"))
         .def("is_duplicate_id", &libOpenCOR::SedBase::isDuplicateId, "Return whether the given id is a duplicate.", nb::arg("id"))
@@ -48,19 +48,19 @@ void sedApi(nb::module_ &m)
 
     // SedAbstractTask API.
 
-    nb::class_<libOpenCOR::SedAbstractTask, libOpenCOR::SedBase> sedAbstractTask(m, "SedAbstractTask");
+    nb::class_<libOpenCOR::SedAbstractTask, libOpenCOR::SedBase> sedAbstractTask {pModule, "SedAbstractTask"};
 
     // SedChange API.
 
-    nb::class_<libOpenCOR::SedChange, libOpenCOR::SedBase> sedChange(m, "SedChange");
+    nb::class_<libOpenCOR::SedChange, libOpenCOR::SedBase> sedChange {pModule, "SedChange"};
 
     sedChange.def_prop_ro("target", &libOpenCOR::SedChange::target, "Get the target.");
 
     // SedChangeAttribute API.
 
-    nb::class_<libOpenCOR::SedChangeAttribute, libOpenCOR::SedChange> sedChangeAttribute(m, "SedChangeAttribute");
+    nb::class_<libOpenCOR::SedChangeAttribute, libOpenCOR::SedChange> sedChangeAttribute {pModule, "SedChangeAttribute"};
 
-    auto create = [](const std::string &pComponent, const std::string &pVariable, const std::string &pNewValue) {
+    auto create {[](const std::string &pComponent, const std::string &pVariable, const std::string &pNewValue) {
         // Note: a constructor cannot return nullptr and a property setter cannot return whether the value was set, so
         //       we raise a ValueError if the object couldn't be created or the value wasn't set.
 
@@ -71,22 +71,22 @@ void sedApi(nb::module_ &m)
         }
 
         return res;
-    };
-    auto setComponentName = [](libOpenCOR::SedChangeAttribute &pThis, const std::string &pComponentName) {
+    }};
+    auto setComponentName {[](libOpenCOR::SedChangeAttribute &pThis, const std::string &pComponentName) {
         if (!pThis.setComponentName(pComponentName)) {
             throw nb::value_error("The component name is not a valid CellML identifier.");
         }
-    };
-    auto setVariableName = [](libOpenCOR::SedChangeAttribute &pThis, const std::string &pVariableName) {
+    }};
+    auto setVariableName {[](libOpenCOR::SedChangeAttribute &pThis, const std::string &pVariableName) {
         if (!pThis.setVariableName(pVariableName)) {
             throw nb::value_error("The variable name is not a valid CellML identifier.");
         }
-    };
-    auto setNewValue = [](libOpenCOR::SedChangeAttribute &pThis, const std::string &pNewValue) {
+    }};
+    auto setNewValue {[](libOpenCOR::SedChangeAttribute &pThis, const std::string &pNewValue) {
         if (!pThis.setNewValue(pNewValue)) {
             throw nb::value_error("The new value is not a valid double value.");
         }
-    };
+    }};
 
     sedChangeAttribute.def(nb::new_(create), "Create a SedChangeAttribute object.", nb::arg("component"), nb::arg("variable"), nb::arg("new_value"))
         .def_prop_rw("component_name", &libOpenCOR::SedChangeAttribute::componentName, setComponentName, "The name of the component.")
@@ -95,15 +95,15 @@ void sedApi(nb::module_ &m)
 
     // SedDataDescription API.
 
-    nb::class_<libOpenCOR::SedDataDescription, libOpenCOR::SedBase> sedDataDescription(m, "SedDataDescription");
+    nb::class_<libOpenCOR::SedDataDescription, libOpenCOR::SedBase> sedDataDescription {pModule, "SedDataDescription"};
 
     // SedDataGenerator API.
 
-    nb::class_<libOpenCOR::SedDataGenerator, libOpenCOR::SedBase> sedDataGenerator(m, "SedDataGenerator");
+    nb::class_<libOpenCOR::SedDataGenerator, libOpenCOR::SedBase> sedDataGenerator {pModule, "SedDataGenerator"};
 
     // SedDocument API.
 
-    nb::class_<libOpenCOR::SedDocument, libOpenCOR::Logger> sedDocument(m, "SedDocument");
+    nb::class_<libOpenCOR::SedDocument, libOpenCOR::Logger> sedDocument {pModule, "SedDocument"};
 
     sedDocument.def(nb::new_([]() {
                         return libOpenCOR::SedDocument::create();
@@ -137,7 +137,7 @@ void sedApi(nb::module_ &m)
 
     // SedInstance API.
 
-    nb::class_<libOpenCOR::SedInstance, libOpenCOR::Logger> sedInstance(m, "SedInstance");
+    nb::class_<libOpenCOR::SedInstance, libOpenCOR::Logger> sedInstance {pModule, "SedInstance"};
 
     nb::enum_<libOpenCOR::SedInstance::Status>(sedInstance, "Status")
         .value("Idle", libOpenCOR::SedInstance::Status::IDLE)
@@ -158,70 +158,70 @@ void sedApi(nb::module_ &m)
         .def_prop_ro("tasks", &libOpenCOR::SedInstance::tasks, "Return all the tasks.")
         .def("task", &libOpenCOR::SedInstance::task, "Return the task at the given index.", nb::arg("index"))
         .def("__len__", &libOpenCOR::SedInstance::taskCount)
-        .def("__iter__", [](const libOpenCOR::SedInstance &self) {
-            return nb::iter(nb::cast(self.tasks()));
+        .def("__iter__", [](const libOpenCOR::SedInstance &pThis) {
+            return nb::iter(nb::cast(pThis.tasks()));
         });
 
     // SedInstanceTask API.
 
-    nb::class_<libOpenCOR::SedInstanceTask, libOpenCOR::Logger> sedInstanceTask(m, "SedInstanceTask");
+    nb::class_<libOpenCOR::SedInstanceTask, libOpenCOR::Logger> sedInstanceTask {pModule, "SedInstanceTask"};
 
     sedInstanceTask.def_prop_ro("progress", &libOpenCOR::SedInstanceTask::progress, "Return the progress of this task.")
-        .def_prop_ro("voi", [](const libOpenCOR::SedInstanceTask &self) {
-            const auto &data = self.voi();
+        .def_prop_ro("voi", [](const libOpenCOR::SedInstanceTask &pThis) {
+            const auto &data {pThis.voi()};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
                      "Return the values of the variable of integration as a zero-copy NumPy array.")
         .def_prop_ro("voi_name", &libOpenCOR::SedInstanceTask::voiName, "Return the name of the variable of integration.")
         .def_prop_ro("voi_unit", &libOpenCOR::SedInstanceTask::voiUnit, "Return the unit of the variable of integration.")
         .def_prop_ro("state_count", &libOpenCOR::SedInstanceTask::stateCount, "Return the number of states.")
-        .def("state", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.state(pIndex);
+        .def("state", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.state(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the state at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("state_name", &libOpenCOR::SedInstanceTask::stateName, "Return the name of the state at the given index.", nb::arg("index"))
         .def("state_unit", &libOpenCOR::SedInstanceTask::stateUnit, "Return the unit of the state at the given index.", nb::arg("index"))
         .def_prop_ro("rate_count", &libOpenCOR::SedInstanceTask::rateCount, "Return the number of rates.")
-        .def("rate", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.rate(pIndex);
+        .def("rate", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.rate(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the rate at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("rate_name", &libOpenCOR::SedInstanceTask::rateName, "Return the name of the rate at the given index.", nb::arg("index"))
         .def("rate_unit", &libOpenCOR::SedInstanceTask::rateUnit, "Return the unit of the rate at the given index.", nb::arg("index"))
         .def_prop_ro("constant_count", &libOpenCOR::SedInstanceTask::constantCount, "Return the number of constants.")
-        .def("constant", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.constant(pIndex);
+        .def("constant", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.constant(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the constant at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("constant_name", &libOpenCOR::SedInstanceTask::constantName, "Return the name of the constant at the given index.", nb::arg("index"))
         .def("constant_unit", &libOpenCOR::SedInstanceTask::constantUnit, "Return the unit of the constant at the given index.", nb::arg("index"))
         .def_prop_ro("computed_constant_count", &libOpenCOR::SedInstanceTask::computedConstantCount, "Return the number of computed constants.")
-        .def("computed_constant", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.computedConstant(pIndex);
+        .def("computed_constant", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.computedConstant(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the computed constant at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("computed_constant_name", &libOpenCOR::SedInstanceTask::computedConstantName, "Return the name of the computed constant at the given index.", nb::arg("index"))
         .def("computed_constant_unit", &libOpenCOR::SedInstanceTask::computedConstantUnit, "Return the unit of the computed constant at the given index.", nb::arg("index"))
         .def_prop_ro("algebraic_variable_count", &libOpenCOR::SedInstanceTask::algebraicVariableCount, "Return the number of algebraic variables.")
-        .def("algebraic_variable", [](const libOpenCOR::SedInstanceTask &self, size_t pIndex) {
-            const auto &data = self.algebraicVariable(pIndex);
+        .def("algebraic_variable", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
+            const auto &data {pThis.algebraicVariable(pIndex)};
             size_t shape[1] = {data.size()};
 
-            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(self, nb::rv_policy::reference));
+            return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
              "Return the values of the algebraic variable at the given index as a zero-copy NumPy array.", nb::arg("index"))
         .def("algebraic_variable_name", &libOpenCOR::SedInstanceTask::algebraicVariableName, "Return the name of the algebraic variable at the given index.", nb::arg("index"))
@@ -229,7 +229,7 @@ void sedApi(nb::module_ &m)
 
     // SedModel API.
 
-    nb::class_<libOpenCOR::SedModel, libOpenCOR::SedBase> sedModel(m, "SedModel");
+    nb::class_<libOpenCOR::SedModel, libOpenCOR::SedBase> sedModel {pModule, "SedModel"};
 
     sedModel.def(nb::new_(&libOpenCOR::SedModel::create), "Create a SedModel object.", nb::arg("document"), nb::arg("file"))
         .def_prop_ro("file", &libOpenCOR::SedModel::file, "Return the file.")
@@ -244,45 +244,45 @@ void sedApi(nb::module_ &m)
     // SedOutput API.
 
     nb::class_<libOpenCOR::SedOutput, libOpenCOR::SedBase>
-        sedOutput(m, "SedOutput");
+        sedOutput {pModule, "SedOutput"};
 
     // SedRepeatedTask API.
 
     /*---GRY---
-        nb::class_<libOpenCOR::SedRepeatedTask, libOpenCOR::SedAbstractTask> sedRepeatedTask(m, "SedRepeatedTask");
+        nb::class_<libOpenCOR::SedRepeatedTask, libOpenCOR::SedAbstractTask> sedRepeatedTask {pModule, "SedRepeatedTask"};
 
         sedRepeatedTask.def(nb::new_(&libOpenCOR::SedRepeatedTask::create), "Create a SedRepeatedTask object.", nb::arg("document"));
     */
 
     // SedSimulation API.
 
-    nb::class_<libOpenCOR::SedSimulation, libOpenCOR::SedBase> sedSimulation(m, "SedSimulation");
+    nb::class_<libOpenCOR::SedSimulation, libOpenCOR::SedBase> sedSimulation {pModule, "SedSimulation"};
 
     sedSimulation.def_prop_rw("ode_solver", &libOpenCOR::SedSimulation::odeSolver, &libOpenCOR::SedSimulation::setOdeSolver, "The ODE solver.", nb::arg("ode_solver").none())
         .def_prop_rw("nla_solver", &libOpenCOR::SedSimulation::nlaSolver, &libOpenCOR::SedSimulation::setNlaSolver, "The NLA solver.", nb::arg("nla_solver").none());
 
     // SedAnalysis API.
 
-    nb::class_<libOpenCOR::SedAnalysis, libOpenCOR::SedSimulation> sedAnalysis(m, "SedAnalysis");
+    nb::class_<libOpenCOR::SedAnalysis, libOpenCOR::SedSimulation> sedAnalysis {pModule, "SedAnalysis"};
 
     sedAnalysis.def(nb::new_(&libOpenCOR::SedAnalysis::create), "Create a SedAnalysis object.", nb::arg("document"));
 
     // SedOneStep API.
 
-    nb::class_<libOpenCOR::SedOneStep, libOpenCOR::SedSimulation> sedOneStep(m, "SedOneStep");
+    nb::class_<libOpenCOR::SedOneStep, libOpenCOR::SedSimulation> sedOneStep {pModule, "SedOneStep"};
 
     sedOneStep.def(nb::new_(&libOpenCOR::SedOneStep::create), "Create a SedOneStep object.", nb::arg("document"))
         .def_prop_rw("step", &libOpenCOR::SedOneStep::step, &libOpenCOR::SedOneStep::setStep, "The step.");
 
     // SedSteadyState API.
 
-    nb::class_<libOpenCOR::SedSteadyState, libOpenCOR::SedSimulation> sedSteadyState(m, "SedSteadyState");
+    nb::class_<libOpenCOR::SedSteadyState, libOpenCOR::SedSimulation> sedSteadyState {pModule, "SedSteadyState"};
 
     sedSteadyState.def(nb::new_(&libOpenCOR::SedSteadyState::create), "Create a SedSteadyState object.", nb::arg("document"));
 
     // SedUniformTimeCourse API.
 
-    nb::class_<libOpenCOR::SedUniformTimeCourse, libOpenCOR::SedSimulation> sedUniformTimeCourse(m, "SedUniformTimeCourse");
+    nb::class_<libOpenCOR::SedUniformTimeCourse, libOpenCOR::SedSimulation> sedUniformTimeCourse {pModule, "SedUniformTimeCourse"};
 
     sedUniformTimeCourse.def(nb::new_(&libOpenCOR::SedUniformTimeCourse::create), "Create a SedUniformTimeCourse object.", nb::arg("document"))
         .def_prop_rw("initial_time", &libOpenCOR::SedUniformTimeCourse::initialTime, &libOpenCOR::SedUniformTimeCourse::setInitialTime, "The initial time.")
@@ -292,11 +292,11 @@ void sedApi(nb::module_ &m)
 
     // SedStyle API.
 
-    nb::class_<libOpenCOR::SedStyle, libOpenCOR::SedBase> sedStyle(m, "SedStyle");
+    nb::class_<libOpenCOR::SedStyle, libOpenCOR::SedBase> sedStyle {pModule, "SedStyle"};
 
     // SedTask API.
 
-    nb::class_<libOpenCOR::SedTask, libOpenCOR::SedAbstractTask> sedTask(m, "SedTask");
+    nb::class_<libOpenCOR::SedTask, libOpenCOR::SedAbstractTask> sedTask {pModule, "SedTask"};
 
     sedTask.def(nb::new_(&libOpenCOR::SedTask::create), "Create a SedTask object.", nb::arg("document"), nb::arg("model"), nb::arg("simulation"))
         .def_prop_rw("model", &libOpenCOR::SedTask::model, &libOpenCOR::SedTask::setModel, "The model.", nb::arg("model").none())

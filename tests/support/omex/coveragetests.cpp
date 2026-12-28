@@ -22,8 +22,8 @@ limitations under the License.
 
 TEST(CoverageOmexTest, file)
 {
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"));
-    auto omexFile = libOpenCOR::OmexFile::create(file);
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.omex"))};
+    auto omexFile {libOpenCOR::OmexFile::create(file)};
 
     EXPECT_NE(omexFile->file(0), nullptr);
     EXPECT_NE(omexFile->file(1), nullptr);

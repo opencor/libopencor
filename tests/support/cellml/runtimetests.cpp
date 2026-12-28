@@ -31,7 +31,7 @@ TEST(RuntimeCellmlTest, validRuntime)
 
 TEST(RuntimeCellmlTest, invalidRuntimeBecauseOfAnalysisIssues)
 {
-    static const libOpenCOR::ExpectedIssues expectedIssues {{
+    static const libOpenCOR::ExpectedIssues EXPECTED_ISSUES {{
         {libOpenCOR::Issue::Type::WARNING, "Analyser: the units in 'x = 1.0' in component 'my_component' are not equivalent. 'x' is in 'volt' (i.e. 'ampere^-1 x kilogram x metre^2 x second^-3') while '1.0' is 'dimensionless'."},
         {libOpenCOR::Issue::Type::ERROR, "Analyser: variable 'x' in component 'my_component' is overconstrained."},
     }};
@@ -40,5 +40,5 @@ TEST(RuntimeCellmlTest, invalidRuntimeBecauseOfAnalysisIssues)
     auto cellmlFile {libOpenCOR::CellmlFile::create(file)};
     auto cellmlFileRuntime {cellmlFile->runtime()};
 
-    EXPECT_EQ_ISSUES(cellmlFileRuntime, expectedIssues);
+    EXPECT_EQ_ISSUES(cellmlFileRuntime, EXPECTED_ISSUES);
 }

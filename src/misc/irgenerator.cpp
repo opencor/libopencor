@@ -48,7 +48,7 @@ namespace {
 // variables, arrays of doubles, a structure (for our NLA systems), arithmetic, relational and logical operators, the
 // conditional operator, calls, casts, as well as __attribute__((export_name("..."))) (for our WASM version). The IR it
 // generates mirrors what Clang generates for that subset (with the -cc1 arguments that would normally be used), so that
-// LLVM optimises our code in the same way (e.g., the same intrinsics for our mathematical functions and the same
+// LLVM optimises our code in the same way (e.g. the same intrinsics for our mathematical functions and the same
 // floating-point contractions).
 
 // Tokens.
@@ -690,12 +690,12 @@ private:
         size_t lineStart {0};
         size_t i {0};
 
-        auto isIdentifierCharacter = [](char pCharacter) {
+        auto isIdentifierCharacter {[](char pCharacter) {
             return (std::isalnum(static_cast<unsigned char>(pCharacter)) != 0) || (pCharacter == '_');
-        };
-        auto isDigit = [this](size_t pIndex) {
+        }};
+        auto isDigit {[this](size_t pIndex) {
             return (pIndex < mCode.size()) && (std::isdigit(static_cast<unsigned char>(mCode[pIndex])) != 0);
-        };
+        }};
 
         while (true) {
             // Skip white spaces.
@@ -728,7 +728,7 @@ private:
 
                 token.kind = TokenKind::IDENTIFIER;
             } else if (isDigit(i) || ((character == '.') && isDigit(i + 1))) {
-                // A number, i.e. an integer (e.g., 123) or a floating-point number (e.g., 123.0, .5, 5., or 1.0e-3).
+                // A number, i.e. an integer (e.g. 123) or a floating-point number (e.g. 123.0, .5, 5., or 1.0e-3).
 
                 while (isDigit(i)) {
                     ++i;
@@ -1034,8 +1034,8 @@ private:
     bool parseDeclarator(TypePtr pType, bool pAbstract, Declarator &pDeclarator)
     {
         // A declarator, i.e. a name (unless the declarator is abstract), possibly preceded by pointers (possibly
-        // restrict-qualified) and followed by array sizes and/or function parameters (e.g., *name[3]). It can also be a
-        // pointer to a function (e.g., (*name)(double, double)).
+        // restrict-qualified) and followed by array sizes and/or function parameters (e.g. *name[3]). It can also be a
+        // pointer to a function (e.g. (*name)(double, double)).
         // Note: as in C, a restrict qualifier isn't part of the type of what is being declared, but only of the pointer
         //       that it qualifies and it only matters (see generateFunction()) if it qualifies a parameter, i.e. if it
         //       follows the last '*' of a parameter declarator.
@@ -1068,7 +1068,7 @@ private:
             return false;
         }
 
-        // Array sizes and/or function parameters, which we apply from right to left (e.g., name[2][3] is an array of 2
+        // Array sizes and/or function parameters, which we apply from right to left (e.g. name[2][3] is an array of 2
         // arrays of 3 elements).
 
         struct Suffix
@@ -1763,10 +1763,10 @@ private:
         auto op {pToken.text};
         auto isLogical {(op == "&&") || (op == "||")};
         auto isXor {op == "^"};
-        auto invalidOperands = [&]() {
+        auto invalidOperands {[&]() {
             return failExpr(pToken, std::format("Invalid operands to binary expression ('{}' and '{}')",
                                                 typeName(lhs->type), typeName(rhs->type)));
-        };
+        }};
 
         if (isLogical) {
             if (!isScalar(lhs->type) || !isScalar(rhs->type)) {
@@ -1804,7 +1804,7 @@ private:
         //       subscript, an argument, and the second operand of the conditional operator are all parsed from here,
         //       and since our unary operators and casts are nested in one another.
 
-        DepthGuard depthGuard(mDepth);
+        DepthGuard depthGuard {mDepth};
 
         if (depthGuard.deeper()) {
             return failExpr(current(), "Expression is too deeply nested");
@@ -1899,7 +1899,7 @@ private:
         const auto *fromType {expr->type};
 
         // Note: as Clang does, we keep track of a cast to the same type since it is an expression in its own right
-        //       (e.g., (double) (a ? b : c) is not a conditional operator when it comes to branching on it).
+        //       (e.g. (double) (a ? b : c) is not a conditional operator when it comes to branching on it).
 
         if (isArithmetic(fromType) && isArithmetic(pType)) {
             return (fromType == pType) ?
@@ -2104,7 +2104,7 @@ private:
         ++mPosition;
 
         if (token.text.find_first_of(".eE") != std::string_view::npos) {
-            llvm::APFloat value(llvm::APFloat::IEEEdouble());
+            llvm::APFloat value {llvm::APFloat::IEEEdouble()};
 
             llvm::cantFail(value.convertFromString(token.text, llvm::APFloat::rmNearestTiesToEven));
 
@@ -2342,7 +2342,7 @@ private:
     {
         // The type node for the given type, i.e. a scalar type node for a double, an integer or a pointer ("p<depth>
         // <type>" for a pointer to a double or an integer, and an "any" pointer otherwise), a struct type node for a
-        // structure, and "omnipotent char" for anything else (e.g., an array).
+        // structure, and "omnipotent char" for anything else (e.g. an array).
 
         switch (pType->kind) {
         case Type::Kind::DOUBLE:
@@ -2644,14 +2644,14 @@ private:
                     const auto *layout {dataLayout.getStructLayout(structType)};
                     auto structAlignment {variableAlignment(type)};
                     uint64_t paddingStart {0};
-                    auto zeroInitialisePadding = [&](uint64_t pPaddingEnd) {
+                    auto zeroInitialisePadding {[&](uint64_t pPaddingEnd) {
                         if (paddingStart < pPaddingEnd) {
                             auto *address {mBuilder.CreateConstGEP1_64(mBuilder.getInt8Ty(), variable->value, paddingStart)};
 
                             mBuilder.CreateMemSet(address, mBuilder.getInt8(0), mBuilder.getInt64(pPaddingEnd - paddingStart),
                                                   llvm::commonAlignment(structAlignment, paddingStart));
                         }
-                    };
+                    }};
 
                     for (size_t i {0}; i < type->fields.size(); ++i) {
                         const auto *fieldType {type->fields[i].type};
@@ -2740,7 +2740,7 @@ private:
         if (auto *zext {llvm::dyn_cast<llvm::ZExtInst>(value)}; (zext != nullptr) && zext->getOperand(0)->getType()->isIntegerTy(1)) {
             auto *res {zext->getOperand(0)};
 
-            // Note: the zero extension may still be used (e.g., if it is the result of an assignment).
+            // Note: the zero extension may still be used (e.g. if it is the result of an assignment).
 
             if (zext->use_empty()) {
                 zext->eraseFromParent();
@@ -2755,13 +2755,13 @@ private:
     // Constant evaluation of an expression, as done by Clang when it tries to fold a condition or to find out whether
     // an expression can be evaluated at compile time (see CodeGenFunction::ConstantFoldsToSimpleInteger() and
     // Expr::isEvaluatable()), i.e. using IEEE floating-point semantics, but failing if the evaluation has undefined
-    // behaviour (e.g., a floating-point operation resulting in a NaN, a signed integer overflow, or a double that
-    // cannot be converted to an integer) or if an integer is divided by zero.
+    // behaviour (e.g. a floating-point operation resulting in a NaN, a signed integer overflow, or a double that cannot
+    // be converted to an integer) or if an integer is divided by zero.
 
     struct ConstantValue
     {
         double doubleValue {0.0};
-        llvm::APInt integerValue = llvm::APInt(1, 0);
+        llvm::APInt integerValue {llvm::APInt(1, 0)};
     };
 
     static bool isTrue(const ConstantValue &pValue, TypePtr pType)
@@ -2850,8 +2850,6 @@ private:
         }
 
         if (type->kind == Type::Kind::DOUBLE) {
-            auto lhs {pLhs.doubleValue};
-            auto rhs {pRhs.doubleValue};
             static const std::map<std::string_view, double (*)(double, double)> OPERATIONS {
                 {"+", [](double pX, double pY) {
                      return pX + pY;
@@ -2866,6 +2864,9 @@ private:
                      return pX / pY;
                  }},
             };
+
+            auto lhs {pLhs.doubleValue};
+            auto rhs {pRhs.doubleValue};
             auto res {OPERATIONS.at(op)(lhs, rhs)};
 
             if (std::isnan(res)) {
@@ -3095,7 +3096,7 @@ private:
         // -ffp-contract=on, i.e. when the multiplication is one of the operands of the addition/subtraction, possibly
         // through a negation, and the result of the multiplication is not used for anything else.
 
-        auto multiplication = [](llvm::Value *pValue, bool &pNegated) -> llvm::BinaryOperator * {
+        auto multiplication {[](llvm::Value *pValue, bool &pNegated) -> llvm::BinaryOperator * {
             auto *unaryOperator {llvm::dyn_cast<llvm::UnaryOperator>(pValue)};
 
             pNegated = (unaryOperator != nullptr) && unaryOperator->use_empty() && unaryOperator->getOperand(0)->hasOneUse();
@@ -3103,9 +3104,9 @@ private:
             auto *res {llvm::dyn_cast<llvm::BinaryOperator>(pNegated ? unaryOperator->getOperand(0) : pValue)};
 
             return ((res != nullptr) && (res->getOpcode() == llvm::Instruction::FMul) && (res->use_empty() || pNegated)) ? res : nullptr;
-        };
-        auto fmuladd = [&](llvm::BinaryOperator *pMultiplication, llvm::Value *pNegation, llvm::Value *pAddend,
-                           bool pNegateMultiplication, bool pNegateAddend) {
+        }};
+        auto fmuladd {[&](llvm::BinaryOperator *pMultiplication, llvm::Value *pNegation, llvm::Value *pAddend,
+                          bool pNegateMultiplication, bool pNegateAddend) {
             auto *op0 {pMultiplication->getOperand(0)};
             auto *op1 {pMultiplication->getOperand(1)};
 
@@ -3126,7 +3127,7 @@ private:
             pMultiplication->eraseFromParent();
 
             return res;
-        };
+        }};
         auto negated {false};
 
         if (auto *lhsMultiplication {multiplication(pLhs, negated)}; lhsMultiplication != nullptr) {
@@ -3180,6 +3181,7 @@ private:
             {"-", llvm::Instruction::Sub},
             {"*", llvm::Instruction::Mul},
         };
+
         auto *res {mBuilder.CreateBinOp(OPERATIONS.at(op), lhs, rhs)};
 
         if (auto *instruction {llvm::dyn_cast<llvm::BinaryOperator>(res)}; instruction != nullptr) {
@@ -3254,7 +3256,7 @@ private:
         auto *trueBlock {newBlock()};
         auto *falseBlock {newBlock()};
         auto *endBlock {newBlock()};
-        auto generateOperand = [&](llvm::BasicBlock *pBlock, const Expr &pOperand) {
+        auto generateOperand {[&](llvm::BasicBlock *pBlock, const Expr &pOperand) {
             // Generate the given operand in the given block and return its value and the block in which we end up.
 
             startBlock(pBlock);
@@ -3265,7 +3267,7 @@ private:
             mBuilder.CreateBr(endBlock);
 
             return std::pair {value, block};
-        };
+        }};
 
         generateBranch(*pExpr.operands[0], trueBlock, falseBlock);
 
@@ -3420,7 +3422,7 @@ std::unique_ptr<llvm::Module> generateIr(const std::string &pCode, llvm::LLVMCon
 {
     // Parse the given code.
 
-    Parser parser(pCode, pTarget.longBits);
+    Parser parser {pCode, pTarget.longBits};
 
     if (!parser.parse()) {
         pError = parser.error();
@@ -3435,8 +3437,8 @@ std::unique_ptr<llvm::Module> generateIr(const std::string &pCode, llvm::LLVMCon
     res->setTargetTriple(llvm::Triple(pTarget.triple));
     res->setDataLayout(pTarget.dataLayout);
 
-    for (const auto &[behavior, name, value] : pTarget.moduleFlags) {
-        res->addModuleFlag(static_cast<llvm::Module::ModFlagBehavior>(behavior), name, value);
+    for (const auto &[behaviour, name, value] : pTarget.moduleFlags) {
+        res->addModuleFlag(static_cast<llvm::Module::ModFlagBehavior>(behaviour), name, value);
     }
 
     CodeGenerator(*res, pTarget).generate(parser.functions());
@@ -3451,7 +3453,7 @@ std::string generateIrText(const std::string &pCode, const IrGeneratorTarget &pT
     std::string res;
 
     if (module != nullptr) {
-        llvm::raw_string_ostream stream(res);
+        llvm::raw_string_ostream stream {res};
 
         module->print(stream, nullptr);
     }

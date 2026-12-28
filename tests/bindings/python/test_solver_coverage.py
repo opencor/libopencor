@@ -20,7 +20,7 @@ from utils import assert_issues
 
 
 def test_ode_changes():
-    expected_instantiation_issues = [
+    EXPECTED_INSTANTIATION_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "Task instance | Change attribute: the variable of integration 'time' in component 'environment' cannot be changed. Only state variables and constants can be changed.",
@@ -38,7 +38,7 @@ def test_ode_changes():
             "Task instance | Change attribute: the algebraic variable 'i_Stim' in component 'membrane' cannot be changed. Only state variables and constants can be changed.",
         ],
     ]
-    expected_run_issues = [
+    EXPECTED_RUN_ISSUES = [
         [
             loc.Issue.Type.Warning,
             "Task | Change attribute: the variable of integration 'time' in component 'environment' cannot be changed. Only state variables and constants can be changed.",
@@ -61,14 +61,14 @@ def test_ode_changes():
     document = loc.SedDocument(file)
     instance = document.instantiate()
 
-    assert_issues(instance, expected_instantiation_issues)
+    assert_issues(instance, EXPECTED_INSTANTIATION_ISSUES)
 
     # Running our instance should report the same issues, but our changes that could not be applied should have been
     # ignored rather than prevent our instance from being run, i.e. our change that could be applied should have been
     # applied.
 
     assert instance.run() > 0.0
-    assert_issues(instance, expected_run_issues)
+    assert_issues(instance, EXPECTED_RUN_ISSUES)
 
     instance_task = instance.tasks[0]
 
@@ -78,16 +78,16 @@ def test_ode_changes():
     # Running our instance again should report the same issues (rather than accumulate them).
 
     assert instance.run() > 0.0
-    assert_issues(instance, expected_run_issues)
+    assert_issues(instance, EXPECTED_RUN_ISSUES)
 
     # Instantiating our document again should report the same issues (rather than accumulate them).
 
     other_instance = document.instantiate()
 
-    assert_issues(other_instance, expected_instantiation_issues)
+    assert_issues(other_instance, EXPECTED_INSTANTIATION_ISSUES)
 
     assert other_instance.run() > 0.0
-    assert_issues(other_instance, expected_run_issues)
+    assert_issues(other_instance, EXPECTED_RUN_ISSUES)
 
 
 def test_algebraic_changes():
@@ -139,7 +139,7 @@ def test_algebraic_changes():
     )
 
 
-def test_repr():
+def test_solver_repr():
     # Note: this has no C++ or JavaScript equivalent since a solver has no representation in C++ or JavaScript.
 
     file = loc.File(utils.resource_path("cellml_2.omex"))

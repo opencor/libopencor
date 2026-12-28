@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Note: when upgrading libcurl, also update our list of trusted certificate authorities (see ../cacert/README.md).
+
 set(PACKAGE_NAME libcurl)
 set(PACKAGE_VERSION 8.23.0)
 set(PACKAGE_REPOSITORY curl)
@@ -30,56 +32,59 @@ if(LIBOPENCOR_PREBUILT_LIBCURL)
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 b65d205e89acd68a8b1440e604c00cba74afe2f1)
+                                 d55d356379954d491f59cfd07fb63845aa284ad1)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 6f8df2aab6897da8d0d3e46bf582f15025f383e5)
+                                 3acd71274a80d02136d5793ea8ed2f4974853cc1)
             endif()
         else()
             if(INTEL_MODE)
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 e9818dc5e0e31a609cb0d30d5cee76aa279d2873)
+                                 6185d4cae400a39f91bf313ed2a1294fbf7d59f1)
             else()
                 retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                                  ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                                 b4aec527207a2f2c4807acc9fee1cd3e6c1faed5)
+                                 9c842416b900059ea31b23400ae7d198c815d788)
             endif()
         endif()
     elseif(APPLE)
         if(INTEL_MODE)
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             1da10e11109172b4cec483e873f82e2580710a2b)
+                             d947bb344e18035a10de78c05bed2da249542809)
         else()
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             25a8c67d7746bfc2dc3a68e76c42944e2a8350d2)
+                             502b87763429b38d9d2186da329983ffe7bede1b)
         endif()
     else()
         if(INTEL_MODE)
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             695ebf81d47cefef66aa557ae023f2e26ab57a71)
+                             31b1ebe6370820f2f5e04874225e71fa2ceab010)
         else()
             retrieve_package(${PACKAGE_NAME} ${PACKAGE_VERSION}
                              ${PACKAGE_REPOSITORY} ${RELEASE_TAG}
-                             288711be0f4f92fa21da8777d0c49e1a9717dafa)
+                             b7e4b3f1e1cce35786c3fde8a031d96e27d1ae8b)
         endif()
     endif()
 else()
     # Build our package.
     # Note #1: libOpenCOR only uses libcurl to download files over HTTP(S) (following redirects, if needed), so we only
-    #          build its HTTP(S) support and disable the features that we don't use (e.g., cookies, HSTS, DoH, MIME,
+    #          build its HTTP(S) support and disable the features that we don't use (e.g. cookies, HSTS, DoH, MIME,
     #          WebSockets, and most authentication methods, incl. NTLM) as well as libcurl's verbose strings (since we
     #          never report libcurl's messages). We don't need zlib either since we never ask for compressed content.
     #          However, we keep proxy support (and Basic authentication) since libcurl honours the http_proxy,
     #          https_proxy, and no_proxy environment variables, which some users may rely on.
     # Note #2: we prepend our OpenSSL include directory to CMAKE_C_FLAGS so that it comes before any other include
     #          directory. Otherwise, on macOS (Intel), libcurl gets compiled against Homebrew's OpenSSL headers (in
-    #          /usr/local/include), which are configured differently from our OpenSSL (e.g., with engine and OCSP
+    #          /usr/local/include), which are configured differently from our OpenSSL (e.g. with engine and OCSP
     #          support), and linking against our OpenSSL libraries then fails.
+    # Note #3: on macOS, we build libcurl with support for Apple's SecTrust, so that it can (if asked to, using
+    #          CURLSSLOPT_NATIVE_CA) also trust the certificate authorities that are trusted by the Keychain (e.g. that
+    #          of a company). This is not needed on Windows, where CURLSSLOPT_NATIVE_CA is always supported.
 
     if(THIRD_PARTY_C_FLAGS)
         set(LIBCURL_C_FLAGS ${THIRD_PARTY_C_FLAGS})
@@ -88,6 +93,10 @@ else()
     endif()
 
     string(STRIP "-I${OPENSSL_INCLUDE_DIR} ${LIBCURL_C_FLAGS}" LIBCURL_C_FLAGS)
+
+    if(APPLE)
+        set(PLATFORM_CMAKE_ARGS -DUSE_APPLE_SECTRUST=ON)
+    endif()
 
     build_package(${PACKAGE_NAME}
         URL
@@ -136,6 +145,7 @@ else()
             -DENABLE_UNIX_SOCKETS=OFF
             -DHTTP_ONLY=ON
             -DOPENSSL_ROOT_DIR=${OPENSSL_ROOT_DIR}
+            ${PLATFORM_CMAKE_ARGS}
             -DUSE_LIBIDN2=OFF
             -DUSE_NGHTTP2=OFF
     )

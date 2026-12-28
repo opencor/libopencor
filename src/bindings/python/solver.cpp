@@ -22,11 +22,11 @@ limitations under the License.
 
 namespace nb = nanobind;
 
-void solverApi(nb::module_ &m)
+void solverApi(nb::module_ &pModule)
 {
     // Solver API.
 
-    nb::class_<libOpenCOR::Solver, libOpenCOR::Logger> solver(m, "Solver");
+    nb::class_<libOpenCOR::Solver, libOpenCOR::Logger> solver {pModule, "Solver"};
 
     nb::enum_<libOpenCOR::Solver::Type>(solver, "Type")
         .value("Ode", libOpenCOR::Solver::Type::ODE)
@@ -35,27 +35,27 @@ void solverApi(nb::module_ &m)
     solver.def_prop_ro("type", &libOpenCOR::Solver::type, "Return the type.")
         .def_prop_ro("id", &libOpenCOR::Solver::id, "Return the (KiSAO) id.")
         .def_prop_ro("name", &libOpenCOR::Solver::name, "Return the name.")
-        .def("__repr__", [](const libOpenCOR::Solver &self) {
-            return "Solver(name=\"" + self.name() + "\")";
+        .def("__repr__", [](const libOpenCOR::Solver &pThis) {
+            return "Solver(name=\"" + pThis.name() + "\")";
         });
 
     // SolverOde API.
 
-    nb::class_<libOpenCOR::SolverOde, libOpenCOR::Solver> solverOde(m, "SolverOde");
+    nb::class_<libOpenCOR::SolverOde, libOpenCOR::Solver> solverOde {pModule, "SolverOde"};
 
     // SolverOdeFixedStep API.
 
-    nb::class_<libOpenCOR::SolverOdeFixedStep, libOpenCOR::SolverOde> solverOdeFixedStep(m, "SolverOdeFixedStep");
+    nb::class_<libOpenCOR::SolverOdeFixedStep, libOpenCOR::SolverOde> solverOdeFixedStep {pModule, "SolverOdeFixedStep"};
 
     solverOdeFixedStep.def_prop_rw("step", &libOpenCOR::SolverOdeFixedStep::step, &libOpenCOR::SolverOdeFixedStep::setStep, "The step.");
 
     // SolverNla API.
 
-    nb::class_<libOpenCOR::SolverNla, libOpenCOR::Solver> solverNla(m, "SolverNla");
+    nb::class_<libOpenCOR::SolverNla, libOpenCOR::Solver> solverNla {pModule, "SolverNla"};
 
     // SolverCvode API.
 
-    nb::class_<libOpenCOR::SolverCvode, libOpenCOR::SolverOde> solverCvode(m, "SolverCvode");
+    nb::class_<libOpenCOR::SolverCvode, libOpenCOR::SolverOde> solverCvode {pModule, "SolverCvode"};
 
     nb::enum_<libOpenCOR::SolverCvode::IntegrationMethod>(solverCvode, "IntegrationMethod")
         .value("AdamsMoulton", libOpenCOR::SolverCvode::IntegrationMethod::ADAMS_MOULTON)
@@ -92,25 +92,25 @@ void solverApi(nb::module_ &m)
 
     // SolverForwardEuler API.
 
-    nb::class_<libOpenCOR::SolverForwardEuler, libOpenCOR::SolverOdeFixedStep> solverForwardEuler(m, "SolverForwardEuler");
+    nb::class_<libOpenCOR::SolverForwardEuler, libOpenCOR::SolverOdeFixedStep> solverForwardEuler {pModule, "SolverForwardEuler"};
 
     solverForwardEuler.def(nb::new_(&libOpenCOR::SolverForwardEuler::create), "Create a SolverForwardEuler object.");
 
     // SolverFourthOrderRungeKutta API.
 
-    nb::class_<libOpenCOR::SolverFourthOrderRungeKutta, libOpenCOR::SolverOdeFixedStep> solverFourthOrderRungeKutta(m, "SolverFourthOrderRungeKutta");
+    nb::class_<libOpenCOR::SolverFourthOrderRungeKutta, libOpenCOR::SolverOdeFixedStep> solverFourthOrderRungeKutta {pModule, "SolverFourthOrderRungeKutta"};
 
     solverFourthOrderRungeKutta.def(nb::new_(&libOpenCOR::SolverFourthOrderRungeKutta::create), "Create a SolverFourthOrderRungeKutta object.");
 
     // SolverHeun API.
 
-    nb::class_<libOpenCOR::SolverHeun, libOpenCOR::SolverOdeFixedStep> solverHeun(m, "SolverHeun");
+    nb::class_<libOpenCOR::SolverHeun, libOpenCOR::SolverOdeFixedStep> solverHeun {pModule, "SolverHeun"};
 
     solverHeun.def(nb::new_(&libOpenCOR::SolverHeun::create), "Create a SolverHeun object.");
 
     // SolverKinsol API.
 
-    nb::class_<libOpenCOR::SolverKinsol, libOpenCOR::SolverNla> solverKinsol(m, "SolverKinsol");
+    nb::class_<libOpenCOR::SolverKinsol, libOpenCOR::SolverNla> solverKinsol {pModule, "SolverKinsol"};
 
     nb::enum_<libOpenCOR::SolverKinsol::LinearSolver>(solverKinsol, "LinearSolver")
         .value("Dense", libOpenCOR::SolverKinsol::LinearSolver::DENSE)
@@ -127,7 +127,7 @@ void solverApi(nb::module_ &m)
 
     // SolverSecondOrderRungeKutta API.
 
-    nb::class_<libOpenCOR::SolverSecondOrderRungeKutta, libOpenCOR::SolverOdeFixedStep> solverSecondOrderRungeKutta(m, "SolverSecondOrderRungeKutta");
+    nb::class_<libOpenCOR::SolverSecondOrderRungeKutta, libOpenCOR::SolverOdeFixedStep> solverSecondOrderRungeKutta {pModule, "SolverSecondOrderRungeKutta"};
 
     solverSecondOrderRungeKutta.def(nb::new_(&libOpenCOR::SolverSecondOrderRungeKutta::create), "Create a SolverSecondOrderRungeKutta object.");
 }

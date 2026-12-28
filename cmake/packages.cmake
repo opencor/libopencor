@@ -408,7 +408,7 @@ if(NOT WIN32 AND NOT APPLE AND NOT EMSCRIPTEN)
 endif()
 
 # Build our third-party libraries for x86-64-v3 on Intel (see X86_64_V3_COMPILER_FLAGS in src/CMakeLists.txt).
-# Note: setting CMAKE_C_FLAGS/CMAKE_CXX_FLAGS replaces the default flags that CMake would otherwise use (e.g., /EHsc for
+# Note: setting CMAKE_C_FLAGS/CMAKE_CXX_FLAGS replaces the default flags that CMake would otherwise use (e.g. /EHsc for
 #       MSVC), so we start from those default flags.
 
 if(X86_64_V3_COMPILER_FLAGS)
@@ -421,9 +421,9 @@ if(THIRD_PARTY_C_FLAGS)
     set(CMAKE_CXX_FLAGS_ARGS -DCMAKE_CXX_FLAGS=${THIRD_PARTY_CXX_FLAGS})
 endif()
 
-# Note: we set CMAKE_INSTALL_LIBDIR to lib since, on some Linux distributions (e.g., the AlmaLinux-based manylinux
+# Note: we set CMAKE_INSTALL_LIBDIR to lib since, on some Linux distributions (e.g. the AlmaLinux-based manylinux
 #       container in which we build our Linux third-party libraries), GNUInstallDirs would otherwise use lib64. We also
-#       specify its type since, otherwise, a third-party library that sets it as a PATH cache variable (e.g., libSEDML)
+#       specify its type since, otherwise, a third-party library that sets it as a PATH cache variable (e.g. libSEDML)
 #       would have CMake convert it to an absolute path relative to the build directory rather than to the install
 #       prefix.
 
@@ -455,7 +455,7 @@ if(EMSCRIPTEN)
     # Note #1: we are using the same CMake variables that we used to build libOpenCOR, so that we can build our
     #          third-party libraries in the same way that we built libOpenCOR.
     # Note #2: with Emscripten 7, libc++ no longer includes some headers indirectly, but some third-party libraries may
-    #          use something from them without including them (e.g., libCellML uses std::strtod() without including
+    #          use something from them without including them (e.g. libCellML uses std::strtod() without including
     #          <cstdlib> and libSBML uses std::nothrow without including <new>), so we force their inclusion.
 
     list(APPEND CMAKE_ARGS
@@ -483,7 +483,7 @@ else()
     endif()
 endif()
 
-# Get ready to use nmake/make for some third-party libraries (e.g., OpenSSL).
+# Get ready to use nmake/make for some third-party libraries (e.g. OpenSSL).
 
 if(WIN32)
     set(MAKE_NMAKE_COMMAND nmake)

@@ -68,9 +68,9 @@ endif()
 
 # The LLVM libraries that libOpenCOR needs on every platform, i.e. those that LLVM's optimisation pipeline and code
 # generation need. The platform-specific ones are added through EXTRA_LLVM_LIBRARIES above.
-# Note: this list is also the list of LLVM libraries that we build and package (see LLVM_DISTRIBUTION_COMPONENTS
-#       below), so it must be the full transitive closure of the libraries that we link against, and not just those
-#       that we reference directly (LLVM's configuration fails otherwise, naming the missing library). This is why, for
+# Note: this list is also the list of LLVM libraries that we build and package (see LLVM_DISTRIBUTION_COMPONENTS below),
+#       so it must be the full transitive closure of the libraries that we link against, and not just those that we
+#       reference directly (LLVM's configuration fails otherwise, naming the missing library). This is why, for
 #       instance, LLVMSymbolize and the debug information libraries that it needs are in the list even though we never
 #       symbolise anything: LLVMProfileData, which LLVMPasses needs, depends on them.
 
@@ -215,12 +215,12 @@ elseif(NOT ONLY_BUILD_JAVASCRIPT_THIRD_PARTY_LIBRARIES)
     #          code never contains any vector operations (see LLVM_ENABLE_VECTOR_IR below). None of this changes the
     #          code that LLVM generates for us.
     # Note #3: libOpenCOR never uses LLVM's RTTI (we don't derive from any of LLVM's classes nor use dynamic_cast or
-    #          typeid on them), so we build LLVM without RTTI, whatever the platform. We also compile the only files
-    #          of ours that include LLVM headers without RTTI (see src/CMakeLists.txt) since some compilers would
-    #          otherwise emit, in those files, some typeinfo that references LLVM's own typeinfo.
-    # Note #4: we only build and install the LLVM libraries that we need (see LLVM_LIBRARIES), together with
-    #          LLVM's headers and CMake files, using LLVM's distribution support. So, our package, as well as the CMake
-    #          files that it contains, only include those libraries.
+    #          typeid on them), so we build LLVM without RTTI, whatever the platform. We also compile the only files of
+    #          ours that include LLVM headers without RTTI (see src/CMakeLists.txt) since some compilers would otherwise
+    #          emit, in those files, some typeinfo that references LLVM's own typeinfo.
+    # Note #4: we only build and install the LLVM libraries that we need (see LLVM_LIBRARIES), together with LLVM's
+    #          headers and CMake files, using LLVM's distribution support. So, our package, as well as the CMake files
+    #          that it contains, only include those libraries.
 
     if(EMSCRIPTEN)
         set(LLVM_TARGETS_TO_BUILD WebAssembly)
@@ -263,8 +263,8 @@ elseif(NOT ONLY_BUILD_JAVASCRIPT_THIRD_PARTY_LIBRARIES)
 
     # Build our WASM version of LLVM with size optimisation and as LLVM bitcode (-flto), so that it gets optimised as a
     # whole (and stripped of whatever we don't use) when we link our .wasm file (see src/CMakeLists.txt).
-    # Note #1: this doesn't affect the quality of the code that LLVM generates for us. It only affects its own size
-    #          and, to some extent, how fast it can compile code.
+    # Note #1: this doesn't affect the quality of the code that LLVM generates for us. It only affects its own size and,
+    #          to some extent, how fast it can compile code.
     # Note #2: we only do this for our WASM version, which size is what matters most to us since our Web OpenCOR
     #          dynamically imports it. OpenCOR keeps LLVM's default release flags so that they compile our models as
     #          fast as possible.

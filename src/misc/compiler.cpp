@@ -48,8 +48,8 @@ std::string llvmErrorMessage(llvm::Error pError)
 {
     std::string res;
 
-    llvm::handleAllErrors(std::move(pError), [&res](const llvm::ErrorInfoBase &errorInfo) {
-        res = errorInfo.message();
+    llvm::handleAllErrors(std::move(pError), [&res](const llvm::ErrorInfoBase &pErrorInfo) {
+        res = pErrorInfo.message();
     });
 
     res[0] = static_cast<char>(toupper(res[0]));
@@ -87,7 +87,7 @@ void optimise(llvm::Module &pModule, llvm::TargetMachine &pTargetMachine)
         return pPassId != "DSEPass";
     });
 
-    llvm::PassBuilder passBuilder(&pTargetMachine, pipelineTuningOptions, std::nullopt, &passInstrumentationCallbacks);
+    llvm::PassBuilder passBuilder {&pTargetMachine, pipelineTuningOptions, std::nullopt, &passInstrumentationCallbacks};
     llvm::LoopAnalysisManager loopAnalysisManager;
     llvm::FunctionAnalysisManager functionAnalysisManager;
     llvm::CGSCCAnalysisManager cgsccAnalysisManager;
@@ -149,19 +149,19 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
     // but we don't use one. So, to patch the binary directly handles both issues reliably across all LLVM versions.
     // Also, since we are going through the imports of the WASM module, check that it only imports functions that we
     // provide (see WASM_FUNCTION_IMPORTS). Indeed, LLVM may replace a call to a mathematical function with a call to
-    // another one (e.g., pow(2.0, x) with exp2(x)), in which case our WASM module could not be instantiated.
+    // another one (e.g. pow(2.0, x) with exp2(x)), in which case our WASM module could not be instantiated.
     // Note: we return a description of the first problem that we come across, if any.
 
     std::string res;
 
     // Helper to decode ULEB128.
 
-    auto decodeULEB128 = [](const unsigned char *data, size_t &pos) -> size_t {
+    auto decodeULEB128 {[](const unsigned char *pData, size_t &pPos) -> size_t {
         size_t res {0};
         unsigned shift {0};
 
         while (true) {
-            auto byte {data[pos++]};
+            auto byte {pData[pPos++]};
 
             res |= static_cast<size_t>(byte & 0x7f) << shift;
 
@@ -171,44 +171,44 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
 
             shift += 7;
         }
-    };
+    }};
 
     // Helper to encode ULEB128 into a buffer and return the number of bytes written.
 
-    auto encodeULEB128 = [](unsigned char *buffer, size_t value) -> size_t {
+    auto encodeULEB128 {[](unsigned char *pBuffer, size_t pValue) -> size_t {
         size_t res {0};
 
         do {
-            auto byte {value & 0x7f};
+            auto byte {pValue & 0x7f};
 
-            value >>= 7;
+            pValue >>= 7;
 
-            if (value != 0) {
+            if (pValue != 0) {
                 byte |= 0x80;
             }
 
-            buffer[res++] = byte;
-        } while (value != 0);
+            pBuffer[res++] = byte;
+        } while (pValue != 0);
 
         return res;
-    };
+    }};
 
     // Helper to add a delta to a fixed 5-byte LEB128 encoding. The WebAssembly backend always emits section sizes as a
     // non-canonical 5-byte encoding (all continuation bits set except the last). Simply incrementing the first byte
     // overflows when the base value exceeds 125, corrupting the multi-byte decode. This helper propagates the carry
     // through all 5 bytes.
 
-    auto addToLeb128Size = [](unsigned char *bytes, size_t delta) {
-        for (int i = 0; i < 5 && delta != 0; ++i) {
-            auto val {bytes[i] & 0x7F};
+    auto addToLeb128Size {[](unsigned char *pBytes, size_t pDelta) {
+        for (int i {0}; i < 5 && pDelta != 0; ++i) {
+            auto val {pBytes[i] & 0x7F};
 
-            val += delta;
+            val += pDelta;
 
-            bytes[i] = static_cast<unsigned char>((val & 0x7F) | (bytes[i] & 0x80));
+            pBytes[i] = static_cast<unsigned char>((val & 0x7F) | (pBytes[i] & 0x80));
 
-            delta = val >> 7;
+            pDelta = val >> 7;
         }
-    };
+    }};
 
     // Check that the module is a valid WebAssembly binary with a magic number and version. If not, just return without
     // patching.
@@ -238,7 +238,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
             // Look for the target_features custom section to check if it contains the shared-mem feature.
 
             auto nameSize {decodeULEB128(pWasmModule.data(), pos)};
-            std::string_view sectionName(reinterpret_cast<const char *>(pWasmModule.data()) + pos, nameSize);
+            std::string_view sectionName {reinterpret_cast<const char *>(pWasmModule.data()) + pos, nameSize};
 
             pos += nameSize;
 
@@ -247,7 +247,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                 auto count {decodeULEB128(pWasmModule.data(), pos)};
                 auto hasSharedMem {false};
 
-                for (size_t i = 0; i < count && pos < sectionEnd; ++i) {
+                for (size_t i {0}; i < count && pos < sectionEnd; ++i) {
                     auto prefix {pWasmModule[pos++]};
                     auto featureNameSize {decodeULEB128(pWasmModule.data(), pos)};
 
@@ -279,7 +279,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                         'e',
                         'm',
                     };
-                    static constexpr auto SHARED_MEM_FEATURE_SIZE = sizeof(SHARED_MEM_FEATURE);
+                    static constexpr auto SHARED_MEM_FEATURE_SIZE {sizeof(SHARED_MEM_FEATURE)};
 
                     pWasmModule.insert(pWasmModule.begin() + static_cast<std::vector<unsigned char>::difference_type>(sectionEnd),
                                        SHARED_MEM_FEATURE, SHARED_MEM_FEATURE + SHARED_MEM_FEATURE_SIZE);
@@ -294,7 +294,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
         } else if (sectionId == 2) { // Import section.
             auto numImports {decodeULEB128(pWasmModule.data(), pos)};
 
-            for (size_t i = 0; i < numImports && pos < sectionEnd; ++i) {
+            for (size_t i {0}; i < numImports && pos < sectionEnd; ++i) {
                 // Decode and skip the module name.
 
                 auto moduleSize {decodeULEB128(pWasmModule.data(), pos)};
@@ -304,7 +304,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                 // Decode and skip the field name.
 
                 auto fieldNameSize {decodeULEB128(pWasmModule.data(), pos)};
-                std::string_view fieldName(reinterpret_cast<const char *>(pWasmModule.data()) + pos, fieldNameSize);
+                std::string_view fieldName {reinterpret_cast<const char *>(pWasmModule.data()) + pos, fieldNameSize};
 
                 pos += fieldNameSize;
 
@@ -346,7 +346,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                     // Note: LLVM currently emits a 32-bit, non-shared memory import without a maximum size (i.e. flags
                     //       0x00), but we handle a memory import with a maximum size (i.e. flags 0x01) and/or that is
                     //       already shared (i.e. flags 0x03) in case a future version of LLVM does so. Any other flags
-                    //       (e.g., a 64-bit memory) are not supported.
+                    //       (e.g. a 64-bit memory) are not supported.
 
                     if (pos < sectionEnd) {
                         static constexpr unsigned char HAS_MAXIMUM {0x01};
@@ -431,13 +431,13 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
     // Create a target machine for our target, i.e. a generic WebAssembly CPU with the atomics, bulk memory and SIMD
     // features (which libOpenCOR itself is built with) for our WASM version and the host CPU for our native versions
     // (since we JIT our code on the machine that runs it).
-    // Note #1: our target machine is used to optimise our code (e.g., to decide whether and how to vectorise it) and,
+    // Note #1: our target machine is used to optimise our code (e.g. to decide whether and how to vectorise it) and,
     //          for our WASM version, to generate it. Our native versions generate it using our ORC-based JIT, which
     //          uses its own target machine, but for the same host CPU and features.
     // Note #2: Clang's driver maps the host CPU's features onto its own list of AArch64 extensions, which we cannot do
     //          without it, so on AArch64 we optimise our code using the features that the host CPU implies. On x86-64,
     //          we do use the host CPU's features, as the driver does for -march=native. Indeed, the operating system
-    //          may not support all the features that the host CPU's name implies (e.g., AVX in some virtual machines),
+    //          may not support all the features that the host CPU's name implies (e.g. AVX in some virtual machines),
     //          in which case getHostCPUFeatures() reports them as disabled.
 
 #ifdef __EMSCRIPTEN__
@@ -676,7 +676,7 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
     optimise(*module, *targetMachine);
 
 #if defined(BUILDING_ON_WINDOWS) && defined(BUILDING_ON_ARM)
-    // On Windows on ARM, our ORC-based JIT uses RuntimeDyld which relocates the address of an external function (e.g.,
+    // On Windows on ARM, our ORC-based JIT uses RuntimeDyld which relocates the address of an external function (e.g.
     // cos() when it is used as a function pointer) using an ADRP instruction, i.e. within ±4 GB of our code and without
     // checking that range. So, we would end up with an invalid address for a function that is further away (as is
     // typically the case for a function in a DLL). To avoid this, we import our external functions (as if they were in
@@ -744,7 +744,7 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
 
     llvm::legacy::PassManager passManager;
     llvm::SmallVector<char, 0> outputBuffer;
-    llvm::raw_svector_ostream output(outputBuffer);
+    llvm::raw_svector_ostream output {outputBuffer};
 
     if (targetMachine->addPassesToEmitFile(passManager, output, nullptr, llvm::CodeGenFileType::ObjectFile)) {
         addError("The target machine cannot emit some WebAssembly code.");

@@ -20,7 +20,10 @@ limitations under the License.
 
 #include "libopencor/logger.h"
 
+#include <vector>
+
 namespace libsedml {
+class SedBase;
 class SedDocument;
 } // namespace libsedml
 
@@ -43,11 +46,17 @@ public:
 
     static SedmlFilePtr create(const FilePtr &pFile);
 
-    void populateDocument(const SedDocumentPtr &pDocument);
+    const libsedml::SedDocument *document() const;
+
+    void populateDocument(const SedDocumentPtr &pDocument, Logger::Impl &pLogger);
+    void populateTasks(const SedDocumentPtr &pDocument);
 
     Strings ids() const;
+    std::vector<const libsedml::SedBase *> elements() const;
 
     Strings unresolvedReferences() const;
+
+    void updateDataDescriptionSources(libsedml::SedDocument *pDocument, const std::string &pBasePath) const;
 
 private:
     class Impl;

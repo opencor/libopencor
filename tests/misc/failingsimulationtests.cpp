@@ -22,9 +22,9 @@ TEST(FailingSimulationTest, basic)
 {
     // Default simulation.
 
-    auto file = libOpenCOR::File::create(libOpenCOR::resourcePath("misc/failablesimulation.omex"));
-    auto document = libOpenCOR::SedDocument::create(file);
-    auto instance = document->instantiate();
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("misc/failablesimulation.omex"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto instance {document->instantiate()};
 
     EXPECT_NE(instance->run(), 0.0);
     EXPECT_FALSE(instance->hasIssues());

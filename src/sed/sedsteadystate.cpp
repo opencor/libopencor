@@ -18,6 +18,9 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedDocument.h"
+#include "sedml/SedSteadyState.h"
+
 #include <memory>
 
 namespace libOpenCOR {
@@ -34,6 +37,11 @@ void SedSteadyState::Impl::serialise(xmlNodePtr pNode) const
     SedSimulation::Impl::serialise(node);
 
     xmlAddChild(pNode, node);
+}
+
+libsedml::SedSimulation *SedSteadyState::Impl::createSedmlSimulation(libsedml::SedDocument *pSedmlDocument) const
+{
+    return pSedmlDocument->createSteadyState();
 }
 
 SedSteadyState::SedSteadyState(const SedDocumentPtr &pDocument)

@@ -90,7 +90,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
 
         // Restrict-qualify the pointer parameters of computeRates() and computeVariables() since they never point to
         // the same array (i.e. our ODE solvers and SedInstanceTask never pass the same array twice), something that
-        // allows LLVM to optimise our code further (e.g., by not reloading the value of a state after having computed a
+        // allows LLVM to optimise our code further (e.g. by not reloading the value of a state after having computed a
         // rate).
 
         if (differentialModel) {
@@ -139,7 +139,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
 #ifdef __EMSCRIPTEN__
         // Export our various methods.
 
-        auto exportJavaScriptName = [](const std::string &pName) -> std::string {
+        auto exportJavaScriptName {[](const std::string &pName) -> std::string {
             std::string exportName;
 
             exportName.reserve(pName.size() + 31); // NOLINT
@@ -149,9 +149,9 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
             exportName += "\")))\n";
 
             return exportName;
-        };
+        }};
 
-        auto prependExportName = [&exportJavaScriptName](const std::string &pName, const std::string &pCode) {
+        auto prependExportName {[&exportJavaScriptName](const std::string &pName, const std::string &pCode) {
             auto exportName {exportJavaScriptName(pName)};
             std::string res;
 
@@ -161,7 +161,7 @@ CellmlFileRuntime::Impl::Impl(const CellmlFilePtr &pCellmlFile, const SolverNlaP
             res += pCode;
 
             return res;
-        };
+        }};
 
         generatorProfile->setImplementationInitialiseArraysMethodString(differentialModel,
                                                                         prependExportName("initialiseArrays", generatorProfile->implementationInitialiseArraysMethodString(differentialModel)));
@@ -219,7 +219,7 @@ extern void nlaSolve(uintptr_t nlaSolverAddress, void (*objectiveFunction)(doubl
 
         if (pNlaSolver != nullptr) {
             std::unordered_set<size_t> handledNlaSystemIndices;
-            const auto &analyserEquations = pCellmlFile->analyserModel()->analyserEquations();
+            const auto &analyserEquations {pCellmlFile->analyserModel()->analyserEquations()};
 
             handledNlaSystemIndices.reserve(analyserEquations.size());
 
@@ -243,7 +243,7 @@ extern void nlaSolve(uintptr_t nlaSolverAddress, void (*objectiveFunction)(doubl
         // Compile the generated code.
         // Note: only our four methods need to be accessible from outside of our generated code (our objective functions
         //       are only ever passed to nlaSolve() by our generated code), so we let our compiler know about them, so
-        //       that all our other functions (e.g., findRoot0()) can be made internal.
+        //       that all our other functions (e.g. findRoot0()) can be made internal.
 
         static const Strings ENTRY_POINTS {"initialiseArrays", "computeComputedConstants", "computeRates", "computeVariables"};
 
@@ -267,7 +267,7 @@ extern void nlaSolve(uintptr_t nlaSolverAddress, void (*objectiveFunction)(doubl
         mWasmStackSize = WASM_STACK_MARGIN_SIZE + wasmStackSize;
 
         {
-            const std::scoped_lock lock(sLiveWasmModuleIdsMutex);
+            const std::scoped_lock lock {sLiveWasmModuleIdsMutex};
 
             sLiveWasmModuleIds.insert(mWasmModuleId);
         }
@@ -356,7 +356,7 @@ CellmlFileRuntime::Impl::~Impl()
     // Our WebAssembly code is not live anymore, so our JavaScript workers can remove its compiled version from their
     // cache (see initialiseWorkerWasmJS()).
 
-    const std::scoped_lock lock(sLiveWasmModuleIdsMutex);
+    const std::scoped_lock lock {sLiveWasmModuleIdsMutex};
 
     sLiveWasmModuleIds.erase(mWasmModuleId);
 }
@@ -367,11 +367,11 @@ CellmlFileRuntime::Impl::~Impl()
 // exported functions into the current thread's WebAssembly table, so C++ can call them directly through function
 // pointers without any JavaScript round trip. The WebAssembly.Module, i.e. our compiled WebAssembly code, is cached by
 // each JavaScript worker, so that our WebAssembly code is not compiled again each time we (re)initialise an instance
-// task (e.g., at the start of each run), and it is removed from that cache once its runtime has been deleted. If some
+// task (e.g. at the start of each run), and it is removed from that cache once its runtime has been deleted. If some
 // table slots have already been allocated in that table, then reuse them rather than grow the table again, which would
 // otherwise both grow the table unboundedly and keep previously created WebAssembly instances alive forever.
 // Note: we keep track of our table slots using the table itself rather than the current thread since a table belongs to
-//       a JavaScript worker, which is reused by different threads over time (e.g., each asynchronous run is done in a
+//       a JavaScript worker, which is reused by different threads over time (e.g. each asynchronous run is done in a
 //       new thread, but most likely by the same worker).
 
 // clang-format off
@@ -429,8 +429,8 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
             nlaSolve: _wasmNlaSolve,
 
             // Arithmetic operators.
-            // Note: LLVM may optimise pow(b, x), where b is a power of two (e.g., 2.0, 4.0, or 0.5), to exp2(n*x), so
-            //       we also need exp2().
+            // Note: LLVM may optimise pow(b, x), where b is a power of two (e.g. 2.0, 4.0, or 0.5), to exp2(n*x), so we
+            //       also need exp2().
 
             pow: _pow,
             sqrt: _sqrt,
@@ -499,7 +499,7 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
     }
 
     // Install our functions, installing each objective function at a slot determined by its NLA system index, so that
-    // C++ can compute its table slot (see wasmNlaSolve()). Also, clear the slots that we don't need (e.g., the slot of
+    // C++ can compute its table slot (see wasmNlaSolve()). Also, clear the slots that we don't need (e.g. the slot of
     // computeRates() for an algebraic model), so that no previously created WebAssembly instance is kept alive.
 
     for (let i = 0; i < slots.count; ++i) {
@@ -513,17 +513,17 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
 
 // The base index, in the current thread's WebAssembly table, of the current thread's runtime functions (each thread
 // lazily creates its own WebAssembly instance, see initialiseWorkerWasmJS()). This is thread-local since the table
-// slots are only valid on the thread on which they were installed.
+// slots are only valid on the thread on which they were installed. Similarly, sWasmStack is the stack of the current
+// thread's WebAssembly instance (see initialiseWorkerWasmJS()). It is shared by all our instances on the current thread
+// (since only one of them can be used at a time) and only ever grows.
 // Note: the function pointers returned by computeRates(), initialiseArraysForDifferentialModel(), etc. are computed
 //       from this thread-local base. They must only be called from the current thread (calling them from a different
 //       thread, which has its own WebAssembly instance with different table slots, will silently execute the wrong
 //       code). Solvers that cache these function pointers (see SolverOde::mComputeRates and
 //       SolverCvodeUserData::computeRates) inherit this thread-affinity constraint.
-// Similarly, sWasmStack is the stack of the current thread's WebAssembly instance (see initialiseWorkerWasmJS()). It is
-// shared by all our instances on the current thread (since only one of them can be used at a time) and only ever grows.
 
 namespace {
-thread_local int sWasmFunctionBase = 0; // NOLINT
+thread_local int sWasmFunctionBase {0}; // NOLINT
 thread_local std::vector<double> sWasmStack; // NOLINT
 } // namespace
 
@@ -538,7 +538,7 @@ void CellmlFileRuntime::Impl::initialiseWorkerWasm() const
     std::vector<int> liveWasmModuleIds;
 
     {
-        const std::scoped_lock lock(sLiveWasmModuleIdsMutex);
+        const std::scoped_lock lock {sLiveWasmModuleIdsMutex};
 
         liveWasmModuleIds.assign(sLiveWasmModuleIds.begin(), sLiveWasmModuleIds.end());
     }
@@ -555,11 +555,11 @@ void CellmlFileRuntime::Impl::initialiseWorkerWasm() const
 //   - Slot 3: computeVariables(); and
 //   - Slot 4+i: objectiveFunction<i>().
 
-static constexpr intptr_t INITIALISE_ARRAYS_TABLE_OFFSET = 0;
-static constexpr intptr_t COMPUTE_COMPUTED_CONSTANTS_TABLE_OFFSET = 1;
-static constexpr intptr_t COMPUTE_RATES_TABLE_OFFSET = 2;
-static constexpr intptr_t COMPUTE_VARIABLES_TABLE_OFFSET = 3;
-static constexpr intptr_t OBJECTIVE_FUNCTIONS_TABLE_OFFSET = 4;
+static constexpr intptr_t INITIALISE_ARRAYS_TABLE_OFFSET {0};
+static constexpr intptr_t COMPUTE_COMPUTED_CONSTANTS_TABLE_OFFSET {1};
+static constexpr intptr_t COMPUTE_RATES_TABLE_OFFSET {2};
+static constexpr intptr_t COMPUTE_VARIABLES_TABLE_OFFSET {3};
+static constexpr intptr_t OBJECTIVE_FUNCTIONS_TABLE_OFFSET {4};
 
 // The function that our generated code calls to solve an NLA system (see initialiseWorkerWasmJS()), with the objective
 // function given by its NLA system index. It is called directly from WebAssembly and it simply resolves the table slot

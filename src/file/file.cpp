@@ -58,9 +58,9 @@ File::Impl::Impl(const std::string &pFileNameOrUrl, bool pRetrieveContents)
             }
         }
     } else if (pRetrieveContents) {
-        // Note #1: we use the std::error_code version of std::filesystem::exists() so that nothing gets thrown (e.g.,
-        //          if the file name is too long), in which case we consider that the file doesn't exist.
-        // Note #2: a file name with a null character (e.g., "/some/path/file.txt\0.cellml") cannot exist, but
+        // Note #1: we use the std::error_code version of std::filesystem::exists() so that nothing gets thrown (e.g. if
+        //          the file name is too long), in which case we consider that the file doesn't exist.
+        // Note #2: a file name with a null character (e.g. "/some/path/file.txt\0.cellml") cannot exist, but
         //          std::filesystem::exists() would only consider the file name up to that null character (i.e.
         //          "/some/path/file.txt").
 
@@ -103,6 +103,7 @@ void File::Impl::checkType(const FilePtr &pOwner, bool pResetType)
         removeAllIssues();
 
         mType = Type::UNKNOWN_FILE;
+        mTypeChecked = false;
 
         mCellmlFile = nullptr;
         mSedmlFile = nullptr;
@@ -185,6 +186,8 @@ void File::Impl::setContents(const UnsignedChars &pContents)
 {
     mContents = pContents;
 
+    ++mContentsVersion;
+
     mTypeChecked = false;
     mContentsRetrieved = true;
 }
@@ -233,6 +236,15 @@ Strings File::Impl::unresolvedReferences() const
     }
 
     return res;
+}
+
+FilePtr File::Impl::masterFile() const
+{
+    if (mType == Type::OMEX_FILE) {
+        return mOmexFile->masterFile();
+    }
+
+    return {};
 }
 
 bool File::Impl::hasChildFiles() const
@@ -303,6 +315,24 @@ const FilePtr &File::Impl::childFile(const std::string &pFileName) const
     }
 
     return NO_FILE_PTR;
+}
+
+FilePtr File::Impl::setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents) const
+{
+    if (mType == Type::OMEX_FILE) {
+        return mOmexFile->setFileContents(pFileName, pContents);
+    }
+
+    return {};
+}
+
+UnsignedChars File::Impl::omexContents(const SedDocumentPtr &pDocument) const
+{
+    if (mType == Type::OMEX_FILE) {
+        return mOmexFile->contents(pDocument);
+    }
+
+    return {};
 }
 
 File::File(const std::string &pFileNameOrUrl, bool pRetrieveContents)
@@ -411,6 +441,11 @@ Strings File::unresolvedReferences() const
     return pimpl()->unresolvedReferences();
 }
 
+FilePtr File::masterFile() const noexcept
+{
+    return pimpl()->masterFile();
+}
+
 bool File::hasChildFiles() const noexcept
 {
     return pimpl()->hasChildFiles();
@@ -447,6 +482,16 @@ const FilePtr &File::childFile(const std::string &pFileName) const noexcept
 #else
     return pimpl()->childFile(pFileName);
 #endif
+}
+
+FilePtr File::setChildFileContents(const std::string &pFileName, const UnsignedChars &pContents)
+{
+    return pimpl()->setChildFileContents(pFileName, pContents);
+}
+
+UnsignedChars File::omexContents(const SedDocumentPtr &pDocument) const
+{
+    return pimpl()->omexContents(pDocument);
 }
 
 } // namespace libOpenCOR

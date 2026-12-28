@@ -26,8 +26,8 @@ import { assertIssues } from './utils.js';
 
 const loc = await libOpenCOR();
 
-const expectedNoIssues = [];
-const expectedUnknownFileIssues = [
+const EXPECTED_NO_ISSUES = [];
+const EXPECTED_UNKNOWN_FILE_ISSUES = [
   [loc.Issue.Type.ERROR, 'The file is not a CellML file, a SED-ML file, or an OMEX file.']
 ];
 
@@ -48,7 +48,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.url, '');
     assert.strictEqual(file.path, filePath);
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
   });
 
   test('Existing relative local file', () => {
@@ -67,7 +67,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.fileName, 'cellml_2.cellml');
     assert.strictEqual(file.path, 'cellml_2.cellml');
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
   });
 
   test('Non-existing relative local file', () => {
@@ -81,7 +81,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.url, '');
     assert.strictEqual(file.path, 'dir/file.txt');
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
   });
 
   test('Non-existing relative local file with leading parent directories', () => {
@@ -95,7 +95,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.url, '');
     assert.strictEqual(file.path, '../models/lorenz.cellml');
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
   });
 
   test('Too long local file name', () => {
@@ -109,11 +109,11 @@ test.describe('File basic tests', () => {
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
   });
 
   test('Local file with null character', () => {
-    // A file name with a null character cannot exist and must never be truncated at that null character (e.g.,
+    // A file name with a null character cannot exist and must never be truncated at that null character (e.g.
     // "/some/path/file.txt\0.cellml" must not be considered to be "/some/path/file.txt").
     // Note: the file is of unknown type and has no issues since our JavaScript bindings never retrieve the contents of
     //       a file.
@@ -127,12 +127,12 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.url, '');
     assert.strictEqual(file.path, fileName);
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
     assert.strictEqual(new loc.File(filePath).isAliasOf(file), false);
   });
 
   test('Local file with non-UTF-8 character', () => {
-    // A file name that is not valid UTF-8 (e.g., "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
+    // A file name that is not valid UTF-8 (e.g. "/some/path/\xFF.cellml", which is what "file:///some/path/%FF.cellml"
     // gets percent-decoded to) must not result in an exception being thrown and must be kept as is.
     // Note: the file is of unknown type and has no issues since our JavaScript bindings never retrieve the contents of
     //       a file.
@@ -146,10 +146,10 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.url, '');
     assert.strictEqual(file.path, fileName);
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
     assert.strictEqual(new loc.File(`file://${utils.resourcePath('%FF.cellml')}`).isAliasOf(file), true);
 
-    // A file name with a character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also kept as is.
+    // A file name with a character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also kept as is.
 
     const emojiFileName = utils.resourcePath('\u{1f600}.cellml');
     const emojiFile = new loc.File(emojiFileName);
@@ -157,7 +157,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(emojiFile.type.value, loc.File.Type.UNKNOWN_FILE.value);
     assert.strictEqual(emojiFile.fileName.endsWith('\u{1f600}.cellml'), true);
     assert.strictEqual(emojiFile.fileName, emojiFileName);
-    assertIssues(loc, emojiFile, expectedNoIssues);
+    assertIssues(loc, emojiFile, EXPECTED_NO_ISSUES);
     assert.strictEqual(new loc.File(`file://${utils.resourcePath('%F0%9F%98%80.cellml')}`).isAliasOf(emojiFile), true);
   });
 
@@ -168,7 +168,7 @@ test.describe('File basic tests', () => {
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
   });
 
   test('URL-based local file', () => {
@@ -183,7 +183,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.url, '');
     assert.strictEqual(file.path, filePath);
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
 
     // A scheme is case-insensitive.
 
@@ -207,14 +207,15 @@ test.describe('File basic tests', () => {
     // Note: the file names are not canonicalised against the local file system since our JavaScript bindings use a
     //       virtual file system.
 
+    const NOT_A_MODEL = new TextEncoder().encode('not a model');
+
     const dir = path.join(os.tmpdir(), 'libopencor_local_files_with_percent_signs');
     const cellmlContents = utils.fileContents(utils.resourcePath('cellml_2.cellml'));
-    const notAModel = new TextEncoder().encode('not a model');
 
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'a%20model.cellml'), cellmlContents);
     fs.writeFileSync(path.join(dir, 'b%20c.cellml'), cellmlContents);
-    fs.writeFileSync(path.join(dir, 'b c.cellml'), notAModel);
+    fs.writeFileSync(path.join(dir, 'b c.cellml'), NOT_A_MODEL);
 
     const a = new loc.File(path.join(dir, 'a%20model.cellml'));
     const b = new loc.File(path.join(dir, 'b%20c.cellml'));
@@ -226,18 +227,20 @@ test.describe('File basic tests', () => {
 
     assert.strictEqual(a.type.value, loc.File.Type.CELLML_FILE.value);
     assert.strictEqual(a.fileName, path.join(dir, 'a%20model.cellml'));
-    assertIssues(loc, a, expectedNoIssues);
+    assertIssues(loc, a, EXPECTED_NO_ISSUES);
     assert.strictEqual(b.type.value, loc.File.Type.CELLML_FILE.value);
     assert.strictEqual(b.fileName, path.join(dir, 'b%20c.cellml'));
     assert.deepStrictEqual(b.contents(), cellmlContents);
-    assertIssues(loc, b, expectedNoIssues);
+    assertIssues(loc, b, EXPECTED_NO_ISSUES);
     assert.strictEqual(bc.isAliasOf(b), false);
     assert.strictEqual(bc.fileName, path.join(dir, 'b c.cellml'));
-    assert.deepStrictEqual(bc.contents(), notAModel);
+    assert.deepStrictEqual(bc.contents(), NOT_A_MODEL);
 
     // The path of a "file" URL is, however, decoded.
 
-    const dirUrl = `file://${dir}`;
+    const FILE_SCHEME = 'file://';
+
+    const dirUrl = `${FILE_SCHEME}${dir}`;
 
     assert.strictEqual(new loc.File(`${dirUrl}/b%2520c.cellml`).isAliasOf(b), true);
     assert.strictEqual(new loc.File(`${dirUrl}/b%20c.cellml`).isAliasOf(bc), true);
@@ -264,14 +267,16 @@ test.describe('File basic tests', () => {
       true
     );
 
-    for (const [encodedUrl, otherUrl] of [
+    const URLS = [
       ['https://example.com/a%2Fb.cellml', 'https://example.com/a/b.cellml'],
       ['https://example.com/x/..%2Fy.cellml', 'https://example.com/y.cellml'],
       ['https://example.com/a%3Fb.cellml', 'https://example.com/a?b.cellml'],
       ['https://example.com/a%23b.cellml', 'https://example.com/a#b.cellml'],
       ['https://example.com/a%2520b.cellml', 'https://example.com/a%20b.cellml'],
       ['https://example.com/a%5Cb.cellml', 'https://example.com/a/b.cellml']
-    ]) {
+    ];
+
+    for (const [encodedUrl, otherUrl] of URLS) {
       const encodedFile = new loc.File(encodedUrl);
       const otherFile = new loc.File(otherUrl);
 
@@ -295,7 +300,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(nonUtf8File.url, 'https://example.com/\udcff.cellml');
     assert.strictEqual(new loc.File(nonUtf8File.url).isAliasOf(nonUtf8File), true);
 
-    // A percent-encoded character that is outside of the Basic Multilingual Plane (e.g., an emoji) is also decoded.
+    // A percent-encoded character that is outside of the Basic Multilingual Plane (e.g. an emoji) is also decoded.
 
     const emojiFile = new loc.File('https://example.com/%F0%9F%98%80.cellml');
 
@@ -451,7 +456,7 @@ test.describe('File basic tests', () => {
     assert.strictEqual(file.url, '');
     assert.strictEqual(file.path, filePath);
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
 
     const someUnknownContents = utils.fileContents(filePath);
 
@@ -459,7 +464,7 @@ test.describe('File basic tests', () => {
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
     assert.deepStrictEqual(file.contents(), someUnknownContents);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('Remote virtual file', () => {
@@ -476,7 +481,7 @@ test.describe('File basic tests', () => {
       'https://raw.githubusercontent.com/opencor/libopencor/master/tests/res/unknown_file.txt'
     );
     assert.deepStrictEqual(file.contents(), Uint8Array.from([]));
-    assertIssues(loc, file, expectedNoIssues);
+    assertIssues(loc, file, EXPECTED_NO_ISSUES);
 
     const filePath = utils.resourcePath('unknown_file.txt');
     const someUnknownContents = utils.fileContents(filePath);
@@ -485,14 +490,13 @@ test.describe('File basic tests', () => {
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
     assert.deepStrictEqual(file.contents(), someUnknownContents);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('Remote virtual file matching local file', () => {
     // A remote file that has no local copy has an empty file name, so it must never be confused with a local file that
     // has an empty file name.
 
-    const fileManager = loc.FileManager.instance();
     const remoteFile = new loc.File(utils.REMOTE_FILE);
     const localFile = new loc.File('');
 
@@ -500,8 +504,8 @@ test.describe('File basic tests', () => {
     assert.strictEqual(remoteFile.fileName, '');
     assert.strictEqual(localFile.fileName, '');
     assert.strictEqual(localFile.url, '');
-    assert.strictEqual(fileManager.fileFromFileNameOrUrl('').isAliasOf(localFile), true);
-    assert.strictEqual(fileManager.fileFromFileNameOrUrl(utils.REMOTE_FILE).isAliasOf(remoteFile), true);
+    assert.strictEqual(loc.FileManager.instance().fileFromFileNameOrUrl('').isAliasOf(localFile), true);
+    assert.strictEqual(loc.FileManager.instance().fileFromFileNameOrUrl(utils.REMOTE_FILE).isAliasOf(remoteFile), true);
   });
 
   test('File manager', () => {
@@ -556,5 +560,25 @@ test.describe('File basic tests', () => {
     assert.strictEqual(fileManager.file(1), null);
     assert.strictEqual(fileManager.fileFromFileNameOrUrl(utils.REMOTE_FILE), null);
     assert.strictEqual(fileManager.fileFromFileNameOrUrl(utils.resourcePath('unknown_file.txt')), null);
+  });
+
+  test('Deleted file manager', () => {
+    // Deleting a file manager object only deletes that object, i.e. neither the file manager itself nor another object
+    // that refers to it.
+    // Note: this has no C++ or Python equivalent since a file manager cannot be deleted in C++ or Python.
+
+    const file = new loc.File(utils.resourcePath('file.txt'));
+    const fileManager = loc.FileManager.instance();
+    const deletedFileManager = loc.FileManager.instance();
+
+    deletedFileManager.delete();
+
+    assert.strictEqual(deletedFileManager.isDeleted(), true);
+    assert.throws(() => deletedFileManager.fileCount, { name: 'BindingError' });
+    assert.strictEqual(fileManager.isDeleted(), false);
+    assert.strictEqual(fileManager.fileCount, 1);
+    assert.strictEqual(fileManager.file(0).isAliasOf(file), true);
+    assert.strictEqual(loc.FileManager.instance().isAliasOf(fileManager), true);
+    assert.strictEqual(loc.FileManager.instance().fileCount, 1);
   });
 });

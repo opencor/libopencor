@@ -27,7 +27,7 @@ test.describe('Logger coverage tests', () => {
     loc.FileManager.instance().reset();
   });
 
-  test('hasIssues', () => {
+  test('Has issues', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -35,7 +35,7 @@ test.describe('Logger coverage tests', () => {
     assert.strictEqual(file.hasIssues, false);
   });
 
-  test('issueCount', () => {
+  test('Issue count', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -43,7 +43,7 @@ test.describe('Logger coverage tests', () => {
     assert.strictEqual(file.issueCount, 0);
   });
 
-  test('issues', () => {
+  test('Issues', () => {
     const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -51,7 +51,7 @@ test.describe('Logger coverage tests', () => {
     assert.strictEqual(file.issues.length, 0);
   });
 
-  test('issue()', () => {
+  test('Issue', () => {
     const file = new loc.File(utils.resourcePath('error.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -60,75 +60,7 @@ test.describe('Logger coverage tests', () => {
     assert.strictEqual(file.issue(file.issueCount), null);
   });
 
-  test('hasErrors', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    assert.strictEqual(file.hasErrors, false);
-  });
-
-  test('errorCount', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    assert.strictEqual(file.errorCount, 0);
-  });
-
-  test('errors', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    assert.strictEqual(file.errors.length, 0);
-  });
-
-  test('error()', () => {
-    const file = new loc.File(utils.resourcePath('error.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    assert.notStrictEqual(file.error(0), null);
-    assert.strictEqual(file.error(file.errorCount), null);
-  });
-
-  test('hasWarnings', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    assert.strictEqual(file.hasWarnings, false);
-  });
-
-  test('warningCount', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    assert.strictEqual(file.warningCount, 0);
-  });
-
-  test('warnings', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    assert.strictEqual(file.warnings.length, 0);
-  });
-
-  test('warning()', () => {
-    const file = new loc.File(utils.resourcePath('cellml_2.sedml'));
-
-    file.setContents(utils.fileContents(file.path));
-
-    const document = new loc.SedDocument(file);
-
-    assert.notStrictEqual(document.warning(0), null);
-    assert.strictEqual(document.warning(document.warningCount), null);
-  });
-
-  test('toString()', () => {
+  test('Issue to string', () => {
     // Note: this has no C++ equivalent since an issue cannot be converted to a string in C++.
 
     const file = new loc.File(utils.resourcePath('error.cellml'));
@@ -139,5 +71,73 @@ test.describe('Logger coverage tests', () => {
 
     assert.notStrictEqual(issue, null);
     assert.strictEqual(String(issue), issue.description);
+  });
+
+  test('Has errors', () => {
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.hasErrors, false);
+  });
+
+  test('Error count', () => {
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.errorCount, 0);
+  });
+
+  test('Errors', () => {
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.errors.length, 0);
+  });
+
+  test('Error', () => {
+    const file = new loc.File(utils.resourcePath('error.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.notStrictEqual(file.error(0), null);
+    assert.strictEqual(file.error(file.errorCount), null);
+  });
+
+  test('Has warnings', () => {
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.hasWarnings, false);
+  });
+
+  test('Warning count', () => {
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.warningCount, 0);
+  });
+
+  test('Warnings', () => {
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.warnings.length, 0);
+  });
+
+  test('Warning', () => {
+    const file = new loc.File(utils.resourcePath('cellml_2.sedml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+
+    assert.notStrictEqual(document.warning(0), null);
+    assert.strictEqual(document.warning(document.warningCount), null);
   });
 });

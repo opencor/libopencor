@@ -37,11 +37,11 @@ __attribute__((weak)) uint32_t arc4random()
         __builtin_abort();
     }
 
-    uint32_t res = 0;
-    size_t offset = 0;
+    uint32_t res {0};
+    size_t offset {0};
 
     while (offset < sizeof(res)) {
-        ssize_t bytesRead = read(fd, reinterpret_cast<char *>(&res) + offset, sizeof(res) - offset);
+        ssize_t bytesRead {read(fd, reinterpret_cast<char *>(&res) + offset, sizeof(res) - offset)};
 
         if (bytesRead > 0) {
             offset += static_cast<size_t>(bytesRead);
@@ -79,10 +79,10 @@ __attribute__((weak)) void arc4random_buf(void *pBuf, size_t pSize)
         __builtin_abort();
     }
 
-    size_t offset = 0;
+    size_t offset {0};
 
     while (offset < pSize) {
-        ssize_t bytesRead = read(fd, static_cast<char *>(pBuf) + offset, pSize - offset);
+        ssize_t bytesRead {read(fd, static_cast<char *>(pBuf) + offset, pSize - offset)};
 
         if (bytesRead > 0) {
             offset += static_cast<size_t>(bytesRead);
@@ -108,7 +108,7 @@ __attribute__((weak)) uint32_t arc4random_uniform(uint32_t pUpperBound)
         return 0;
     }
 
-    uint32_t rejectionThreshold = -pUpperBound % pUpperBound;
+    uint32_t rejectionThreshold {-pUpperBound % pUpperBound};
     uint32_t number;
 
     do {

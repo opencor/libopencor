@@ -32,7 +32,7 @@ int main(int pArgC, char *pArgV[])
 
     std::uintmax_t fileSize {std::filesystem::file_size(pArgV[1])};
     char *buffer {new char[fileSize]};
-    std::ifstream file(pArgV[1], std::ios::binary);
+    std::ifstream file {pArgV[1], std::ios::binary};
 
     file.read(buffer, fileSize);
 

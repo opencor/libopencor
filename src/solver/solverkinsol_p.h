@@ -32,12 +32,12 @@ namespace libOpenCOR {
 class SolverKinsol::Impl final: public SolverNla::Impl
 {
 public:
-    std::string mErrorMessage;
-
     static constexpr auto DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS {200};
     static constexpr auto DEFAULT_LINEAR_SOLVER {LinearSolver::DENSE};
     static constexpr auto DEFAULT_UPPER_HALF_BANDWIDTH {0};
     static constexpr auto DEFAULT_LOWER_HALF_BANDWIDTH {0};
+
+    std::string mErrorMessage;
 
     int mMaximumNumberOfIterations {DEFAULT_MAXIMUM_NUMBER_OF_ITERATIONS};
     LinearSolver mLinearSolver {DEFAULT_LINEAR_SOLVER};
@@ -68,7 +68,7 @@ public:
 
     // Note: we keep some KINSOL objects for each NLA system that we solve, i.e. for each objective function and size,
     //       and reuse them across solve() calls since creating them is expensive and a model may have several NLA
-    //       systems, which are typically solved in turn (e.g., each time the rates of a DAE model are computed). This
+    //       systems, which are typically solved in turn (e.g. each time the rates of a DAE model are computed). This
     //       means that a SolverKinsol instance is NOT thread-safe for concurrent solve() calls (multiple threads
     //       sharing the same solver instance would race on these objects). The intended usage model is one solver
     //       instance per simulation thread.

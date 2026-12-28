@@ -46,6 +46,9 @@ public:
 
     void serialise(xmlNodePtr pNode) const override;
 
+    void updateSedmlChange(libsedml::SedChange *pSedmlChange) const override;
+    void addSedmlChange(libsedml::SedModel *pSedmlModel) const override;
+
     void apply(SedInstanceTask::Impl *pInstanceTaskPimpl, const libcellml::AnalyserModelPtr &pAnalyserModel) const;
 };
 

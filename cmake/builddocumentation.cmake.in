@@ -16,6 +16,13 @@ cmake_minimum_required(VERSION @CMAKE_MINIMUM_REQUIRED_VERSION@)
 
 project(@DOCUMENTATION_NAME@)
 
+# Note: our INSTALL_COMMAND below copies the generated HTML files, so the external project's install prefix is never
+#       used, but we still want it to be within our build directory rather than CMake's default (e.g. /usr/local).
+
+if(POLICY CMP0225)
+    cmake_policy(SET CMP0225 NEW)
+endif()
+
 include(ExternalProject)
 
 ExternalProject_Add(@DOCUMENTATION_NAME@

@@ -31,7 +31,7 @@ SolverOdeFixedStep::Impl::Impl(const std::string &pId, const std::string &pName)
 
 void SolverOdeFixedStep::Impl::populate(libsedml::SedAlgorithm *pAlgorithm)
 {
-    auto addUnknownParameterWarning = [this](const std::string &pKisaoId) {
+    auto addUnknownParameterWarning {[this](const std::string &pKisaoId) {
         std::string warning;
 
         warning.reserve(pKisaoId.size() + 49); // NOLINT
@@ -41,7 +41,7 @@ void SolverOdeFixedStep::Impl::populate(libsedml::SedAlgorithm *pAlgorithm)
         warning += "' is not recognised. It will be ignored.";
 
         addWarning(warning);
-    };
+    }};
 
     for (unsigned int i {0}; i < pAlgorithm->getNumAlgorithmParameters(); ++i) {
         auto *algorithmParameter {pAlgorithm->getAlgorithmParameter(i)};

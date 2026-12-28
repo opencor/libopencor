@@ -21,8 +21,8 @@ limitations under the License.
 namespace libOpenCOR {
 
 namespace {
-thread_local uintptr_t sNlaSolverAddress = 0; // NOLINT
-thread_local bool sNlaSolveFailed = false; // NOLINT
+thread_local uintptr_t sNlaSolverAddress {0}; // NOLINT
+thread_local bool sNlaSolveFailed {false}; // NOLINT
 } // namespace
 
 void nlaSolve(uintptr_t pNlaSolverAddress, void (*pObjectiveFunction)(double *, double *, void *),

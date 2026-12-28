@@ -17,7 +17,6 @@ limitations under the License.
 #include "cellmlfile.h"
 #include "compiler.h"
 #include "irgenerator.h"
-#include "utils.h"
 
 #include "tests/utils.h"
 
@@ -231,7 +230,7 @@ bool sameDouble(double pExpected, double pActual)
 
 bool closeDouble(double pExpected, double pActual)
 {
-    // Whether the given doubles are the same or close enough (e.g., because of a floating-point contraction).
+    // Whether the given doubles are the same or close enough (e.g. because of a floating-point contraction).
 
     static constexpr double TOLERANCE {1.0e-12};
 
@@ -297,44 +296,47 @@ double f12(double a, double b, double c) { return a+b+c; }
 )"));
 
     static const std::vector<std::pair<const char *, double (*)(double, double, double)>> EXPECTED {
-        {"f1", [](double a, double b, double c) {
-             return std::fma(a, b, c);
+        {"f1", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, pC);
          }},
-        {"f2", [](double a, double b, double c) {
-             return std::fma(a, b, c);
+        {"f2", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, pC);
          }},
-        {"f3", [](double a, double b, double c) {
-             return std::fma(a, b, -c);
+        {"f3", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, -pC);
          }},
-        {"f4", [](double a, double b, double c) {
-             return std::fma(-a, b, c);
+        {"f4", [](double pA, double pB, double pC) {
+             return std::fma(-pA, pB, pC);
          }},
-        {"f5", [](double a, double b, double c) {
-             return std::fma(-a, b, c);
+        {"f5", [](double pA, double pB, double pC) {
+             return std::fma(-pA, pB, pC);
          }},
-        {"f6", [](double a, double b, double c) {
-             return std::fma(-a, b, c);
+        {"f6", [](double pA, double pB, double pC) {
+             return std::fma(-pA, pB, pC);
          }},
-        {"f7", [](double a, double b, double c) {
-             return std::fma(a, b, c);
+        {"f7", [](double pA, double pB, double pC) {
+             return std::fma(pA, pB, pC);
          }},
-        {"f8", [](double a, double b, double c) {
-             return -(a + b) + c;
+        {"f8", [](double pA, double pB, double pC) {
+             return -(pA + pB) + pC;
          }},
-        {"f9", [](double a, double b, double c) {
-             const volatile double x {a * b};
-             return x + c;
+        {"f9", [](double pA, double pB, double pC) {
+             const volatile double x {pA * pB};
+
+             return x + pC;
          }},
-        {"f10", [](double a, double b, double c) {
-             const volatile double x {-(a * b)};
-             return x + c;
+        {"f10", [](double pA, double pB, double pC) {
+             const volatile double x {-(pA * pB)};
+
+             return x + pC;
          }},
-        {"f11", [](double a, double b, double c) {
-             const volatile double x {a * b};
-             return -x + c;
+        {"f11", [](double pA, double pB, double pC) {
+             const volatile double x {pA * pB};
+
+             return -x + pC;
          }},
-        {"f12", [](double a, double b, double c) {
-             return a + b + c;
+        {"f12", [](double pA, double pB, double pC) {
+             return pA + pB + pC;
          }},
     };
     static constexpr double A {0.1};
@@ -422,9 +424,9 @@ double pointers(S *s, S *t) { return ((s ? s : t)->x) + (!s ? 1.0 : 0.0); }
             EXPECT_TRUE(sameDouble((a > b) ? ((a > 0.0) ? a : minusA) : ((b > 0.0) ? b : ((a < b) ? -b : std::numeric_limits<double>::quiet_NaN())),
                                    function<BinaryFunction>(mCompiler, "nested")(a, b)));
 
-            auto isTrue = [](double pValue) {
+            auto isTrue {[](double pValue) {
                 return pValue != 0.0;
-            };
+            }};
 
             EXPECT_TRUE(sameDouble((isTrue(a) && isTrue(b)) ? a : ((isTrue(a) || isTrue(b)) ? b : ((!isTrue(a)) ? -a : (isTrue(isTrue(a) ? b : a) ? -b : a + b))),
                                    function<BinaryFunction>(mCompiler, "logicalConditions")(a, b)));
@@ -554,79 +556,79 @@ double integer() { return sqrt(4); }
 )"));
 
     static const std::vector<std::pair<const char *, double (*)(double)>> ONE_PARAMETER_FUNCTIONS {
-        {"sqrt_", [](double a) {
-             return std::sqrt(a);
+        {"sqrt_", [](double pA) {
+             return std::sqrt(pA);
          }},
-        {"fabs_", [](double a) {
-             return std::fabs(a);
+        {"fabs_", [](double pA) {
+             return std::fabs(pA);
          }},
-        {"exp_", [](double a) {
-             return std::exp(a);
+        {"exp_", [](double pA) {
+             return std::exp(pA);
          }},
-        {"log_", [](double a) {
-             return std::log(a);
+        {"log_", [](double pA) {
+             return std::log(pA);
          }},
-        {"log10_", [](double a) {
-             return std::log10(a);
+        {"log10_", [](double pA) {
+             return std::log10(pA);
          }},
-        {"ceil_", [](double a) {
-             return std::ceil(a);
+        {"ceil_", [](double pA) {
+             return std::ceil(pA);
          }},
-        {"floor_", [](double a) {
-             return std::floor(a);
+        {"floor_", [](double pA) {
+             return std::floor(pA);
          }},
-        {"sin_", [](double a) {
-             return std::sin(a);
+        {"sin_", [](double pA) {
+             return std::sin(pA);
          }},
-        {"cos_", [](double a) {
-             return std::cos(a);
+        {"cos_", [](double pA) {
+             return std::cos(pA);
          }},
-        {"tan_", [](double a) {
-             return std::tan(a);
+        {"tan_", [](double pA) {
+             return std::tan(pA);
          }},
-        {"sinh_", [](double a) {
-             return std::sinh(a);
+        {"sinh_", [](double pA) {
+             return std::sinh(pA);
          }},
-        {"cosh_", [](double a) {
-             return std::cosh(a);
+        {"cosh_", [](double pA) {
+             return std::cosh(pA);
          }},
-        {"tanh_", [](double a) {
-             return std::tanh(a);
+        {"tanh_", [](double pA) {
+             return std::tanh(pA);
          }},
-        {"asin_", [](double a) {
-             return std::asin(a);
+        {"asin_", [](double pA) {
+             return std::asin(pA);
          }},
-        {"acos_", [](double a) {
-             return std::acos(a);
+        {"acos_", [](double pA) {
+             return std::acos(pA);
          }},
-        {"atan_", [](double a) {
-             return std::atan(a);
+        {"atan_", [](double pA) {
+             return std::atan(pA);
          }},
-        {"asinh_", [](double a) {
-             return std::asinh(a);
+        {"asinh_", [](double pA) {
+             return std::asinh(pA);
          }},
-        {"acosh_", [](double a) {
-             return std::acosh(a);
+        {"acosh_", [](double pA) {
+             return std::acosh(pA);
          }},
-        {"atanh_", [](double a) {
-             return std::atanh(a);
+        {"atanh_", [](double pA) {
+             return std::atanh(pA);
          }},
-        {"pointer", [](double a) {
-             return 2.0 * std::cos(a); // NOLINT
+        {"pointer", [](double pA) {
+             return 2.0 * std::cos(pA); // NOLINT
          }},
     };
     static const std::vector<std::pair<const char *, double (*)(double, double)>> TWO_PARAMETER_FUNCTIONS {
-        {"pow_", [](double a, double b) {
-             return std::pow(a, b);
+        {"pow_", [](double pA, double pB) {
+             return std::pow(pA, pB);
          }},
-        {"fmin_", [](double a, double b) {
-             return std::fmin(a, b);
+        {"fmin_", [](double pA, double pB) {
+             return std::fmin(pA, pB);
          }},
-        {"fmax_", [](double a, double b) {
-             return std::fmax(a, b);
+        {"fmax_", [](double pA, double pB) {
+             return std::fmax(pA, pB);
          }},
-        {"fmod_", [](double a, double b) {
-             return std::fmod(a, b);
+        {"fmod_", [](double pA, double pB) {
+             return std::fmod(pA, pB);
          }},
     };
 
@@ -918,18 +920,19 @@ TEST_F(CompilerTest, errors)
 
 TEST_F(CompilerTest, nestingDepth)
 {
-    // Expressions can be nested (e.g., using parentheses, unary operators, or casts) up to a certain depth, beyond
-    // which an error is reported (rather than risking a stack overflow).
+    // Expressions can be nested (e.g. using parentheses, unary operators, or casts) up to a certain depth, beyond which
+    // an error is reported (rather than risking a stack overflow).
 
     static constexpr size_t MAX_DEPTH {255};
+    static const std::string PREFIX {"double f(double x) { return "};
 
-    auto parentheses = [](size_t pDepth) {
+    auto parentheses {[](size_t pDepth) {
         return "double f(double x) { return " + std::string(pDepth, '(') + "x" + std::string(pDepth, ')') + "; }";
-    };
-    auto minuses = [](size_t pDepth) {
+    }};
+    auto minuses {[](size_t pDepth) {
         return "double f(double x) { return " + std::string(pDepth, '-') + "x; }";
-    };
-    auto casts = [](size_t pDepth) {
+    }};
+    auto casts {[](size_t pDepth) {
         std::string res {"double f(double x) { return "};
 
         for (size_t i {0}; i < pDepth; ++i) {
@@ -937,8 +940,7 @@ TEST_F(CompilerTest, nestingDepth)
         }
 
         return res + "x; }";
-    };
-    static const std::string PREFIX {"double f(double x) { return "};
+    }};
 
     ASSERT_TRUE(mCompiler->compile(parentheses(MAX_DEPTH)));
     EXPECT_EQ(3.0, function<UnaryFunction>(mCompiler, "f")(3.0));
@@ -961,7 +963,7 @@ TEST_F(CompilerTest, nestingDepth)
 
 TEST_F(CompilerTest, expressionHeight)
 {
-    // Expressions can be high (e.g., a sum with many terms or a piecewise expression with many pieces) up to a certain
+    // Expressions can be high (e.g. a sum with many terms or a piecewise expression with many pieces) up to a certain
     // height, beyond which an error is reported (rather than risking a stack overflow).
     // Note: the height of a sum with N terms is N + 1 (since loading the value of x counts as one level) and that of a
     //       piecewise expression with N pieces is N + 3.
@@ -970,7 +972,7 @@ TEST_F(CompilerTest, expressionHeight)
     static constexpr size_t MAX_TERMS {MAX_HEIGHT - 1};
     static constexpr size_t MAX_PIECES {MAX_HEIGHT - 3};
 
-    auto sum = [](size_t pTerms) {
+    auto sum {[](size_t pTerms) {
         std::string res {"double f(double x) { return x"};
 
         for (size_t i {1}; i < pTerms; ++i) {
@@ -978,8 +980,8 @@ TEST_F(CompilerTest, expressionHeight)
         }
 
         return res + "; }";
-    };
-    auto piecewise = [](size_t pPieces) {
+    }};
+    auto piecewise {[](size_t pPieces) {
         std::string res {"double f(double x) { return "};
 
         for (size_t i {0}; i < pPieces; ++i) {
@@ -987,8 +989,8 @@ TEST_F(CompilerTest, expressionHeight)
         }
 
         return res + "x; }";
-    };
-    auto column = [](const std::string &pCode, char pCharacter, size_t pOccurrence) {
+    }};
+    auto column {[](const std::string &pCode, char pCharacter, size_t pOccurrence) {
         size_t res {0};
 
         for (size_t i {0}; i < pOccurrence; ++i) {
@@ -996,7 +998,7 @@ TEST_F(CompilerTest, expressionHeight)
         }
 
         return res;
-    };
+    }};
 
     ASSERT_TRUE(mCompiler->compile(sum(MAX_TERMS)));
     EXPECT_EQ(static_cast<double>(MAX_TERMS), function<UnaryFunction>(mCompiler, "f")(1.0));
@@ -1134,12 +1136,12 @@ double addressOfFunction(double x) { double (*f)(double) = &cos; return f(x); }
         EXPECT_EQ(((i + 1) * 2.0) + (3 * 2.0), function<double (*)(int, double)>(mCompiler, "localArray")(i, 2.0));
     }
 
-    auto twice = [](double pX) {
+    auto twice {[](double pX) {
         return 2.0 * pX; // NOLINT
-    };
-    auto thrice = [](double pX) {
+    }};
+    auto thrice {[](double pX) {
         return 3.0 * pX; // NOLINT
-    };
+    }};
 
     EXPECT_EQ(5.0 * 7.0, function<double (*)(double (*)(double), double (*)(double), double)>(mCompiler, "functionParameters")(twice, thrice, 7.0));
 

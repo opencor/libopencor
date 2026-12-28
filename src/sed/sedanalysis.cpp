@@ -18,6 +18,9 @@ limitations under the License.
 
 #include "utils.h"
 
+#include "sedml/SedAnalysis.h"
+#include "sedml/SedDocument.h"
+
 #include <memory>
 
 namespace libOpenCOR {
@@ -34,6 +37,11 @@ void SedAnalysis::Impl::serialise(xmlNodePtr pNode) const
     SedSimulation::Impl::serialise(node);
 
     xmlAddChild(pNode, node);
+}
+
+libsedml::SedSimulation *SedAnalysis::Impl::createSedmlSimulation(libsedml::SedDocument *pSedmlDocument) const
+{
+    return pSedmlDocument->createAnalysis();
 }
 
 SedAnalysis::SedAnalysis(const SedDocumentPtr &pDocument)

@@ -23,7 +23,7 @@ import { assertIssues } from './utils.js';
 
 const loc = await libOpenCOR();
 
-const expectedUnknownFileIssues = [
+const EXPECTED_UNKNOWN_FILE_ISSUES = [
   [loc.Issue.Type.ERROR, 'The file is not a CellML file, a SED-ML file, or an OMEX file.']
 ];
 
@@ -48,7 +48,7 @@ test.describe('File type tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('SBML file', () => {
@@ -57,7 +57,7 @@ test.describe('File type tests', () => {
     file.setContents(utils.fileContents(file.path));
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('Error SED-ML file', () => {
@@ -116,6 +116,106 @@ test.describe('File type tests', () => {
     assert.strictEqual(file.type.value, loc.File.Type.OMEX_FILE.value);
   });
 
+  test('CellML file with XML entities', () => {
+    // The XML entities of a CellML file are expanded, be it a file that we open or one that is imported.
+
+    const file = new loc.File(utils.resourcePath('api/file/xml_entities.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const importFile = new loc.File(utils.resourcePath('api/file/xml_entities_import.cellml'));
+
+    importFile.setContents(utils.fileContents(importFile.path));
+
+    assert.strictEqual(file.type.value, loc.File.Type.CELLML_FILE.value);
+    assert.strictEqual(file.hasIssues, false);
+    assert.strictEqual(importFile.type.value, loc.File.Type.CELLML_FILE.value);
+    assert.strictEqual(importFile.hasIssues, false);
+  });
+
+  test('SED-ML file with XML entities', () => {
+    // The XML entities of a SED-ML file are expanded, including when looking for the NLA solver of a simulation.
+
+    const cellmlFile = new loc.File(utils.resourcePath('api/file/xml_entities.cellml'));
+
+    cellmlFile.setContents(utils.fileContents(cellmlFile.path));
+
+    const file = new loc.File(utils.resourcePath('api/file/xml_entities.sedml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    assert.strictEqual(file.type.value, loc.File.Type.SEDML_FILE.value);
+    assert.strictEqual(file.hasIssues, false);
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.hasIssues, false);
+    assert.strictEqual(document.simulationCount, 2);
+    assert.strictEqual(document.simulation(0).nlaSolver.maximumNumberOfIterations, 123);
+    assert.strictEqual(document.simulation(1).nlaSolver.maximumNumberOfIterations, 456);
+  });
+
+  test('Unknown file with XML entities', () => {
+    // A file with XML entities that is neither a CellML file nor a SED-ML file is an unknown file, as is a CellML file
+    // which XML entities cannot be expanded because one of them references itself or because they would require too
+    // much memory.
+
+    const ENTITY_COUNT = 10;
+
+    const file = new loc.File(utils.resourcePath('xml_entities.xml'));
+
+    file.setContents(new TextEncoder().encode("<!DOCTYPE root [<!ENTITY entity '<element/>'>]><root>&entity;</root>"));
+
+    assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
+
+    file.setContents(
+      new TextEncoder().encode(
+        '<!DOCTYPE model [<!ENTITY a \'&b;\'><!ENTITY b \'&a;\'>]><model xmlns="http://www.cellml.org/cellml/2.0#" name="model">&a;</model>'
+      )
+    );
+
+    assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
+
+    let entities = "<!ENTITY e0 'Some contents.'>";
+
+    for (let i = 1; i < ENTITY_COUNT; ++i) {
+      const entity = `&e${i - 1};`;
+
+      entities += `<!ENTITY e${i} '`;
+
+      for (let j = 0; j < ENTITY_COUNT; ++j) {
+        entities += entity;
+      }
+
+      entities += "'>";
+    }
+
+    file.setContents(
+      new TextEncoder().encode(
+        `<!DOCTYPE model [${entities}]><model xmlns="http://www.cellml.org/cellml/2.0#" name="model">&e9;</model>`
+      )
+    );
+
+    assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
+  });
+
+  test('CellML file with external XML entity', () => {
+    // An external XML entity is never loaded, so a reference to it is ignored.
+
+    const file = new loc.File(utils.resourcePath('xml_entities.xml'));
+
+    file.setContents(
+      new TextEncoder().encode(
+        '<!DOCTYPE model [<!ENTITY entity SYSTEM \'unknown_file.txt\'>]><model xmlns="http://www.cellml.org/cellml/2.0#" name="model">&entity;</model>'
+      )
+    );
+
+    assert.strictEqual(file.type.value, loc.File.Type.CELLML_FILE.value);
+  });
+
   test('Unknown virtual file', () => {
     const filePath = utils.resourcePath('unknown_file.txt');
     const file = new loc.File(filePath);
@@ -126,7 +226,7 @@ test.describe('File type tests', () => {
     file.setContents(utils.fileContents(filePath));
 
     assert.strictEqual(file.type.value, loc.File.Type.UNKNOWN_FILE.value);
-    assertIssues(loc, file, expectedUnknownFileIssues);
+    assertIssues(loc, file, EXPECTED_UNKNOWN_FILE_ISSUES);
   });
 
   test('CellML virtual file', () => {

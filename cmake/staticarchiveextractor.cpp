@@ -51,9 +51,9 @@ struct ArHeader
 };
 #pragma pack(pop)
 
-constexpr auto ArHeaderSize = sizeof(ArHeader);
+constexpr auto AR_HEADER_SIZE {sizeof(ArHeader)};
 
-static_assert(ArHeaderSize == 60, "The ar header must be exactly 60 bytes long.");
+static_assert(AR_HEADER_SIZE == 60, "The ar header must be exactly 60 bytes long.");
 
 int main(int pArgC, char *pArgV[])
 {
@@ -67,7 +67,7 @@ int main(int pArgC, char *pArgV[])
 
     // Validate the archive path.
 
-    std::filesystem::path archivePath(pArgV[1]);
+    std::filesystem::path archivePath {pArgV[1]};
 
     if (!std::filesystem::is_regular_file(archivePath)) {
         std::cerr << "Error: " << archivePath.string() << " is not a file.\n";
@@ -79,11 +79,11 @@ int main(int pArgC, char *pArgV[])
     //  - Windows: single bulk read;
     //  - Linux/macOS: memory-mapped I/O for zero-copy access.
 
-    const char *data = nullptr;
-    size_t dataSize = 0;
+    const char *data {nullptr};
+    size_t dataSize {0};
 
 #ifdef _WIN32
-    std::ifstream file(archivePath, std::ios::binary);
+    std::ifstream file {archivePath, std::ios::binary};
 
     if (!file) {
         std::cerr << "Error: could not open " << archivePath.string() << ".\n";
@@ -147,6 +147,10 @@ int main(int pArgC, char *pArgV[])
         return 1;
     }
 
+    // Pre-allocate a large output buffer (64 KB) shared across all member writes to reduce write syscalls.
+
+    constexpr size_t OUTPUT_BUFFER_SIZE {65536};
+
     // GNU/Linux ar stores long names in a string table ('//' member). Member headers reference string table entries via
     // /N notation.
 
@@ -154,18 +158,14 @@ int main(int pArgC, char *pArgV[])
     int memberIndex {0};
     std::string stringTable;
     auto outputDir {std::filesystem::current_path()};
+    std::vector<char> outputBuffer(OUTPUT_BUFFER_SIZE);
 
-    // Pre-allocate a large output buffer (64 KB) shared across all member writes to reduce write syscalls.
-
-    constexpr size_t OutputBufferSize = 65536;
-    std::vector<char> outputBuffer(OutputBufferSize);
-
-    while (pos + ArHeaderSize <= dataSize) {
+    while (pos + AR_HEADER_SIZE <= dataSize) {
         // Parse the ar header for the current member.
 
         ArHeader header;
 
-        std::memcpy(&header, data + pos, ArHeaderSize);
+        std::memcpy(&header, data + pos, AR_HEADER_SIZE);
 
         // Validate the header magic bytes (0x60 0x0A).
 
@@ -176,13 +176,13 @@ int main(int pArgC, char *pArgV[])
         // Parse the size field (right-justified decimal, 10 characters).
 
         long memberSize {};
-        auto [_, ec] = std::from_chars(header.size, header.size + 10, memberSize);
+        auto [_, ec] {std::from_chars(header.size, header.size + 10, memberSize)};
 
         if (ec != std::errc {}) {
             break;
         }
 
-        pos += ArHeaderSize;
+        pos += AR_HEADER_SIZE;
 
         if (pos + memberSize > dataSize) {
             break;
@@ -194,7 +194,7 @@ int main(int pArgC, char *pArgV[])
 
         std::memcpy(nameBuf, header.name, 16);
 
-        auto nameEnd = 16;
+        auto nameEnd {16};
 
         while ((nameEnd > 0) && (nameBuf[nameEnd - 1] == ' ')) {
             --nameEnd;
@@ -203,14 +203,14 @@ int main(int pArgC, char *pArgV[])
         nameBuf[nameEnd] = '\0';
 
         std::string memberName;
-        const char *memberData = nullptr;
-        long memberDataSize = 0;
+        const char *memberData {nullptr};
+        long memberDataSize {0};
 
         if ((nameEnd >= 3) && (std::memcmp(nameBuf, "#1/", 3) == 0)) {
             // BSD ar format (#1/N): the first N bytes of the data area contain the member name.
 
             long nameSize {};
-            auto [_, ec] = std::from_chars(nameBuf + 3, nameBuf + nameEnd, nameSize);
+            auto [_, ec] {std::from_chars(nameBuf + 3, nameBuf + nameEnd, nameSize)};
 
             if (ec != std::errc {}) {
                 nameSize = 0;
@@ -223,7 +223,7 @@ int main(int pArgC, char *pArgV[])
             // Strip trailing nulls from the name.
 
             if (nameSize > 0) {
-                auto rawEnd = static_cast<size_t>(nameSize);
+                auto rawEnd {static_cast<size_t>(nameSize)};
 
                 while ((rawEnd > 0) && (data[pos + rawEnd - 1] == '\0')) {
                     --rawEnd;
@@ -264,7 +264,7 @@ int main(int pArgC, char *pArgV[])
         if (!memberName.empty() && (memberName[0] == '/') && (memberName.size() > 1) && !stringTable.empty()) {
             auto allDigits {true};
 
-            for (size_t i = 1; i < memberName.size(); ++i) {
+            for (size_t i {1}; i < memberName.size(); ++i) {
                 if (!std::isdigit(static_cast<unsigned char>(memberName[i]))) {
                     allDigits = false;
 
@@ -274,7 +274,7 @@ int main(int pArgC, char *pArgV[])
 
             if (allDigits) {
                 long offset {};
-                auto [_, ec] = std::from_chars(memberName.data() + 1, memberName.data() + memberName.size(), offset);
+                auto [_, ec] {std::from_chars(memberName.data() + 1, memberName.data() + memberName.size(), offset)};
 
                 if ((ec == std::errc {}) && (offset >= 0) && (static_cast<size_t>(offset) < stringTable.size())) {
                     auto end {static_cast<size_t>(offset)};
@@ -308,7 +308,7 @@ int main(int pArgC, char *pArgV[])
         std::snprintf(prefix, sizeof(prefix), "%04d", memberIndex);
 
         auto outputPath {outputDir / (std::string(prefix) + "_" + std::filesystem::path(memberName).filename().string())};
-        std::ofstream outputFile(outputPath, std::ios::binary);
+        std::ofstream outputFile {outputPath, std::ios::binary};
 
         if (!outputFile) {
             std::cerr << "Error: could not write " << outputPath.string() << "\n";
@@ -320,7 +320,7 @@ int main(int pArgC, char *pArgV[])
             return 1;
         }
 
-        outputFile.rdbuf()->pubsetbuf(outputBuffer.data(), OutputBufferSize);
+        outputFile.rdbuf()->pubsetbuf(outputBuffer.data(), OUTPUT_BUFFER_SIZE);
         outputFile.write(memberData, memberDataSize);
         outputFile.close();
 

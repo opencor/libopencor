@@ -29,6 +29,11 @@ test.describe('Solver Heun tests', () => {
   });
 
   test('Step value with invalid number', () => {
+    const STEP = 0.0;
+    const EXPECTED_ISSUES = [
+      [loc.Issue.Type.ERROR, 'Task instance | Heun: the step cannot be equal to 0. It must be greater than 0.']
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -37,18 +42,32 @@ test.describe('Solver Heun tests', () => {
     const simulation = document.simulations[0];
     const solver = new loc.SolverHeun();
 
-    solver.step = 0.0;
+    solver.step = STEP;
 
     simulation.odeSolver = solver;
 
     const instance = document.instantiate();
 
-    assertIssues(loc, instance, [
-      [loc.Issue.Type.ERROR, 'Task instance | Heun: the step cannot be equal to 0. It must be greater than 0.']
-    ]);
+    assertIssues(loc, instance, EXPECTED_ISSUES);
   });
 
   test('Solve', () => {
+    const STEP = 0.0123;
+    const STATE_VALUES = [-63.691259, 0.134516, 0.984133, 0.74137];
+    const STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [49.668883, -0.127533, -0.051692, 0.097711];
+    const RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, -15.923478, -823.166811, 789.421406, 3.951622, 0.116239, 0.002898, 0.966726, 0.539425, 0.056383
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -57,31 +76,44 @@ test.describe('Solver Heun tests', () => {
     const simulation = document.simulations[0];
     const solver = new loc.SolverHeun();
 
-    solver.step = 0.0123;
+    solver.step = STEP;
 
     simulation.odeSolver = solver;
 
     odeModel.run(
       document,
-      [-63.69125875774881, 0.13451645104446466, 0.9841326274924806, 0.7413698256563633],
-      [7, 7, 7, 7],
-      [49.6688833220731, -0.12753254549561774, -0.05169249513778936, 0.09771079281705342],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0, -15.923477627324644, -823.1668113969306, 789.4214057021819, 3.95162235535478, 0.11623876280854108,
-        0.002897743423202202, 0.9667255844752269, 0.539425339436885, 0.05638329929313714
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 
   test('Solve with several steps per output point', () => {
     // Note: the output interval is 0.001, hence our step means that we have several steps per output point.
 
+    const STEP = 0.00023;
+    const STATE_VALUES = [-63.858008, 0.134937, 0.984305, 0.74103];
+    const STATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const RATE_VALUES = [49.712176, -0.128033, -0.051093, 0.098423];
+    const RATE_ABS_TOLS = [0.000001, 0.000001, 0.000001, 0.000001];
+    const CONSTANT_VALUES = [1.0, 0.0, 0.3, 120.0, 36.0];
+    const CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0, 0.0, 0.0];
+    const COMPUTED_CONSTANT_VALUES = [-10.613, -115.0, 12.0];
+    const COMPUTED_CONSTANT_ABS_TOLS = [0.0, 0.0, 0.0];
+    const ALGEBRAIC_VALUES = [
+      0.0, -15.973503, -823.467764, 789.729091, 3.967254, 0.115167, 0.002874, 0.967258, 0.541059, 0.056266
+    ];
+    const ALGEBRAIC_ABS_TOLS = [
+      0.0, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001
+    ];
+
     const file = new loc.File(utils.resourcePath('api/solver/ode.cellml'));
 
     file.setContents(utils.fileContents(file.path));
@@ -90,25 +122,22 @@ test.describe('Solver Heun tests', () => {
     const simulation = document.simulations[0];
     const solver = new loc.SolverHeun();
 
-    solver.step = 0.00023;
+    solver.step = STEP;
 
     simulation.odeSolver = solver;
 
     odeModel.run(
       document,
-      [-63.858008378004236, 0.13493674292039365, 0.9843049673379705, 0.7410297884851652],
-      [7, 7, 7, 7],
-      [49.71217587285217, -0.12803270100633332, -0.05109318448839987, 0.09842339656850847],
-      [7, 7, 7, 7],
-      [1, 0, 0.3, 120, 36],
-      [7, 7, 7, 7, 7],
-      [-10.613, -115, 12],
-      [7, 7, 7],
-      [
-        0.0, -15.97350251340127, -823.4677642314681, 789.7290908720172, 3.967254037487925, 0.11516691467271484,
-        0.0028736839793807555, 0.967257817289645, 0.5410587660096677, 0.0562658980176819
-      ],
-      [7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
+      STATE_VALUES,
+      STATE_ABS_TOLS,
+      RATE_VALUES,
+      RATE_ABS_TOLS,
+      CONSTANT_VALUES,
+      CONSTANT_ABS_TOLS,
+      COMPUTED_CONSTANT_VALUES,
+      COMPUTED_CONSTANT_ABS_TOLS,
+      ALGEBRAIC_VALUES,
+      ALGEBRAIC_ABS_TOLS
     );
   });
 });
