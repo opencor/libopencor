@@ -1188,6 +1188,18 @@ std::string rawUriReference(const std::string &pFileNameOrUrl, const std::string
     return percentEncodeNonXmlCharacters(res);
 }
 
+std::string absoluteFileName(const std::string &pFileName)
+{
+    // Return the canonical version of the given file name once it has been resolved against the current working
+    // directory, if it is relative.
+    // Note: we use the std::error_code version of std::filesystem::current_path() so that nothing gets thrown if the
+    //       current working directory doesn't exist anymore, in which case a relative file name remains relative.
+
+    std::error_code errorCode;
+
+    return canonicalFileName(pathToString(std::filesystem::current_path(errorCode) / stringToPath(pFileName)));
+}
+
 bool isUriReferenceTo(const std::string &pUriReference, const std::string &pFileNameOrUrl, const std::string &pBasePath)
 {
     // Determine whether the given URI reference refers to the given (canonical) file name or URL when resolved against
@@ -1199,6 +1211,10 @@ bool isUriReferenceTo(const std::string &pUriReference, const std::string &pFile
     //          path) ensures that its location is the base path itself rather than its parent.
     // Note #3: a URI reference with an unsupported scheme cannot be resolved, but our callers ignore such a URI
     //          reference. Still, we fall back to the given URI reference itself, which cannot refer to the file.
+    // Note #4: the file name and the base path may not both be relative or both be absolute, so if there is a base path
+    //          then we compare absolute file names, consistently with relativePath(). Without a base path, a relative
+    //          file name must not match an absolute one since a relative URI reference would then depend on the current
+    //          working directory.
 
     auto isLocalBasePath {std::get<0>(retrieveFileInfo(pBasePath, false))};
     auto location {isLocalBasePath ?
@@ -1207,7 +1223,15 @@ bool isUriReferenceTo(const std::string &pUriReference, const std::string &pFile
     auto resolvedUriReference {resolveUriReference(location, pUriReference)};
     auto [isLocalFile, fileNameOrUrl] {retrieveFileInfo(resolvedUriReference.value_or(pUriReference))};
 
-    return (isLocalFile == std::get<0>(retrieveFileInfo(pFileNameOrUrl, false))) && (fileNameOrUrl == pFileNameOrUrl);
+    if (isLocalFile != std::get<0>(retrieveFileInfo(pFileNameOrUrl, false))) {
+        return false;
+    }
+
+    if (isLocalFile && !pBasePath.empty()) {
+        return absoluteFileName(fileNameOrUrl) == absoluteFileName(pFileNameOrUrl);
+    }
+
+    return fileNameOrUrl == pFileNameOrUrl;
 }
 
 } // namespace

@@ -15,6 +15,7 @@ limitations under the License.
 */
 
 import assert from 'node:assert';
+import path from 'node:path';
 import test from 'node:test';
 
 import libOpenCOR from './libopencor.js';
@@ -204,6 +205,40 @@ test.describe('Sed serialise tests', () => {
     assert.strictEqual(
       document.serialise(`${utils.RESOURCE_LOCATION}/../..`),
       cvodeExpectedSerialisation('tests/res/cellml_2.cellml')
+    );
+  });
+
+  test('Absolute local CellML file with relative base path', () => {
+    // A relative base path is relative to the current working directory, so the model source must still be relative.
+    // Note: our JavaScript bindings use a virtual file system, which current working directory is always "/".
+
+    const file = new loc.File(utils.resourcePath('cellml_2.cellml'));
+
+    file.setContents(utils.fileContents(file.path));
+
+    const document = new loc.SedDocument(file);
+    const basePath = path.posix.relative('/', utils.RESOURCE_LOCATION);
+
+    assert.strictEqual(document.serialise(basePath), cvodeExpectedSerialisation('cellml_2.cellml'));
+    assert.strictEqual(document.serialise(`${basePath}/api`), cvodeExpectedSerialisation('../cellml_2.cellml'));
+  });
+
+  test('Relative local CellML file with absolute base path', () => {
+    // A relative file name is relative to the current working directory, not to the base path, so the model source must
+    // account for it.
+    // Note: our JavaScript bindings use a virtual file system, which current working directory is always "/".
+
+    const basePath = path.posix.relative('/', utils.RESOURCE_LOCATION);
+    const file = new loc.File(`${basePath}/cellml_2.cellml`);
+
+    file.setContents(utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(utils.RESOURCE_LOCATION), cvodeExpectedSerialisation('cellml_2.cellml'));
+    assert.strictEqual(
+      document.serialise(`${utils.RESOURCE_LOCATION}/api`),
+      cvodeExpectedSerialisation('../cellml_2.cellml')
     );
   });
 
@@ -2012,6 +2047,27 @@ test.describe('Sed serialise tests', () => {
     );
 
     loc.FileManager.instance().unmanage(file);
+  });
+
+  test('Round trip with model source and empty base path', () => {
+    // Check that, without a base path, a relative model source is serialised as an absolute one, even if the model is in
+    // the current working directory.
+    // Note: our JavaScript bindings use a virtual file system, which current working directory is always "/".
+
+    const modelFile = new loc.File('/cellml_2.cellml');
+
+    modelFile.setContents(utils.fileContents(utils.resourcePath('cellml_2.cellml')));
+
+    const file = new loc.File('/my_round_trip.sedml');
+
+    file.setContents(new TextEncoder().encode(roundTripSedmlWithModel('cellml_2.cellml', '')));
+
+    const document = new loc.SedDocument(file);
+
+    assert.strictEqual(document.serialise(''), roundTripSedmlWithModel(`file://${modelFile.path}`, ''));
+
+    loc.FileManager.instance().unmanage(file);
+    loc.FileManager.instance().unmanage(modelFile);
   });
 
   test('Round trip with remote model source', () => {

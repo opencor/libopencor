@@ -18,6 +18,8 @@ limitations under the License.
 
 #include <libopencor>
 
+#include <filesystem>
+
 namespace {
 
 std::string cvodeExpectedSerialisation(const std::string &pSource, const std::unordered_map<std::string, std::string> &pParameters = {})
@@ -190,6 +192,31 @@ TEST(SerialiseSedTest, relativeLocalCellmlFileWithBasePath)
     auto document {libOpenCOR::SedDocument::create(file)};
 
     EXPECT_EQ(document->serialise(std::string(libOpenCOR::RESOURCE_LOCATION).append("/../..")), cvodeExpectedSerialisation("tests/res/cellml_2.cellml"));
+}
+
+TEST(SerialiseSedTest, absoluteLocalCellmlFileWithRelativeBasePath)
+{
+    // A relative base path is relative to the current working directory, so the model source must still be relative.
+
+    auto file {libOpenCOR::File::create(libOpenCOR::resourcePath("cellml_2.cellml"))};
+    auto document {libOpenCOR::SedDocument::create(file)};
+    auto basePath {std::filesystem::relative(libOpenCOR::RESOURCE_LOCATION).string()};
+
+    EXPECT_EQ(document->serialise(basePath), cvodeExpectedSerialisation("cellml_2.cellml"));
+    EXPECT_EQ(document->serialise(basePath + "/api"), cvodeExpectedSerialisation("../cellml_2.cellml"));
+}
+
+TEST(SerialiseSedTest, relativeLocalCellmlFileWithAbsoluteBasePath)
+{
+    // A relative file name is relative to the current working directory, not to the base path, so the model source must
+    // account for it.
+
+    auto basePath {std::filesystem::relative(libOpenCOR::RESOURCE_LOCATION).string()};
+    auto file {libOpenCOR::File::create(basePath + "/cellml_2.cellml")};
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+    EXPECT_EQ(document->serialise(libOpenCOR::RESOURCE_LOCATION), cvodeExpectedSerialisation("cellml_2.cellml"));
+    EXPECT_EQ(document->serialise(std::string(libOpenCOR::RESOURCE_LOCATION).append("/api")), cvodeExpectedSerialisation("../cellml_2.cellml"));
 }
 
 TEST(SerialiseSedTest, relativeLocalCellmlFileWithoutBasePath)
@@ -1827,6 +1854,32 @@ TEST(SerialiseSedTest, roundTripWithModelSource)
     EXPECT_EQ(document->serialise(libOpenCOR::resourcePath("api")), roundTripSedmlWithModel("../cellml_2.cellml", {}));
 
     libOpenCOR::FileManager::instance().unmanage(file);
+}
+
+TEST(SerialiseSedTest, roundTripWithModelSourceAndEmptyBasePath)
+{
+    // Check that, without a base path, a relative model source is serialised as an absolute one, even if the model is in
+    // the current working directory.
+
+    auto directory {libOpenCOR::pathToString(std::filesystem::current_path())};
+    auto modelFile {libOpenCOR::File::create(directory + "/cellml_2.cellml", false)};
+
+    modelFile->setContents(libOpenCOR::charArrayToUnsignedChars(libOpenCOR::textFileContents(libOpenCOR::resourcePath("cellml_2.cellml")).c_str()));
+
+    auto file {libOpenCOR::File::create(directory + "/my_round_trip.sedml", false)};
+
+    file->setContents(libOpenCOR::charArrayToUnsignedChars(roundTripSedmlWithModel("cellml_2.cellml", {}).c_str()));
+
+    auto document {libOpenCOR::SedDocument::create(file)};
+
+#ifdef BUILDING_ON_WINDOWS
+    EXPECT_EQ(document->serialise(""), roundTripSedmlWithModel(std::string("file:///").append(libOpenCOR::forwardSlashPath(modelFile->path())), {}));
+#else
+    EXPECT_EQ(document->serialise(""), roundTripSedmlWithModel(std::string("file://").append(modelFile->path()), {}));
+#endif
+
+    libOpenCOR::FileManager::instance().unmanage(file);
+    libOpenCOR::FileManager::instance().unmanage(modelFile);
 }
 
 TEST(SerialiseSedTest, roundTripWithRemoteModelSource)

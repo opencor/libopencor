@@ -15,6 +15,7 @@
 
 import libopencor as loc
 import math
+import os
 import platform
 import pytest
 import utils
@@ -230,6 +231,37 @@ def test_relative_local_cellml_file_with_base_path():
     assert document.serialise(
         utils.RESOURCE_LOCATION + "/../.."
     ) == cvode_expected_serialisation("tests/res/cellml_2.cellml")
+
+
+def test_absolute_local_cellml_file_with_relative_base_path():
+    # A relative base path is relative to the current working directory, so the model source must still be relative.
+
+    file = loc.File(utils.resource_path("cellml_2.cellml"))
+    document = loc.SedDocument(file)
+    base_path = os.path.relpath(utils.RESOURCE_LOCATION)
+
+    assert document.serialise(base_path) == cvode_expected_serialisation(
+        "cellml_2.cellml"
+    )
+    assert document.serialise(base_path + "/api") == cvode_expected_serialisation(
+        "../cellml_2.cellml"
+    )
+
+
+def test_relative_local_cellml_file_with_absolute_base_path():
+    # A relative file name is relative to the current working directory, not to the base path, so the model source must
+    # account for it.
+
+    base_path = os.path.relpath(utils.RESOURCE_LOCATION)
+    file = loc.File(base_path + "/cellml_2.cellml")
+    document = loc.SedDocument(file)
+
+    assert document.serialise(utils.RESOURCE_LOCATION) == cvode_expected_serialisation(
+        "cellml_2.cellml"
+    )
+    assert document.serialise(
+        utils.RESOURCE_LOCATION + "/api"
+    ) == cvode_expected_serialisation("../cellml_2.cellml")
 
 
 def test_relative_local_cellml_file_without_base_path():
@@ -2050,6 +2082,38 @@ def test_round_trip_with_model_source():
     ) == round_trip_sedml_with_model("../cellml_2.cellml", "")
 
     loc.FileManager.instance().unmanage(file)
+
+
+def test_round_trip_with_model_source_and_empty_base_path():
+    # Check that, without a base path, a relative model source is serialised as an absolute one, even if the model is in
+    # the current working directory.
+
+    directory = os.getcwd()
+    model_file = loc.File(directory + "/cellml_2.cellml", False)
+
+    model_file.contents = utils.text_to_list(
+        utils.text_file_contents(utils.resource_path("cellml_2.cellml"))
+    )
+
+    file = loc.File(directory + "/my_round_trip.sedml", False)
+
+    file.contents = utils.text_to_list(
+        round_trip_sedml_with_model("cellml_2.cellml", "")
+    )
+
+    document = loc.SedDocument(file)
+
+    if platform.system() == "Windows":
+        assert document.serialise("") == round_trip_sedml_with_model(
+            "file:///" + utils.forward_slash_path(model_file.path), ""
+        )
+    else:
+        assert document.serialise("") == round_trip_sedml_with_model(
+            "file://" + model_file.path, ""
+        )
+
+    loc.FileManager.instance().unmanage(file)
+    loc.FileManager.instance().unmanage(model_file)
 
 
 def test_round_trip_with_remote_model_source():
