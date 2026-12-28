@@ -80,7 +80,7 @@ function showIssues(issues) {
 
   if (Array.isArray(issues)) {
     for (const issue of issues) {
-      issuesElement.append(`<li><span·class="bold">Error:</span>·${formattedIssueDescription(issue)}</li>`);
+      issuesElement.append(`<li><span class="bold">Error:</span> ${formattedIssueDescription(issue)}</li>`);
     }
   } else {
     for (const issue of issues) {
