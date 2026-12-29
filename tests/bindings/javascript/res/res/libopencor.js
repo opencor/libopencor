@@ -1,3 +1,19 @@
+/*
+Copyright libOpenCOR contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
 // Our delays (in microseconds), i.e. no delay, and then 1 to 9 times a power of ten, from 1 µs to 1 s (i.e. 1 to 9 µs,
 // 10 to 90 µs, ..., 100 to 900 ms, and 1 s), with a major step for each power of ten (i.e. 1 µs, 10 µs, 100 µs, 1 ms,
 // 10 ms, 100 ms, and 1 s; see setupDelayWheel()).
