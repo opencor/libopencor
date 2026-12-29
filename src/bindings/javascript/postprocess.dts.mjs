@@ -46,8 +46,8 @@ function normaliseInterfaceDeclaration(interfaceDeclaration) {
   return `${interfaceDeclaration.slice(0, openingBraceIndex + 1)}${rest.slice(0, closingBraceIndex).replace(/^(?!$)/gm, '  ')}  ${rest.slice(closingBraceIndex)}`;
 }
 
-// Collect dotted interface and type declarations into a map of namespace -> name ->
-// { interfaceDeclaration, typeDeclaration }.
+// Collect dotted interface and type declarations into a map of namespace -> name -> { interfaceDeclaration,
+// typeDeclaration }.
 
 const ENUM_VALUE_REGEX = /export interface (\w+\.\w+)Value<T extends number>\s*\{/g;
 
