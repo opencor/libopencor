@@ -24,8 +24,19 @@ limitations under the License.
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/@opencor/plot@0.20261229.0/dist/opencor-plot.css" rel="stylesheet" />
     <link href="res/font-awesome/css/all.min.css" rel="stylesheet" />
     <link href="res/libopencor.css" rel="stylesheet" />
+
+    <script type="importmap">
+    {
+      "imports": {
+        "@opencor/plot": "https://cdn.jsdelivr.net/npm/@opencor/plot@0.20261229.0/dist/opencor-plot.es.js",
+        "uplot": "https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.esm.js",
+        "vue": "https://cdn.jsdelivr.net/npm/vue@3.5.48/dist/vue.runtime.esm-browser.prod.js"
+      }
+    }
+    </script>
   </head>
 
   <body data-bs-theme="dark">
@@ -204,7 +215,6 @@ limitations under the License.
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@4.0.0/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@lightningchart/lcjs@4.2.2/dist/lcjs.iife.min.js"></script>
 
     <script type="module">
     import {
@@ -213,9 +223,9 @@ limitations under the License.
       setupDelayWheel,
       showPage,
       stopSimulation,
-      updateAxisIntervals,
+      updateAxes,
       updateDelayInfo,
-      updatePlottingAreaAndAxesInfo
+      updatePlot
     } from './res/libopencor.js';
 
     $('#navHome').on('click', () => {
@@ -233,7 +243,7 @@ limitations under the License.
     });
 
     $('#simulationDuration').on('input', () => {
-      updateAxisIntervals();
+      updatePlot();
       updateDelayInfo();
     });
 
@@ -242,13 +252,11 @@ limitations under the License.
     });
 
     $('#xAxis').on('change', () => {
-      updatePlottingAreaAndAxesInfo();
-      updateAxisIntervals();
+      updateAxes();
     });
 
     $('#yAxis').on('change', () => {
-      updatePlottingAreaAndAxesInfo();
-      updateAxisIntervals();
+      updateAxes();
     });
 
     $('#run').on('click', () => {
