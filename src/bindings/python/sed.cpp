@@ -169,7 +169,7 @@ void sedApi(nb::module_ &pModule)
     sedInstanceTask.def_prop_ro("progress", &libOpenCOR::SedInstanceTask::progress, "Return the progress of this task.")
         .def_prop_ro("voi", [](const libOpenCOR::SedInstanceTask &pThis) {
             const auto &data {pThis.voi()};
-            size_t shape[1] = {data.size()};
+            size_t shape[1] {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
@@ -179,7 +179,7 @@ void sedApi(nb::module_ &pModule)
         .def_prop_ro("state_count", &libOpenCOR::SedInstanceTask::stateCount, "Return the number of states.")
         .def("state", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
             const auto &data {pThis.state(pIndex)};
-            size_t shape[1] = {data.size()};
+            size_t shape[1] {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
@@ -189,7 +189,7 @@ void sedApi(nb::module_ &pModule)
         .def_prop_ro("rate_count", &libOpenCOR::SedInstanceTask::rateCount, "Return the number of rates.")
         .def("rate", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
             const auto &data {pThis.rate(pIndex)};
-            size_t shape[1] = {data.size()};
+            size_t shape[1] {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
@@ -199,7 +199,7 @@ void sedApi(nb::module_ &pModule)
         .def_prop_ro("constant_count", &libOpenCOR::SedInstanceTask::constantCount, "Return the number of constants.")
         .def("constant", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
             const auto &data {pThis.constant(pIndex)};
-            size_t shape[1] = {data.size()};
+            size_t shape[1] {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
@@ -209,7 +209,7 @@ void sedApi(nb::module_ &pModule)
         .def_prop_ro("computed_constant_count", &libOpenCOR::SedInstanceTask::computedConstantCount, "Return the number of computed constants.")
         .def("computed_constant", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
             const auto &data {pThis.computedConstant(pIndex)};
-            size_t shape[1] = {data.size()};
+            size_t shape[1] {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },
@@ -219,7 +219,7 @@ void sedApi(nb::module_ &pModule)
         .def_prop_ro("algebraic_variable_count", &libOpenCOR::SedInstanceTask::algebraicVariableCount, "Return the number of algebraic variables.")
         .def("algebraic_variable", [](const libOpenCOR::SedInstanceTask &pThis, size_t pIndex) {
             const auto &data {pThis.algebraicVariable(pIndex)};
-            size_t shape[1] = {data.size()};
+            size_t shape[1] {data.size()};
 
             return nb::ndarray<nb::numpy, const double>(data.data(), 1, shape, nb::cast(pThis, nb::rv_policy::reference));
         },

@@ -265,7 +265,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                     // feature entry to the end of the section content and updating the section size and feature count
                     // accordingly.
 
-                    static constexpr unsigned char SHARED_MEM_FEATURE[] = {
+                    static constexpr unsigned char SHARED_MEM_FEATURE[] {
                         static_cast<unsigned char>('+'),
                         0x0A,
                         's',
