@@ -408,6 +408,11 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
         wasmModules.set(wasmModuleId, wasmModule);
     }
 
+    // The names of the functions, other than objective functions, that our WebAssembly code may export, in the order in
+    // which they get installed into the shared WebAssembly table (see below).
+
+    const FUNCTION_NAMES = ["initialiseArrays", "computeComputedConstants", "computeRates", "computeVariables"];
+
     // Create a WebAssembly.Instance in the current thread's private JavaScript scope, so C++ can call its exported
     // functions directly through the current thread's WebAssembly table.
     // Note: our instance has its own stack (see initialiseWorkerWasm()), the top of which must be 16-byte aligned.
@@ -470,8 +475,6 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
     //   - Slot 2: computeRates() (only exported by differential models, so the slot is left empty otherwise);
     //   - Slot 3: computeVariables(); and
     //   - Slot 4+i: objectiveFunction<i>() (see wasmNlaSolve()).
-
-    const FUNCTION_NAMES = ["initialiseArrays", "computeComputedConstants", "computeRates", "computeVariables"];
 
     const objectiveFunctionIndices = [];
 
