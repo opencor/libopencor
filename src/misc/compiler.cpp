@@ -222,7 +222,8 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
     }
 
     // Patch the WebAssembly module by scanning its sections to find the import section and the target_features custom
-    // section. If the
+    // section. If the import section imports a memory then we mark it as shared and make sure that it has a maximum
+    // size, and if the target_features custom section doesn't list the shared-mem feature then we add it.
 
     size_t pos {8};
 
