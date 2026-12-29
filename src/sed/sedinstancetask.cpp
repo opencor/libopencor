@@ -44,10 +44,11 @@ EM_JS(intptr_t, toFloat64ArrayJS, (const void* data, size_t size), {
         return Emval.toHandle(new Float64Array(0));
     }
 
-    return Emval.toHandle(new Float64Array(HEAPU8.subarray(data, data + 8 * size).buffer, data, size));
     // Note: our memory can grow (see src/CMakeLists.txt), but HEAPU8 is always up to date when we access it and our
     //       memory is shared, i.e. backed by a SharedArrayBuffer, which never gets detached when our memory grows. So,
     //       our view remains valid even after our memory has grown (as long as our results don't get reallocated).
+
+    return Emval.toHandle(new Float64Array(HEAPU8.subarray(data, data + 8 * size).buffer, data, size));
 }); // clang-format on
 
 static emscripten::val toFloat64Array(std::span<const double> pData)

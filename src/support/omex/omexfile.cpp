@@ -1182,10 +1182,11 @@ OmexFilePtr OmexFile::create(const FilePtr &pFile)
             // with when creating our OmexFile object.
         }
 
-        return OmexFilePtr {new OmexFile {pFile, archive, std::move(fileContents)}};
         // Note: libCOMBINE retains pointers into the supplied buffer, so we must not destroy it until the archive is
         //       gone hence we keep the original ZIP buffer alive for the lifetime of the archive by moving it into the
         //       OmexFile::Impl object.
+
+        return OmexFilePtr {new OmexFile {pFile, archive, std::move(fileContents)}};
     }
 
     return NO_OMEX_FILE_PTR;

@@ -821,8 +821,8 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
 #ifndef __EMSCRIPTEN__
 bool Compiler::Impl::addFunction(const std::string &pName, void *pFunction)
 {
-    // Add the given function to our ORC-based JIT. Note that we assume that we have a valid ORC-based JIT, function
-    // name, and function.
+    // Add the given function to our ORC-based JIT.
+    // Note: we assume that we have a valid ORC-based JIT, function name, and function.
 
     const bool res {!mLljit->getMainJITDylib().define(llvm::orc::absoluteSymbols({
         {mLljit->mangleAndIntern(pName), llvm::orc::ExecutorSymbolDef(llvm::orc::ExecutorAddr::fromPtr(pFunction), llvm::JITSymbolFlags::Exported)},
@@ -847,8 +847,8 @@ bool Compiler::Impl::addFunction(const std::string &pName, void *pFunction)
 
 void *Compiler::Impl::function(const std::string &pName) const
 {
-    // Return the address of the requested function. Note that we assume that we have a valid ORC-based JIT and function
-    // name.
+    // Return the address of the requested function.
+    // Note: we assume that we have a valid ORC-based JIT and function name.
 
     auto symbol {mLljit->lookup(pName)};
 
