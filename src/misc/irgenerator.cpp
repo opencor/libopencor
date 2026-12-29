@@ -2340,7 +2340,7 @@ private:
 
     llvm::MDNode *tbaaType(TypePtr pType)
     {
-        // The type node for the given type, i.e. a scalar type node for a double, an integer or a pointer ("p<depth>
+        // The type node for the given type, i.e. a scalar type node for a double, an integer, or a pointer ("p<depth>
         // <type>" for a pointer to a double or an integer, and an "any" pointer otherwise), a struct type node for a
         // structure, and "omnipotent char" for anything else (e.g. an array).
 

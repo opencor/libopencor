@@ -7,7 +7,7 @@ build-backend = 'scikit_build_core.build'
 [project]
 name = 'libopencor'
 dynamic = ['version']
-description = 'libOpenCOR is the backend library to OpenCOR, a cross-platform modelling environment, which can be used to organise, edit, simulate and analyse CellML files.'
+description = 'libOpenCOR is the backend library to OpenCOR, a cross-platform modelling environment, which can be used to organise, edit, simulate, and analyse CellML files.'
 readme = 'README.md'
 authors = [
     { name = 'libOpenCOR contributors' },
