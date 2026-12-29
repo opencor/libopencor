@@ -16,7 +16,6 @@ limitations under the License.
 
 :root {
   --offset: -45px;
-  --plotting-area-width: calc(100% - 5rem);
   --plotting-area-height: 480px;
 }
 
@@ -230,8 +229,7 @@ span.bold {
 }
 
 #plottingArea {
-  margin: 1rem auto 1rem 1rem;
-  width: var(--plotting-area-width);
+  margin: 1rem 0;
   height: var(--plotting-area-height);
 }
 
