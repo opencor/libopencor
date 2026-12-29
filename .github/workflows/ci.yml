@@ -485,9 +485,9 @@ jobs:
         run: uv pip uninstall --system libopencor
   python_wheels:
     # Note: we build our Linux Python wheels in the same way as in cd.yml to make sure that they can be built in their
-    #       manylinux container. Indeed, building a wheel requires importing our Python module (to generate its
-    #       stubs), something that would fail if one of our third-party libraries referenced a glibc symbol that is
-    #       not available in that container.
+    #       manylinux container. Indeed, building a wheel requires importing our Python module (to generate its stubs),
+    #       something that would fail if one of our third-party libraries referenced a glibc symbol that is not
+    #       available in that container.
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
