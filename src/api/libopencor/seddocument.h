@@ -58,8 +58,8 @@ public:
      * auto document {libOpenCOR::SedDocument::create()};
      * ```
      *
-     * If an OMEX file is given, then it is kept alive for as long as the @ref SedDocument object, so that the latter can
-     * be written to it (see @ref File::omexContents()).
+     * If an OMEX file is given, then it is kept alive for as long as the @ref SedDocument object, so that the latter
+     * can be written to it (see @ref File::omexContents()).
      *
      * @param pFile The @ref File, if any, used to initialise this @ref SedDocument object.
      *

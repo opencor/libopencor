@@ -896,8 +896,8 @@ TEST(ChildFileTest, masterFileAfterDirectlySettingChildFileContents)
 
 TEST(ChildFileTest, concurrentMasterFileRetrievals)
 {
-    // The master file of an OMEX file is determined every time it is needed, which must be possible from several threads
-    // at the same time.
+    // The master file of an OMEX file is determined every time it is needed, which must be possible from several
+    // threads at the same time.
     // Note: this has no JavaScript equivalent since JavaScript code cannot share a file between threads.
 
     static constexpr size_t THREAD_COUNT {8};

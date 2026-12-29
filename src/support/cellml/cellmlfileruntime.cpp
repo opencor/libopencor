@@ -408,6 +408,11 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
         wasmModules.set(wasmModuleId, wasmModule);
     }
 
+    // The names of the functions, other than objective functions, that our WebAssembly code may export, in the order in
+    // which they get installed into the shared WebAssembly table (see below).
+
+    const FUNCTION_NAMES = ["initialiseArrays", "computeComputedConstants", "computeRates", "computeVariables"];
+
     // Create a WebAssembly.Instance in the current thread's private JavaScript scope, so C++ can call its exported
     // functions directly through the current thread's WebAssembly table.
     // Note: our instance has its own stack (see initialiseWorkerWasm()), the top of which must be 16-byte aligned.
@@ -471,7 +476,6 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
     //   - Slot 3: computeVariables(); and
     //   - Slot 4+i: objectiveFunction<i>() (see wasmNlaSolve()).
 
-    const functionNames = ["initialiseArrays", "computeComputedConstants", "computeRates", "computeVariables"];
     const objectiveFunctionIndices = [];
 
     for (const key in exports) {
@@ -483,7 +487,7 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
     // Reuse the table slots that we have already allocated in this table, if there are enough of them, otherwise
     // allocate new ones (and release the old ones).
 
-    const functionCount = functionNames.length + ((objectiveFunctionIndices.length === 0) ? 0 : (Math.max(...objectiveFunctionIndices) + 1));
+    const functionCount = FUNCTION_NAMES.length + ((objectiveFunctionIndices.length === 0) ? 0 : (Math.max(...objectiveFunctionIndices) + 1));
     let slots = wasmTable.libOpenCORSlots;
 
     if ((slots === undefined) || (slots.count < functionCount)) {
@@ -503,7 +507,7 @@ EM_JS(int, initialiseWorkerWasmJS, (int wasmModuleId, const void* wasmBytesPtr, 
     // computeRates() for an algebraic model), so that no previously created WebAssembly instance is kept alive.
 
     for (let i = 0; i < slots.count; ++i) {
-        const func = (i < functionNames.length) ? exports[functionNames[i]] : exports["objectiveFunction" + (i - functionNames.length)];
+        const func = (i < FUNCTION_NAMES.length) ? exports[FUNCTION_NAMES[i]] : exports["objectiveFunction" + (i - FUNCTION_NAMES.length)];
 
         wasmTable.set(slots.base + i, (func === undefined) ? null : func);
     }

@@ -45,7 +45,7 @@ namespace {
 
 // Our IR generator is a small compiler for the subset of C that libCellML's generator produces with our generator
 // profile, i.e. functions that take and return doubles and pointers (possibly restrict-qualified), local and static
-// variables, arrays of doubles, a structure (for our NLA systems), arithmetic, relational and logical operators, the
+// variables, arrays of doubles, a structure (for our NLA systems), arithmetic, relational, and logical operators, the
 // conditional operator, calls, casts, as well as __attribute__((export_name("..."))) (for our WASM version). The IR it
 // generates mirrors what Clang generates for that subset (with the -cc1 arguments that would normally be used), so that
 // LLVM optimises our code in the same way (e.g. the same intrinsics for our mathematical functions and the same
@@ -2340,7 +2340,7 @@ private:
 
     llvm::MDNode *tbaaType(TypePtr pType)
     {
-        // The type node for the given type, i.e. a scalar type node for a double, an integer or a pointer ("p<depth>
+        // The type node for the given type, i.e. a scalar type node for a double, an integer, or a pointer ("p<depth>
         // <type>" for a pointer to a double or an integer, and an "any" pointer otherwise), a struct type node for a
         // structure, and "omnipotent char" for anything else (e.g. an array).
 

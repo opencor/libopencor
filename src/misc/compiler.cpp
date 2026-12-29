@@ -222,7 +222,8 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
     }
 
     // Patch the WebAssembly module by scanning its sections to find the import section and the target_features custom
-    // section. If the
+    // section. If the import section imports a memory then we mark it as shared and make sure that it has a maximum
+    // size, and if the target_features custom section doesn't list the shared-mem feature then we add it.
 
     size_t pos {8};
 
@@ -265,7 +266,7 @@ std::string patchWasmSharedMemory(UnsignedChars &pWasmModule)
                     // feature entry to the end of the section content and updating the section size and feature count
                     // accordingly.
 
-                    static constexpr unsigned char SHARED_MEM_FEATURE[] = {
+                    static constexpr unsigned char SHARED_MEM_FEATURE[] {
                         static_cast<unsigned char>('+'),
                         0x0A,
                         's',
@@ -428,7 +429,7 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
 
     (void)nativeTargetInitialised;
 
-    // Create a target machine for our target, i.e. a generic WebAssembly CPU with the atomics, bulk memory and SIMD
+    // Create a target machine for our target, i.e. a generic WebAssembly CPU with the atomics, bulk memory, and SIMD
     // features (which libOpenCOR itself is built with) for our WASM version and the host CPU for our native versions
     // (since we JIT our code on the machine that runs it).
     // Note #1: our target machine is used to optimise our code (e.g. to decide whether and how to vectorise it) and,
@@ -820,8 +821,8 @@ bool Compiler::Impl::compile(const std::string &pCode, const Strings &pEntryPoin
 #ifndef __EMSCRIPTEN__
 bool Compiler::Impl::addFunction(const std::string &pName, void *pFunction)
 {
-    // Add the given function to our ORC-based JIT. Note that we assume that we have a valid ORC-based JIT, function
-    // name, and function.
+    // Add the given function to our ORC-based JIT.
+    // Note: we assume that we have a valid ORC-based JIT, function name, and function.
 
     const bool res {!mLljit->getMainJITDylib().define(llvm::orc::absoluteSymbols({
         {mLljit->mangleAndIntern(pName), llvm::orc::ExecutorSymbolDef(llvm::orc::ExecutorAddr::fromPtr(pFunction), llvm::JITSymbolFlags::Exported)},
@@ -846,8 +847,8 @@ bool Compiler::Impl::addFunction(const std::string &pName, void *pFunction)
 
 void *Compiler::Impl::function(const std::string &pName) const
 {
-    // Return the address of the requested function. Note that we assume that we have a valid ORC-based JIT and function
-    // name.
+    // Return the address of the requested function.
+    // Note: we assume that we have a valid ORC-based JIT and function name.
 
     auto symbol {mLljit->lookup(pName)};
 

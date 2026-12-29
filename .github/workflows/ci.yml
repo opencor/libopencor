@@ -1,3 +1,17 @@
+# Copyright libOpenCOR contributors.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 name: CI
 
 on:
@@ -485,9 +499,9 @@ jobs:
         run: uv pip uninstall --system libopencor
   python_wheels:
     # Note: we build our Linux Python wheels in the same way as in cd.yml to make sure that they can be built in their
-    #       manylinux container. Indeed, building a wheel requires importing our Python module (to generate its
-    #       stubs), something that would fail if one of our third-party libraries referenced a glibc symbol that is
-    #       not available in that container.
+    #       manylinux container. Indeed, building a wheel requires importing our Python module (to generate its stubs),
+    #       something that would fail if one of our third-party libraries referenced a glibc symbol that is not
+    #       available in that container.
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:

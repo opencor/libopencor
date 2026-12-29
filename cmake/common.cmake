@@ -195,8 +195,8 @@ function(configure_target TARGET)
             string(REPLACE "/" "\\\/" HEADER_FILTER_DIR "${HEADER_FILTER_DIR}")
 
             if(BUILDING_USING_MSVC)
-                # Extra argument for Clang-Tidy when building using MSVC.
-                # See https://gitlab.kitware.com/cmake/cmake/-/issues/20512#note_722771.
+                # Extra argument for Clang-Tidy when building using MSVC. See
+                # https://gitlab.kitware.com/cmake/cmake/-/issues/20512#note_722771.
 
                 set(EXTRA_ARG "--extra-arg=/EHsc")
             endif()

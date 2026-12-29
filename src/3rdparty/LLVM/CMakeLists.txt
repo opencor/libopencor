@@ -190,9 +190,9 @@ elseif(NOT ONLY_BUILD_JAVASCRIPT_THIRD_PARTY_LIBRARIES)
     #          it generates the corresponding LLVM IR (see src/misc/irgenerator.cpp) and then has LLVM optimise it and
     #          generate some machine code for it (see src/misc/compiler.cpp)).
     # Note #2: we never give LLVM any profile data or vector library, never use LTO, nor enable any optimisation through
-    #          a command-line option, a target option or a pipeline tuning option that is off by default (other than SLP
-    #          vectorisation for our native versions), and our code is never optimised for size nor uses OpenMP,
-    #          coroutines, Objective-C ARC, allocation tokens or alignment assumptions, so we don't need the
+    #          a command-line option, a target option, or a pipeline tuning option that is off by default (other than
+    #          SLP vectorisation for our native versions), and our code is never optimised for size nor uses OpenMP,
+    #          coroutines, Objective-C ARC, allocation tokens, or alignment assumptions, so we don't need the
     #          optimisations that LLVM's default pipelines only perform in those cases (see
     #          LLVM_ENABLE_OPTIONAL_OPTIMIZATIONS below). Our code never contains any loops either (CellML's mathematics
     #          has no iteration constructs and libCellML generates one assignment per equation), so we don't need LLVM's
@@ -200,15 +200,15 @@ elseif(NOT ONLY_BUILD_JAVASCRIPT_THIRD_PARTY_LIBRARIES)
     #          since it never removes anything from our code (see src/misc/compiler.cpp and
     #          LLVM_ENABLE_DEAD_STORE_ELIMINATION below). Similarly, our code never contains any debug information (see
     #          LLVM_ENABLE_DEBUG_INFORMATION below), inline assembly, exception handling, Swift error handling, garbage
-    #          collection, stack maps, patch points, statepoints, stack protection or fake uses, and we never need basic
-    #          block sections, SFrame unwind tables, Windows secure hot patching or textual assembly (see
+    #          collection, stack maps, patch points, statepoints, stack protection, or fake uses, and we never need
+    #          basic block sections, SFrame unwind tables, Windows secure hot patching, or textual assembly (see
     #          LLVM_ENABLE_OPTIONAL_CODE_GENERATION below). We also never debug LLVM itself (see
     #          LLVM_ENABLE_DEBUGGING_FACILITIES below), always generate optimised code (see
     #          LLVM_ENABLE_UNOPTIMIZED_CODE_GENERATION below), only generate code for (and, for our native versions, JIT
     #          it on) the platform for which we build LLVM, so we only need its object format, and only its relocatable
     #          object files (and, for ELF, only those of its class and data encoding), and its target (see
     #          LLVM_ENABLE_ALL_OBJECT_FORMATS and LLVM_ENABLE_ALL_TARGETS_SUPPORT below), and never use static
-    #          initialisers, ORC's concurrent compilation or resource tracker transfers, nor JIT arm64e code (see
+    #          initialisers, ORC's concurrent compilation, or resource tracker transfers, nor JIT arm64e code (see
     #          LLVM_ENABLE_OPTIONAL_JIT_FEATURES below). We also never parse LLVM's command-line options, so we don't
     #          need them to be registered (see LLVM_ENABLE_COMMAND_LINE_OPTIONS below). Finally, our WASM version
     #          doesn't use SLP vectorisation (see src/misc/compiler.cpp and LLVM_ENABLE_SLP_VECTORIZER below), so its

@@ -59,7 +59,7 @@ bool SolverSecondOrderRungeKutta::Impl::solve(double &pVoi, double pVoiEnd)
     //   k1 = f(t_n, Y_n)
     //   k2 = f(t_n + h / 2, Y_n + h / 2 * k1)
     //   Y_n+1 = Y_n + h * k2
-    // Note that k1 and k2 don't need to be tracked since they are used only once.
+    // Note: k1 and k2 don't need to be tracked since they are used only once.
 
     static const auto HALF {0.5};
 

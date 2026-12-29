@@ -1,11 +1,11 @@
 # Rules
 
 - Never assume anything: if not sure, check (e.g. in the code, CI workflows, or Git history) before stating or relying on it.
-- Never make one huge change: split the task into steps small enough for someone to review and commit, then do one step at a time, stopping after each one so that they can do so.
-- Never commit or push anything. Instead, at the end of each step, provide a short commit message in a code block, based on what is actually uncommitted (check `git status` and `git diff`). It is one sentence, prefixed with the area (e.g. `File: ...`, `SED document: ...`, `JavaScript: ...`, `Python: ...`, `Tests: ...`).
+- Never make one huge change: start with a list of steps, each small enough for someone to review and commit, then do one step at a time, stopping after each one so that they can do so.
+- Never commit or push anything. Instead, at the end of each step, provide a short commit message in a code block, based on what is actually uncommitted (check `git status` and `git diff`). It is one sentence, prefixed with the area (e.g. `File: ...`, `SED document: ...`, `JavaScript: ...`, `Python: ...`, `Tests: ...`). If what is uncommitted covers several steps, say which files go with which message.
 - Never edit `prebuilt` or generated code (`build`). In `extern` and `src/3rdparty`, only edit our own files (e.g. `CMakeLists.txt` and `README.md`), not upstream code, unless asked to (e.g. to upgrade a library).
 - When upgrading libcurl, also update Mozilla's list of trusted certificate authorities (see `src/3rdparty/cacert/README.md`).
-- When adding, upgrading, or removing a third-party library, also update `NOTICE.txt` (its licence and that of any code bundled in it, copied verbatim from its source code). If codespell complains about a licence, add the line to `.codespellexclude` rather than alter it.
+- When adding, upgrading, or removing a third-party library that we ship (i.e. not one that we only use to build or test libOpenCOR, e.g. GoogleTest and modp_b64), also update `NOTICE.txt` (its licence and that of any code bundled in it, copied verbatim from its source code). If codespell complains about a licence, add the line to `.codespellexclude` rather than alter it.
 - Only change the version (`VERSION.txt`, i.e. `X.YYYYMMDD.Z`) with `./newversion`, never by hand.
 
 # Building and testing
@@ -62,6 +62,7 @@ cd tests/bindings/javascript && node --test --test-name-pattern="Local file" fil
    ```
 
 5. Build and test from scratch again, so that `build` is back to its usual configuration.
+6. If something could not be checked (e.g. on Windows or Linux), say so.
 
 # Code reviews
 
@@ -70,7 +71,7 @@ These rules apply to any code review, including `/code-review`. Only report a fi
 1. It has a good chance of happening to real users, i.e. through normal use of the API. Being able to reproduce it is not enough, so leave out anything that needs contrived or unusual input, or the API to be misused (e.g. passing an argument of the wrong type).
 2. It is critical (i.e. a crash, a hang, data loss or corruption, a security issue, or wrong results without any error) and/or a regression (i.e. something that works in `main`, but not anymore). To call something a regression, check how `main` behaves.
 
-For each finding, say how likely it is and whether it is critical and/or a regression. If nothing meets both criteria, say so rather than report lesser findings.
+Number the findings, so that they can be referred to (e.g. "address finding 1"). For each of them, say how likely it is and whether it is critical and/or a regression. If nothing meets both criteria, say so rather than report lesser findings.
 
 # API changes
 
@@ -93,10 +94,13 @@ When adding to or changing the C++ API (`src/api/libopencor`):
 
 - New files start with the Apache 2.0 licence header used in existing files. New source files are registered in `src/CMakeLists.txt`, and new C++ test files in their folder's `tests.cmake`.
 - Use British English (spelling and punctuation, e.g. no comma after "i.e." or "e.g.") in identifiers and text. Names imposed by, or made to match, external tools and libraries (e.g. `ModFlagBehavior` or `LLVM_ENABLE_SLP_VECTORIZER`) keep their American spelling.
+- Use the Oxford comma (e.g. "Windows, Linux, and macOS").
 - Text-based files (anywhere in the codebase, except patches and third-party files) have no trailing spaces and end with a newline.
 
 ## C++
 
+- Always use curly brackets with control statements (e.g. `if` and `for`), with the body on its own line.
+- Use `++i` and `--i` rather than `i++` and `i--`, unless the previous value is needed.
 - Each public class `Foo` (`src/api/libopencor/foo.h`) has a private `Foo::Impl` class (`src/<area>/foo_p.h`). Its objects are created through a static `create()` method and handled through smart pointers (`FooPtr`), and copy and move are deleted.
 - Use brace initialisation (e.g. `auto x {...};`), including for lambdas (e.g. `auto f {[](...) {...}};`) and loop variables (e.g. `for (size_t i {0}; ...)`).
 - Prefix parameters with `p` (e.g. `pDocument`), including those of lambdas, and class members with `m` (e.g. `mFile`). The fields of a plain struct have no prefix (e.g. `FileLocation::fileName`).
@@ -112,5 +116,6 @@ When adding to or changing the C++ API (`src/api/libopencor`):
 ## Comments (all three languages)
 
 - Fill comments to as close to 120 columns as possible.
+- Leave an empty line between a comment and the code to which it applies. This does not apply to a comment at the end of a line of code.
 - Use `Note:` for a single note, and `Note #1:`, `Note #2:`, etc. when there is more than one. Align continuation lines under the text that follows the label.
 - Do not reflow preformatted comments, such as equation layouts.

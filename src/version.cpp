@@ -61,9 +61,9 @@ uint64_t version()
 
 const std::string &versionString()
 {
-    static const std::string res {LIBOPENCOR_VERSION_STRING};
+    static const std::string VERSION_STRING {LIBOPENCOR_VERSION_STRING};
 
-    return res;
+    return VERSION_STRING;
 }
 
 unsigned int libcellmlVersion()
@@ -98,9 +98,9 @@ unsigned int libcurlVersion()
 
 const std::string &libcurlVersionString()
 {
-    static const std::string res {LIBCURL_VERSION};
+    static const std::string VERSION_STRING {LIBCURL_VERSION};
 
-    return res;
+    return VERSION_STRING;
 }
 #endif
 
@@ -125,9 +125,9 @@ unsigned int llvmVersion()
 
 const std::string &llvmVersionString()
 {
-    static const std::string res {LLVM_VERSION_STRING};
+    static const std::string VERSION_STRING {LLVM_VERSION_STRING};
 
-    return res;
+    return VERSION_STRING;
 }
 
 unsigned int sundialsVersion()

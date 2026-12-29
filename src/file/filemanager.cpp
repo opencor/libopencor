@@ -154,17 +154,19 @@ void FileManager::Impl::reset()
 
 bool FileManager::Impl::hasFiles() const
 {
-    return mFileCount != 0;
     // Note: mFileCount is an atomic near-real-time counter. It is updated in manage(), unmanage(), and reset(), so it
     //       may briefly lag behind a file that has just expired but whose destructor has not yet entered unmanage().
     //       This is an inherent TOCTOU property of weak_ptr semantics. Callers that need a strict point-in-time
     //       snapshot should use files() instead.
+
+    return mFileCount != 0;
 }
 
 size_t FileManager::Impl::fileCount() const
 {
-    return mFileCount;
     // Note: same semantics as hasFiles() (see the note above).
+
+    return mFileCount;
 }
 
 FilePtrs FileManager::Impl::files() const

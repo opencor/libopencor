@@ -167,8 +167,8 @@ bool SedModel::Impl::removeAllChanges()
 
 std::string SedModel::Impl::source(const std::string &pBasePath, const std::string &pOmexLocation) const
 {
-    // Return the source of our file, which is relative to the given base path, if possible. However, if we are given the
-    // location of an OMEX file and our file is not located within it, then our source must be absolute. Indeed, a
+    // Return the source of our file, which is relative to the given base path, if possible. However, if we are given
+    // the location of an OMEX file and our file is not located within it, then our source must be absolute. Indeed, a
     // relative source would depend on where the OMEX file is, so it would not be valid anymore if the OMEX file were to
     // be saved or moved somewhere else.
 

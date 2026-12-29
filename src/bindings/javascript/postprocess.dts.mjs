@@ -46,15 +46,16 @@ function normaliseInterfaceDeclaration(interfaceDeclaration) {
   return `${interfaceDeclaration.slice(0, openingBraceIndex + 1)}${rest.slice(0, closingBraceIndex).replace(/^(?!$)/gm, '  ')}  ${rest.slice(closingBraceIndex)}`;
 }
 
-// Collect dotted interface and type declarations into a map of namespace -> name ->
-// { interfaceDeclaration, typeDeclaration }.
+// Collect dotted interface and type declarations into a map of namespace -> name -> { interfaceDeclaration,
+// typeDeclaration }.
 
-const enumValueRegEx = /export interface (\w+\.\w+)Value<T extends number>\s*\{/g;
+const ENUM_VALUE_REGEX = /export interface (\w+\.\w+)Value<T extends number>\s*\{/g;
+
 const filePath = process.argv[2];
 let content = readFileSync(filePath, 'utf8');
 const namespaceData = new Map();
 
-for (let match = enumValueRegEx.exec(content); match !== null; match = enumValueRegEx.exec(content)) {
+for (let match = ENUM_VALUE_REGEX.exec(content); match !== null; match = ENUM_VALUE_REGEX.exec(content)) {
   const fullName = match[1];
   const dotIndex = fullName.indexOf('.');
   const namespace = fullName.slice(0, dotIndex);
@@ -78,9 +79,9 @@ for (let match = enumValueRegEx.exec(content); match !== null; match = enumValue
 
 // Collect dotted type declarations into the same map.
 
-const enumTypeRegEx = /export type (\w+\.\w+) = ([\w.]+Value<\d+>(?:\|[\w.]+Value<\d+>)*);/g;
+const ENUM_TYPE_REGEX = /export type (\w+\.\w+) = ([\w.]+Value<\d+>(?:\|[\w.]+Value<\d+>)*);/g;
 
-for (let match = enumTypeRegEx.exec(content); match !== null; match = enumTypeRegEx.exec(content)) {
+for (let match = ENUM_TYPE_REGEX.exec(content); match !== null; match = ENUM_TYPE_REGEX.exec(content)) {
   const fullName = match[1];
   const dotIndex = fullName.indexOf('.');
   const namespace = fullName.slice(0, dotIndex);

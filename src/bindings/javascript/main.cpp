@@ -47,6 +47,8 @@ void restoreStackOnThrow()
 
     // clang-format off
     EM_ASM({
+        const BINDINGS = 'File:constructor|childFileFromFileName|setChildFileContents FileManager:fileFromFileNameOrUrl SedBase:id|isDuplicateId|isValidId SedChangeAttribute:constructor|componentName|variableName|newValue SedDocument:serialise SedInstance:startRun Strings:push_back|resize|set'.split(' ');
+
         let restoringStack = (call) => {
             let sp = stackSave();
 
@@ -56,9 +58,8 @@ void restoreStackOnThrow()
                 stackRestore(sp);
             }
         };
-        let bindings = 'File:constructor|childFileFromFileName|setChildFileContents FileManager:fileFromFileNameOrUrl SedBase:id|isDuplicateId|isValidId SedChangeAttribute:constructor|componentName|variableName|newValue SedDocument:serialise SedInstance:startRun Strings:push_back|resize|set'.split(' ');
 
-        addOnPostCtor(() => bindings.forEach((binding) => {
+        addOnPostCtor(() => BINDINGS.forEach((binding) => {
             let parts = binding.split(':');
             let className = parts[0];
             let classObject = Module[className];
@@ -186,9 +187,9 @@ EMSCRIPTEN_BINDINGS(libOpenCOR)
 
     // clang-format off
     EM_ASM({
-        let vectorNames = 'Doubles|FilePtrs|IssuePtrs|SedAbstractTaskPtrs|SedChangePtrs|SedDataDescriptionPtrs|SedDataGeneratorPtrs|SedInstanceTaskPtrs|SedModelPtrs|SedOutputPtrs|SedSimulationPtrs|SedStylePtrs|Strings'.split('|');
+        const VECTOR_NAMES = 'Doubles|FilePtrs|IssuePtrs|SedAbstractTaskPtrs|SedChangePtrs|SedDataDescriptionPtrs|SedDataGeneratorPtrs|SedInstanceTaskPtrs|SedModelPtrs|SedOutputPtrs|SedSimulationPtrs|SedStylePtrs|Strings'.split('|');
 
-        vectorNames.forEach((name) => {
+        VECTOR_NAMES.forEach((name) => {
             let vectorClass = Module[name];
 
             if (!vectorClass) {

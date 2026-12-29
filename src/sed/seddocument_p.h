@@ -37,8 +37,8 @@ public:
     SedmlFilePtr mSedmlFile;
 
     // Note #1: the OMEX file from which we were created, if any, so that we can be written to it (see
-    //          OmexFile::contents()). We keep track of its file rather than of its OmexFile object since the latter gets
-    //          replaced when the contents of that file are set again (e.g. after we have been written to it).
+    //          OmexFile::contents()). We keep track of its file rather than of its OmexFile object since the latter
+    //          gets replaced when the contents of that file are set again (e.g. after we have been written to it).
     // Note #2: we keep that file alive, so that we can still be written to it if it gets released and then retrieved
     //          again, in which case File::create() returns that same file. There is no circular reference since a file
     //          doesn't keep track of the documents that were created from it.

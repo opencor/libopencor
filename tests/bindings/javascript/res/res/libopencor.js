@@ -1,24 +1,23 @@
-let loc = null;
-let fileManager = null;
-let file = null;
-let document = null;
-let simulation = null;
-let instance = null;
-let instanceTask = null;
-let simulationId = 0;
-let isPaused = false;
-const { lightningChart } = lcjs;
-const chart = lightningChart()
-  .ChartXY({
-    container: $('#plottingArea')[0]
-  })
-  .setTitle('')
-  .setAnimationsEnabled(false);
-const lineSeries = chart.addLineSeries().setName('');
-let plottedPointCount = 0;
+/*
+Copyright libOpenCOR contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
 // Our delays (in microseconds), i.e. no delay, and then 1 to 9 times a power of ten, from 1 µs to 1 s (i.e. 1 to 9 µs,
 // 10 to 90 µs, ..., 100 to 900 ms, and 1 s), with a major step for each power of ten (i.e. 1 µs, 10 µs, 100 µs, 1 ms,
 // 10 ms, 100 ms, and 1 s; see setupDelayWheel()).
+
 const DELAY_DECADES = [1, 10, 100, 1000, 10000, 100000];
 const DELAYS = [
   0,
@@ -49,13 +48,33 @@ const DELAY_WHEEL_MAJOR_TICK_HALF_LENGTH = DELAY_WHEEL_END_TICK_HALF_LENGTH - 1.
 const DELAY_WHEEL_MINOR_TICK_HALF_LENGTH = DELAY_WHEEL_END_TICK_HALF_LENGTH - 3.5;
 const DELAY_WHEEL_TURN_DURATION = 120; // How long our wheel takes to turn to its new step (in milliseconds).
 const DELAY_WHEEL_DRAG_RANGE = (DELAY_STEPS * DELAY_WHEEL_RADIUS * DELAY_WHEEL_TICK_SPACING * Math.PI) / 180;
-const DELAY_WHEEL_SCROLL_RANGE = 1500; // How much our wheel must be scrolled (in pixels) to go from one end to the other.
+const DELAY_WHEEL_SCROLL_RANGE = 1500; // How much to scroll our wheel (in pixels) to go from one end to the other.
 const DELAY_WHEEL_LINE_HEIGHT = 16; // Height of a line (in pixels), for scrolls that are expressed in lines.
 const DELAY_WHEEL_PAGE_KEY_STEPS = Math.max(1, Math.round(0.1 * DELAY_STEPS));
+
+let loc = null;
+let fileManager = null;
+let file = null;
+let document = null;
+let simulation = null;
+let instance = null;
+let instanceTask = null;
+let simulationId = 0;
+let isPaused = false;
+const plotData = shallowRef({ traces: [] });
+let xBuffer = new Float64Array(0);
+let yBuffer = new Float64Array(0);
+let plottedPointCount = 0;
 let delayStep = 0;
 let delayRawStep = 0; // Unsnapped step, so that small drags and scrolls eventually move our wheel by a step.
 let delayDisplayedStep = 0; // Step shown by our wheel, which follows our step smoothly.
 let delayTurnAnimationFrame = 0;
+
+// Create our plot, which gets updated whenever plotData is given a new value (see updatePlot()).
+
+createApp({
+  render: () => h(OpenCORPlot, { data: plotData.value, showLegend: false, theme: 'dark' })
+}).mount('#plottingArea');
 
 export function showPage(page) {
   $('.nav-link').each(function () {
@@ -78,7 +97,7 @@ function showIssues(issues) {
 
   if (Array.isArray(issues)) {
     for (const issue of issues) {
-      issuesElement.append(`<li><span·class="bold">Error:</span>·${formattedIssueDescription(issue)}</li>`);
+      issuesElement.append(`<li><span class="bold">Error:</span> ${formattedIssueDescription(issue)}</li>`);
     }
   } else {
     for (const issue of issues) {
@@ -186,9 +205,9 @@ export function run() {
 
   // Reset the plotting area and the progress bar.
 
-  lineSeries.clear();
-
   plottedPointCount = 0;
+
+  updatePlot();
 
   const $progressBarFill = $('#progressBarFill');
 
@@ -299,11 +318,7 @@ function runAsync() {
 
     // Update the plot with the data computed so far.
 
-    const completedSteps = Math.round(progress * simulation.numberOfSteps);
-
-    if (completedSteps > 0) {
-      updatePlottingAreaAndAxesInfo(completedSteps + 1);
-    }
+    updatePlottingAreaAndAxesInfo(computedPointCount());
 
     if (instance.status === loc.SedInstance.Status.IDLE) {
       clearInterval(intervalId);
@@ -621,47 +636,89 @@ function axisInfo(index) {
   return [instanceTask.algebraicVariable(index), instanceTask.algebraicVariableUnit(index)];
 }
 
-export function updateAxisIntervals() {
-  const xAxisIndex = $('#xAxis').prop('selectedIndex');
-  const yAxisIndex = $('#yAxis').prop('selectedIndex');
+function plotAxis(axisId) {
+  // The VOI goes from 0 to the duration of the simulation while anything else fits the data.
 
-  if (xAxisIndex === 0) {
-    chart.getDefaultAxisX().setInterval({ start: 0, end: parseFloat($('#simulationDuration').val()) });
-  } else {
-    chart.getDefaultAxisX().fit();
+  if ($(`#${axisId}`).prop('selectedIndex') === 0) {
+    return { range: [0, parseFloat($('#simulationDuration').val())] };
   }
 
-  if (yAxisIndex === 0) {
-    chart.getDefaultAxisY().setInterval({ start: 0, end: parseFloat($('#simulationDuration').val()) });
+  return {};
+}
+
+export function updatePlot() {
+  const xName = $('#xAxis').val();
+  const yName = $('#yAxis').val();
+
+  plotData.value = {
+    xAxis: plotAxis('xAxis'),
+    yAxis: plotAxis('yAxis'),
+    traces: [
+      {
+        name: yName,
+        xValue: xName,
+        x: xBuffer.subarray(0, plottedPointCount),
+        yValue: yName,
+        y: yBuffer.subarray(0, plottedPointCount)
+      }
+    ]
+  };
+}
+
+function computedPointCount() {
+  // Return the number of points that have been computed so far by the current run.
+
+  const completedSteps = Math.round(instance.progress * simulation.numberOfSteps);
+
+  return completedSteps > 0 ? completedSteps + 1 : 0;
+}
+
+export function updateAxes() {
+  // Start our plot afresh since we are now plotting something else.
+  // Note: during a run, we only plot the points that have been computed so far since the values of the other points are
+  //       either not set or those of a previous run. Once a run is over, they are set to NaN if they were not computed.
+
+  plottedPointCount = 0;
+
+  if (instance.status === loc.SedInstance.Status.IDLE) {
+    updatePlottingAreaAndAxesInfo();
   } else {
-    chart.getDefaultAxisY().fit();
+    updatePlottingAreaAndAxesInfo(computedPointCount());
   }
 }
 
-export function updatePlottingAreaAndAxesInfo(pointCount = 0) {
+function updatePlottingAreaAndAxesInfo(pointCount = null) {
   const xAxisIndex = $('#xAxis').prop('selectedIndex');
   const yAxisIndex = $('#yAxis').prop('selectedIndex');
   const [xAxisArray, xAxisUnit] = axisInfo(xAxisIndex);
   const [yAxisArray, yAxisUnit] = axisInfo(yAxisIndex);
 
-  if (pointCount > 0) {
+  // Copy the values to plot (i.e. those of the given number of points or, by default, all of them) to our buffers.
+  // Note: we cannot plot the arrays of our instance task directly since they are views of libOpenCOR's memory, which
+  //       gets overwritten or reallocated when a simulation is run again.
+
+  if (pointCount !== null) {
     const newCount = Math.min(pointCount, xAxisArray.length);
 
     if (newCount > plottedPointCount) {
-      lineSeries.addArraysXY(
-        xAxisArray.slice(plottedPointCount, newCount),
-        yAxisArray.slice(plottedPointCount, newCount)
-      );
+      if (plottedPointCount === 0) {
+        xBuffer = new Float64Array(xAxisArray.length);
+        yBuffer = new Float64Array(yAxisArray.length);
+      }
+
+      xBuffer.set(xAxisArray.subarray(plottedPointCount, newCount), plottedPointCount);
+      yBuffer.set(yAxisArray.subarray(plottedPointCount, newCount), plottedPointCount);
 
       plottedPointCount = newCount;
     }
   } else {
-    lineSeries.clear();
-
-    lineSeries.addArraysXY(xAxisArray, yAxisArray);
+    xBuffer = xAxisArray.slice();
+    yBuffer = yAxisArray.slice();
 
     plottedPointCount = xAxisArray.length;
   }
+
+  updatePlot();
 
   $('#xAxisUnit').text(xAxisUnit);
   $('#yAxisUnit').text(yAxisUnit);
@@ -676,6 +733,9 @@ function formattedIssueDescription(issue) {
 }
 
 // Make sure that the DOM is loaded before we do anything else.
+
+import OpenCORPlot from '@opencor/plot';
+import { createApp, h, shallowRef } from 'vue';
 
 import libOpenCOR from '../libopencor.js';
 
@@ -791,7 +851,6 @@ $(() => {
                 // Update the plotting area and the axes information.
 
                 updatePlottingAreaAndAxesInfo();
-                updateAxisIntervals();
 
                 updateFileUi(true, false, true, true);
               }

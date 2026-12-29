@@ -39,10 +39,11 @@ public:
 
     int mWasmModuleId {0};
 
+    UnsignedChars mWasmModule;
+
     // The size, in bytes, of the stack of our WebAssembly instances (see initialiseWorkerWasm()), i.e. the size that
     // our compiler tells us our WebAssembly code needs plus a safety margin.
 
-    UnsignedChars mWasmModule;
     size_t mWasmStackSize {WASM_STACK_MARGIN_SIZE};
 #endif
 

@@ -67,7 +67,7 @@ bool SolverFourthOrderRungeKutta::Impl::solve(double &pVoi, double pVoiEnd)
     //   k3 = f(t_n + h / 2, Y_n + h / 2 * k2)
     //   k4 = f(t_n + h, Y_n + h * k3)
     //   Y_n+1 = Y_n + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
-    // Note that k4 doesn't need to be tracked since it is used only once.
+    // Note: k4 doesn't need to be tracked since it is used only once.
 
     static const auto TWO {2.0};
     static const auto HALF {0.5};

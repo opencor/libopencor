@@ -1,4 +1,21 @@
 <!doctype html>
+
+<!--
+Copyright libOpenCOR contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 <html>
   <head>
     <title>libOpenCOR - JavaScript bindings</title>
@@ -7,8 +24,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/@opencor/plot@0.20261229.0/dist/opencor-plot.css" rel="stylesheet" />
     <link href="res/font-awesome/css/all.min.css" rel="stylesheet" />
     <link href="res/libopencor.css" rel="stylesheet" />
+
+    <script type="importmap">
+    {
+      "imports": {
+        "@opencor/plot": "https://cdn.jsdelivr.net/npm/@opencor/plot@0.20261229.0/dist/opencor-plot.es.js",
+        "uplot": "https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.esm.js",
+        "vue": "https://cdn.jsdelivr.net/npm/vue@3.5.48/dist/vue.runtime.esm-browser.prod.js"
+      }
+    }
+    </script>
   </head>
 
   <body data-bs-theme="dark">
@@ -187,7 +215,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@4.0.0/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@lightningchart/lcjs@4.2.2/dist/lcjs.iife.min.js"></script>
 
     <script type="module">
     import {
@@ -196,9 +223,9 @@
       setupDelayWheel,
       showPage,
       stopSimulation,
-      updateAxisIntervals,
+      updateAxes,
       updateDelayInfo,
-      updatePlottingAreaAndAxesInfo
+      updatePlot
     } from './res/libopencor.js';
 
     $('#navHome').on('click', () => {
@@ -216,7 +243,7 @@
     });
 
     $('#simulationDuration').on('input', () => {
-      updateAxisIntervals();
+      updatePlot();
       updateDelayInfo();
     });
 
@@ -225,13 +252,11 @@
     });
 
     $('#xAxis').on('change', () => {
-      updatePlottingAreaAndAxesInfo();
-      updateAxisIntervals();
+      updateAxes();
     });
 
     $('#yAxis').on('change', () => {
-      updatePlottingAreaAndAxesInfo();
-      updateAxisIntervals();
+      updateAxes();
     });
 
     $('#run').on('click', () => {

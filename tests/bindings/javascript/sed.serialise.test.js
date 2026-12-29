@@ -1723,8 +1723,8 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('NLA algorithm and ignored element', () => {
-    // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element that
-    // is not a simulation and which is therefore ignored.
+    // Check that an NLA solver is loaded for the correct simulation, even if that simulation comes after an element
+    // that is not a simulation and which is therefore ignored.
 
     const ALGORITHM = '      <algorithm kisaoID="KISAO:0000019"/>\n';
     const LIST_OF_SIMULATIONS = '  <listOfSimulations>\n';
@@ -2050,8 +2050,8 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('Round trip with model source and empty base path', () => {
-    // Check that, without a base path, a relative model source is serialised as an absolute one, even if the model is in
-    // the current working directory.
+    // Check that, without a base path, a relative model source is serialised as an absolute one, even if the model is
+    // in the current working directory.
     // Note: our JavaScript bindings use a virtual file system, which current working directory is always "/".
 
     const modelFile = new loc.File('/cellml_2.cellml');
@@ -3256,8 +3256,8 @@ test.describe('Sed serialise tests', () => {
   });
 
   test('OMEX file with external model', () => {
-    // Check that the source of a model that is not located within the OMEX file from which a document was created is, by
-    // default, absolute, so that it is still valid once the OMEX file has been saved somewhere else.
+    // Check that the source of a model that is not located within the OMEX file from which a document was created is,
+    // by default, absolute, so that it is still valid once the OMEX file has been saved somewhere else.
 
     const externalFile = new loc.File(utils.resourcePath('cellml_2.cellml'));
 
